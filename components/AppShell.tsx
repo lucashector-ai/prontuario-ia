@@ -23,11 +23,11 @@ import { BuscaComandos } from './shell/BuscaComandos'
 import { CascaConfiguracoes } from './shell/NavConfiguracoes'
 import { ehConfiguracao } from './shell/menu'
 
-const ROTAS_PUBLICAS = ['/login', '/login-atendente', '/cadastro', '/cadastro-sucesso', '/verificar-email', '/trocar-senha-obrigatoria', '/onboarding', '/forgot-password', '/reset-password', '/privacidade', '/termos', '/sobre', '/contato', '/dev-login']
+const ROTAS_PUBLICAS = ['/login', '/bloqueada', '/login-atendente', '/cadastro', '/cadastro-sucesso', '/verificar-email', '/trocar-senha-obrigatoria', '/onboarding', '/forgot-password', '/reset-password', '/privacidade', '/termos', '/sobre', '/contato', '/dev-login']
 const PREFIXOS_PUBLICOS = ['/p/', '/convite/', '/sala/', '/painel/', '/totem/', '/pre-consulta/', '/paciente-publico/', '/agenda/', '/formulario/']
 
 // Exigem sessão, mas ocupam a tela toda (modo azul), sem menu
-const TELAS_CHEIAS = ['/primeiros-passos']
+const TELAS_CHEIAS = ['/primeiros-passos', '/escolher-clinica']
 
 type Layout = 'desktop' | 'rail' | 'mobile'
 

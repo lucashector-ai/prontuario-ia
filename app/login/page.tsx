@@ -3,8 +3,7 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabaseAuth } from '@/lib/supabase'
-import { guardarToken } from '@/lib/sessao'
-import { destinoInicial } from '@/lib/destino'
+import { entrarComSenha } from '@/lib/entrar'
 import { TelaAzul, TituloAzul, ColunaAzul, CampoAzul, AcaoAzul, LinkAzul, AvisoAzul, useSaudacao } from '@/components/azul'
 
 function LoginForm() {
@@ -34,39 +33,14 @@ function LoginForm() {
     } catch { falhou() }
   }
 
-  const lembrarClinica = (nome?: string) => { try { if (nome) localStorage.setItem('c360-ultima-clinica', nome) } catch {} }
-
   const entrar = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.email || !form.senha) { setErro('Preencha o e-mail e a senha.'); return }
     setCarregando(true); setErro(''); setAviso('')
-    try {
-      const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
-      const data = await res.json()
-      if (!res.ok) { setErro(data.error || 'Não foi possível entrar. Tente de novo.'); return }
-      guardarToken(data.token)
-      lembrarClinica(data.clinica?.nome)
-
-      if (data.tipo === 'clinica') {
-        localStorage.setItem('clinica_admin', JSON.stringify(data.admin))
-        localStorage.setItem('clinica', JSON.stringify(data.clinica))
-        localStorage.removeItem('medico')
-        router.push(destinoInicial('clinica', data.admin))
-        return
-      }
-      if (data.tipo === 'medico' && data.medico) {
-        localStorage.setItem('medico', JSON.stringify(data.medico))
-        if (data.clinica) localStorage.setItem('clinica', JSON.stringify(data.clinica))
-        localStorage.removeItem('clinica_admin')
-        router.push(data.precisa_trocar_senha ? '/trocar-senha-obrigatoria' : destinoInicial('medico', data.medico))
-        return
-      }
-      setErro('Não foi possível entrar. Tente de novo.')
-    } catch {
-      setErro('Sem conexão com a internet. Confira e tente de novo.')
-    } finally {
-      setCarregando(false)
-    }
+    const r = await entrarComSenha(form)
+    if (r.destino) router.push(r.destino)
+    else setErro(r.erro || '')
+    setCarregando(false)
   }
 
   return (

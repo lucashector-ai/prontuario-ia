@@ -36,3 +36,28 @@ export function sairDaConta(): string {
   document.cookie = 'medico_id=; path=/; max-age=0'
   return atendente ? '/login-atendente' : '/login'
 }
+
+export type Bloqueio = { nome: string; email: string; clinica?: string; volta: string }
+const CHAVE_BLOQUEIO = 'c360-bloqueio'
+
+/**
+ * Bloqueia o computador: encerra a sessão de verdade (o token sai do navegador) e guarda só
+ * quem estava e em que tela, para a pessoa voltar digitando apenas a senha.
+ */
+export function bloquearTela(pessoa: { nome: string; email: string; clinica?: string }): string {
+  const volta = window.location.pathname + window.location.search
+  sairDaConta()
+  try { localStorage.setItem(CHAVE_BLOQUEIO, JSON.stringify({ ...pessoa, volta } satisfies Bloqueio)) } catch {}
+  return '/bloqueada'
+}
+
+export function lerBloqueio(): Bloqueio | null {
+  try {
+    const b = JSON.parse(localStorage.getItem(CHAVE_BLOQUEIO) || 'null')
+    if (!b?.email) return null
+    // Só volta para uma tela do próprio sistema
+    return { ...b, volta: /^\/(?![\/\\])/.test(b.volta || '') ? b.volta : '/dashboard' }
+  } catch { return null }
+}
+
+export function limparBloqueio() { try { localStorage.removeItem(CHAVE_BLOQUEIO) } catch {} }
