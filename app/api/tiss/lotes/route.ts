@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { db, erro, ruim, escopoDe, operadorasDoEscopo, operadoraNoEscopo, proximoNumero, evento } from '@/lib/tiss/servidor'
 import { validarGuia } from '@/lib/tiss/validar'
 import { agruparParaLote } from '@/lib/tiss/lotes'
@@ -8,6 +9,8 @@ export const dynamic = 'force-dynamic'
 
 // GET /api/tiss/lotes?clinica_id=|medico_id=
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const { ids, erro: e0 } = await operadorasDoEscopo(escopoDe(req.nextUrl.searchParams))
   if (e0) return erro(e0)
   if (!ids.length) return NextResponse.json({ lotes: [] })
@@ -22,6 +25,8 @@ export async function GET(req: NextRequest) {
  * Guias de operadoras/tipos/competências diferentes viram lotes separados (regra TISS).
  */
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const b = await req.json()
     const esc = escopoDe(b)
@@ -82,6 +87,8 @@ export async function POST(req: NextRequest) {
  * portal/webservice da operadora com o XML exportado.
  */
 export async function PATCH(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const b = await req.json()
     const { data: lote, error: e0 } = await db.from('lotes_tiss').select('*').eq('id', b.id || '').maybeSingle()
@@ -122,6 +129,8 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE ?id= — desfaz lote ABERTO: guias voltam para "pronta"
 export async function DELETE(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const sp = req.nextUrl.searchParams
   const { data: lote, error: e0 } = await db.from('lotes_tiss').select('*').eq('id', sp.get('id') || '').maybeSingle()
   if (e0) return erro(e0)

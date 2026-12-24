@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
@@ -8,6 +9,8 @@ const supabase = createClient(
 
 // GET ?clinica_id= — lista médicos da clínica com a unidade vinculada
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const clinicaId = req.nextUrl.searchParams.get('clinica_id')
   if (!clinicaId) return NextResponse.json({ error: 'clinica_id obrigatório' }, { status: 400 })
   const { data, error } = await supabase
@@ -21,6 +24,8 @@ export async function GET(req: NextRequest) {
 
 // PATCH { medico_id, unidade_id } — vincula um médico a uma unidade
 export async function PATCH(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { gestor: true })
+  if (negado) return negado
   try {
     const { medico_id, unidade_id } = await req.json()
     if (!medico_id) return NextResponse.json({ error: 'medico_id obrigatório' }, { status: 400 })

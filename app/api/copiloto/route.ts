@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server"
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabase } from "@/lib/supabase"
 import { contextoDaRequisicao } from "@/lib/acesso"
 import Anthropic from "@anthropic-ai/sdk"
@@ -8,6 +9,8 @@ import { MODELOS, textoDaResposta, semRaciocinio } from '@/lib/ai/models'
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const { paciente_id, medico_id: medicoPedido, prontuario_atual } = await req.json()
     if (!paciente_id || !prontuario_atual) return NextResponse.json({ insights: [] })

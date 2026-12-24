@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabaseServidor as db, agoraSP } from '@/lib/servidor'
 import { normalizarTelefone } from '@/lib/whatsapp/enviar'
 import { faltaMigration, horarioComercialSP } from '../retornos/comum'
@@ -31,6 +32,8 @@ async function todas<Tp = any>(fazer: (de: number, ate: number) => PromiseLike<{
  * GET /api/reativacao?medico_id=…&campanha_id=… → destinatários da campanha: { envios: [... , paciente_nome] }
  */
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const sp = req.nextUrl.searchParams
   const medicoId = sp.get('medico_id')
   if (!medicoId) return NextResponse.json({ error: 'medico_id obrigatório' }, { status: 400 })
@@ -97,6 +100,8 @@ export async function GET(req: NextRequest) {
  * O cliente chama 'continuar' enquanto restantes > 0 (o cron diário também retoma campanhas paradas).
  */
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const b = await req.json().catch(() => ({}))
   try {
     if (b.acao === 'continuar') {

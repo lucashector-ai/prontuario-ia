@@ -8,6 +8,7 @@
  * - Cache em memória por paciente/médico/dia (`forcar: true` ignora o cache).
  */
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import Anthropic from '@anthropic-ai/sdk'
 import { supabaseServidor as supabase } from '@/lib/servidor'
 import { MODELOS, textoDaResposta, semRaciocinio } from '@/lib/ai/models'
@@ -53,6 +54,8 @@ async function seguro<T>(p: PromiseLike<{ data: T | null; error: any }>): Promis
 }
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   let body: any = {}
   try { body = await req.json() } catch {}
   const { paciente_id, medico_id, forcar } = body || {}

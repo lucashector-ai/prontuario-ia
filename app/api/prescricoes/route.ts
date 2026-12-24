@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
 import { contextoDaRequisicao, regraDoProntuario } from '@/lib/acesso'
 
@@ -9,6 +10,8 @@ const supabase = createClient(
 
 // POST /api/prescricoes — salva prescrição vinda do callback Memed
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const body = await req.json()
     const { paciente_id, medico_id, clinica_id, dados_memed } = body

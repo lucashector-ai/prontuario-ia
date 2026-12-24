@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabase } from '@/lib/supabase'
 
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { exige: true })
+  if (negado) return negado
   const pacienteId = req.nextUrl.searchParams.get('paciente_id')
   const medicoId = req.nextUrl.searchParams.get('medico_id')
   let query = supabase.from('agendamentos').select('*').order('data_hora', { ascending: true })
@@ -13,6 +16,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { exige: true })
+  if (negado) return negado
   try {
     const body = await req.json()
     const { data, error } = await supabase.from('agendamentos').insert([body]).select().single()
@@ -24,6 +29,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { id: 'agendamentos', exige: true })
+  if (negado) return negado
   try {
     const body = await req.json()
     const { id, ...updates } = body
@@ -36,6 +43,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { id: 'agendamentos', exige: true })
+  if (negado) return negado
   const id = req.nextUrl.searchParams.get('id')
   const { error } = await supabase.from('agendamentos').delete().eq('id', id!)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabaseServidor as db } from '@/lib/servidor'
 import { ehErroDeSchema } from '@/components/confirmacoes/modelos'
 
@@ -45,6 +46,8 @@ function erro(e: any) {
 }
 
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const sp = req.nextUrl.searchParams
   const ids = (sp.get('medico_ids') || sp.get('medico_id') || '').split(',').map(s => s.trim()).filter(Boolean)
   if (!ids.length) return NextResponse.json({ error: 'medico_id obrigatório' }, { status: 400 })
@@ -60,6 +63,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const b = await req.json().catch(() => ({}))
   const item = limpar(b, false)
   if (!item.medico_id) return NextResponse.json({ error: 'medico_id obrigatório' }, { status: 400 })
@@ -75,6 +80,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { id: 'lista_espera' })
+  if (negado) return negado
   const b = await req.json().catch(() => ({}))
   if (!b.id) return NextResponse.json({ error: 'id obrigatório' }, { status: 400 })
   const campos = limpar(b, true)
@@ -87,6 +94,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { id: 'lista_espera' })
+  if (negado) return negado
   const id = req.nextUrl.searchParams.get('id')
   if (!id) return NextResponse.json({ error: 'id obrigatório' }, { status: 400 })
   const { error } = await db.from('lista_espera').update({ status: 'removido' }).eq('id', id)

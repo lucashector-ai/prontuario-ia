@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
@@ -7,6 +8,8 @@ const supabase = createClient(
 )
 
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const medicoId = req.nextUrl.searchParams.get('medico_id')
   if (!medicoId) return NextResponse.json({ error: 'medico_id obrigatorio' }, { status: 400 })
 
@@ -27,7 +30,7 @@ export async function GET(req: NextRequest) {
     supabase.from('whatsapp_conversas').select('*', { count: 'exact', head: true }).eq('medico_id', medicoId).gte('criado_em', seteDias.toISOString()),
     supabase.from('whatsapp_alertas').select('*', { count: 'exact', head: true }).eq('medico_id', medicoId).eq('lido', false),
     supabase.from('whatsapp_conversas').select('*', { count: 'exact', head: true }).eq('medico_id', medicoId).eq('onboarding_completo', true).lt('ultimo_contato', seteDias.toISOString()),
-    supabase.from('whatsapp_mensagens').select('tipo, criado_em').gte('criado_em', seteDias.toISOString()),
+    supabase.from('whatsapp_mensagens').select('tipo, criado_em, whatsapp_conversas!inner(medico_id)').eq('whatsapp_conversas.medico_id', medicoId).gte('criado_em', seteDias.toISOString()),
   ])
 
   const enviadas = mensagensSemana?.filter(m => m.tipo === 'enviada').length || 0

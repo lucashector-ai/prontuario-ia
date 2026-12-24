@@ -1,5 +1,6 @@
 import { log } from '@/lib/logger'
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
 import { iniciarPreAtendimento } from '@/lib/sofia/preatendimento'
 import { getSofiaConfig } from '@/lib/sofia/config'
@@ -33,6 +34,8 @@ async function enviarWppBotoes(para: string, texto: string, botoes: string[], to
 }
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { exige: true })
+  if (negado) return negado
   try {
     const { agendamento_id } = await req.json()
     if (!agendamento_id) return NextResponse.json({ error: 'agendamento_id obrigatorio' }, { status: 400 })

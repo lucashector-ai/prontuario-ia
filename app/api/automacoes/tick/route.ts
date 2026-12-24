@@ -47,7 +47,7 @@ async function reservar(chave: string, intervaloMin: number): Promise<boolean> {
 }
 
 async function tick(req: NextRequest) {
-  const resultado: Record<string, any> = {}
+  const resultado: Record<string, string> = {}
   for (const a of AUTOMACOES) {
     try {
       if (!(await reservar(a.chave, a.intervaloMin))) { resultado[a.chave] = 'aguardando'; continue }
@@ -58,11 +58,11 @@ async function tick(req: NextRequest) {
       })
       const r = await a.executar(interno)
       const json = await r.json().catch(() => ({}))
-      resultado[a.chave] = json
+      resultado[a.chave] = 'executada'   // o resultado soma todas as clínicas: fica só no banco
       await db.from('automacoes_estado').update({ ultimo_resultado: json }).eq('chave', a.chave)
     } catch (e: any) {
       log.error(`tick ${a.chave}`, e)
-      resultado[a.chave] = { ok: false, erro: e?.message || 'falha' }
+      resultado[a.chave] = 'falhou'
     }
   }
   return NextResponse.json({ ok: true, ...resultado })

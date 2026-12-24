@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { contextoDaRequisicao, naoAutenticado, proibido } from '@/lib/acesso'
+import { linhaNoEscopo } from '@/lib/escopo'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -9,6 +11,8 @@ const supabase = createClient(
 // POST /api/prescricoes/excluir — marca prescricao como excluida (Memed compliance)
 export async function POST(req: NextRequest) {
   try {
+    const ctx = await contextoDaRequisicao(req)
+    if (!ctx) return naoAutenticado()
     const body = await req.json()
     const { prescricao_id_memed, prescricao_id_numerico, dados_memed } = body
 
@@ -20,6 +24,8 @@ export async function POST(req: NextRequest) {
     // depois pelo UUID (caso seja outro fluxo)
     const idParaBuscar = prescricao_id_numerico || prescricao_id_memed
     const colunaParaBuscar = prescricao_id_numerico ? 'prescricao_id_numerico' : 'prescricao_id_memed'
+
+    if (!(await linhaNoEscopo(ctx, 'prescricoes', String(idParaBuscar), colunaParaBuscar))) return proibido()
 
     const { data, error } = await supabase
       .from('prescricoes')

@@ -16,6 +16,8 @@ export type Contexto = {
   tipo: 'clinica' | 'medico' | 'atendente'
   clinica_id: string | null
   medico_id: string | null
+  /** Quem entrou (linha de medicos, clinica_admins ou atendentes). */
+  usuario_id?: string | null
   /** Dono/admin da clínica (pode gerenciar equipe e configurações). */
   gestor: boolean
 }
@@ -28,7 +30,7 @@ export async function contextoDaRequisicao(req: NextRequest): Promise<Contexto |
     const { data } = await db.from('medicos').select('cargo, ativo, clinica_id').eq('id', s.medico_id).maybeSingle()
     gestor = !!data && data.ativo !== false && data.cargo === 'admin' && (!s.clinica_id || data.clinica_id === s.clinica_id)
   }
-  return { tipo: s.tipo, clinica_id: s.clinica_id, medico_id: s.medico_id, gestor }
+  return { tipo: s.tipo, clinica_id: s.clinica_id, medico_id: s.medico_id, usuario_id: s.sub, gestor }
 }
 
 /** A pessoa (linha de medicos) pertence à clínica da sessão? */
@@ -41,7 +43,8 @@ export async function medicoDaClinica(medicoId: string, clinicaId: string | null
 /** A sessão alcança este médico? O próprio, ou qualquer um da mesma clínica (mesma regra do RLS). */
 export async function alcancaMedico(ctx: Contexto, medicoId: unknown): Promise<boolean> {
   if (typeof medicoId !== 'string' || !medicoId) return false
-  return medicoId === ctx.medico_id || !!(await medicoDaClinica(medicoId, ctx.clinica_id))
+  // A conta da clínica usa o próprio id no lugar do médico em algumas telas: são dados dela mesma
+  return medicoId === ctx.medico_id || medicoId === ctx.usuario_id || !!(await medicoDaClinica(medicoId, ctx.clinica_id))
 }
 
 /** A sessão alcança este paciente? Da clínica, ou de um médico que ela alcança (mesma regra do RLS). */

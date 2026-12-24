@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabaseServidor as db } from '@/lib/servidor'
 import { enviarWhatsApp } from '@/lib/whatsapp/enviar'
 import { carregarConfigConfirmacao, nomesMedicoClinica } from '@/lib/sofia/confirmacao'
@@ -16,6 +17,8 @@ export const dynamic = 'force-dynamic'
  *   POST { medico_id, acao: 'teste', tipo: '48h'|'24h'|'2h', modelo } → envia o exemplo ao celular do médico
  */
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const medicoId = req.nextUrl.searchParams.get('medico_id')
   if (!medicoId) return NextResponse.json({ error: 'medico_id obrigatório' }, { status: 400 })
 
@@ -65,6 +68,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const b = await req.json().catch(() => ({}))
   if (!b.medico_id) return NextResponse.json({ error: 'medico_id obrigatório' }, { status: 400 })
   const linha: Record<string, any> = { medico_id: b.medico_id, atualizado_em: new Date().toISOString() }
@@ -83,6 +88,8 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const b = await req.json().catch(() => ({}))
   if (!b.medico_id || b.acao !== 'teste') return NextResponse.json({ error: 'Requisição inválida' }, { status: 400 })
   const nomes = await nomesMedicoClinica(b.medico_id)

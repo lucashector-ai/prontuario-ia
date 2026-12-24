@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabaseServidor } from '@/lib/servidor'
 
 /**
@@ -34,6 +35,8 @@ function ipDe(req: NextRequest): string | null {
 }
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { ignora: ['paciente_id'] })
+  if (negado) return negado
   try {
     const b = await req.json().catch(() => null)
     if (!b || !ACOES.includes(b.acao) || !RECURSOS.includes(b.recurso)) {
@@ -65,6 +68,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { exige: true })
+  if (negado) return negado
   const sp = req.nextUrl.searchParams
   const clinicaId = uuidOuNull(sp.get('clinica_id'))
   const medicoId = uuidOuNull(sp.get('medico_id'))

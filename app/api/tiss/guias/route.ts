@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { db, erro, ruim, escopoDe, operadorasDoEscopo, operadoraNoEscopo, guiaNoEscopo, proximoNumero, evento } from '@/lib/tiss/servidor'
 import { validarGuia } from '@/lib/tiss/validar'
 import { totalProcedimentos, type Procedimento } from '@/lib/tiss/tipos'
@@ -28,6 +29,8 @@ function limpar(b: any) {
 
 // GET /api/tiss/guias?clinica_id=|medico_id=&status=&operadora_id=&competencia=yyyy-mm&id=
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const sp = req.nextUrl.searchParams
   const esc = escopoDe(sp)
   const { ids, erro: e0 } = await operadorasDoEscopo(esc)
@@ -50,6 +53,8 @@ export async function GET(req: NextRequest) {
 
 // POST — guia manual (rascunho): { operadora_id, ...campos, clinica_id|medico_id }
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const b = await req.json()
     if (!b.operadora_id) return ruim('Selecione a operadora.')
@@ -72,6 +77,8 @@ export async function POST(req: NextRequest) {
  * Campos só podem mudar em rascunho/pronta. `acao: 'pronta'` valida antes.
  */
 export async function PATCH(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const b = await req.json()
     if (!b.id) return ruim('id obrigatório')
@@ -107,6 +114,8 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE ?id= — só rascunho/pronta
 export async function DELETE(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const sp = req.nextUrl.searchParams
   const r = await guiaNoEscopo(sp.get('id') || '', escopoDe(sp))
   if (r.erro) return erro(r.erro, r.status)

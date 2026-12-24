@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
@@ -17,6 +18,8 @@ async function enviarWpp(para: string, texto: string, token: string, phoneId: st
 
 // POST - dispara campanha
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const { medico_id, mensagem, filtro } = await req.json()
     // filtro: { convenio?, dias_sem_consulta?, tag? }
@@ -87,6 +90,8 @@ export async function POST(req: NextRequest) {
 
 // GET - lista campanhas anteriores
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const medicoId = req.nextUrl.searchParams.get('medico_id')
   if (!medicoId) return NextResponse.json({ error: 'medico_id obrigatorio' }, { status: 400 })
 

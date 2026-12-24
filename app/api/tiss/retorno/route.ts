@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { db, erro, ruim, escopoDe, guiaNoEscopo, proximoNumero, evento, numero } from '@/lib/tiss/servidor'
 import { statusRetorno, COM_RETORNO } from '@/lib/tiss/lotes'
 import { arred2 } from '@/lib/tiss/tipos'
@@ -14,6 +15,8 @@ import { arred2 } from '@/lib/tiss/tipos'
  *  { guia_id, acao: 'recurso_resultado', resultado: aceito|parcial|negado, valor_recuperado? }
  */
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const b = await req.json()
     const r = await guiaNoEscopo(b.guia_id || '', escopoDe(b))

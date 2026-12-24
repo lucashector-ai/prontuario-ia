@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { db, erro, ruim, escopoDe, operadoraNoEscopo } from '@/lib/tiss/servidor'
 import { interpretarCsvPrecos } from '@/lib/tiss/csv'
 
 // POST /api/tiss/precos/importar — { operadora_id, csv: "codigo;descricao;valor\n...", clinica_id|medico_id }
 // Faz upsert pelo código TUSS (atualiza preços existentes).
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const b = await req.json()
     if (!b.operadora_id) return ruim('operadora_id obrigatório')

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { db, erro, ruim, escopoDe, operadoraNoEscopo } from '@/lib/tiss/servidor'
 import { gerarXmlLote, xmlParaBytes } from '@/lib/tiss/xml'
 import { validarGuia } from '@/lib/tiss/validar'
@@ -12,6 +13,8 @@ export const dynamic = 'force-dynamic'
  * O arquivo é enviado pelo usuário no portal/webservice da operadora.
  */
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const { data: lote, error: e0 } = await db.from('lotes_tiss').select('*').eq('id', params.id).maybeSingle()
     if (e0) return erro(e0)

@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server"
+import { foraDoEscopo } from "@/lib/escopo"
 import { supabase } from "@/lib/supabase"
 
 const WPP_TOKEN = process.env.WHATSAPP_TOKEN || ""
@@ -16,6 +17,8 @@ async function enviarWpp(para: string, texto: string) {
 }
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { exige: true })
+  if (negado) return negado
   try {
     const { agendamento_id, medico_id } = await req.json()
 
@@ -76,6 +79,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const agendamentoId = req.nextUrl.searchParams.get("agendamento_id")
   if (!agendamentoId) return NextResponse.json({ contexto: null })
 

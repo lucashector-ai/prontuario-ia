@@ -73,9 +73,10 @@ export async function POST(req: NextRequest) {
     if (errM) return NextResponse.json({ error: errM.message }, { status: 500 })
     await registrarVinculo({ email: emailNorm, nome, clinicaId: novaClinica.id, papel: 'dono', medicoId: novoMedico.id, tipoConta: 'individual' })
 
+    const { senha_hash: _h, token_verificacao: _t, token_expira_em: _e, ...medico } = novoMedico as any
     return NextResponse.json({
       ok: true,
-      medico: novoMedico,
+      medico,
       token_verificacao: token,
       tipo_conta: 'medico',
       email,

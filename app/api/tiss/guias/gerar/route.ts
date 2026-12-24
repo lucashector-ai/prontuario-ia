@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { db, erro, ruim, proximoNumero, evento } from '@/lib/tiss/servidor'
 import { normalizarConvenio } from '@/lib/convenios'
 import { chaveNome, profissionalDoMedico } from '@/lib/tiss/tipos'
@@ -11,6 +12,8 @@ import { CODIGO_CONSULTA_CONSULTORIO, descricaoTuss } from '@/lib/tiss/tuss'
  * com o valor da tabela de preços. Idempotente: se já existe guia da consulta, devolve ela.
  */
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const b = await req.json()
     if (!b.consulta_id) return ruim('consulta_id obrigatório')

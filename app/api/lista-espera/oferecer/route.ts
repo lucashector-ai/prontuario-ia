@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabaseServidor as db } from '@/lib/servidor'
 import { enviarWhatsApp, normalizarTelefone } from '@/lib/whatsapp/enviar'
 import { nomesMedicoClinica } from '@/lib/sofia/confirmacao'
@@ -16,6 +17,8 @@ export const dynamic = 'force-dynamic'
  * (lib/sofia/confirmacao.ts → tratarRespostaListaEspera), que cria o agendamento.
  */
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const b = await req.json().catch(() => ({}))
   if (!b.item_id || !b.data_hora) return NextResponse.json({ error: 'item_id e data_hora obrigatórios' }, { status: 400 })
   const quando = new Date(b.data_hora)

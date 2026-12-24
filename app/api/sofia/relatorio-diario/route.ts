@@ -1,5 +1,6 @@
 import { log } from '@/lib/logger'
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
 import { montarRelatorioDia, formatarRelatorioWhatsApp, formatarRelatorioEmail } from '@/lib/sofia/relatorio'
 import { getSofiaConfig } from '@/lib/sofia/config'
@@ -42,6 +43,8 @@ async function enviarEmail(para: string, assunto: string, html: string) {
 }
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { cron: true })
+  if (negado) return negado
   try {
     const { medico_id, data_iso } = await req.json()
     if (!medico_id) return NextResponse.json({ error: 'medico_id obrigatorio' }, { status: 400 })

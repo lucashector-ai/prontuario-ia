@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabase } from '@/lib/supabase'
 
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const medicoId = req.nextUrl.searchParams.get('medico_id')
   if (!medicoId) return NextResponse.json({ error: 'medico_id required' }, { status: 400 })
   const { data } = await supabase
@@ -14,6 +17,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const { medico_id, paciente_id, agendamento_id, titulo } = await req.json()
     if (!medico_id) return NextResponse.json({ error: 'medico_id required' }, { status: 400 })
@@ -30,6 +35,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { id: 'teleconsultas', exige: true })
+  if (negado) return negado
   const { id, status, duracao_segundos } = await req.json()
   const updates: any = { status }
   if (status === 'em_andamento') updates.iniciada_em = new Date().toISOString()

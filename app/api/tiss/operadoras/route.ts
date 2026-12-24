@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { db, erro, ruim, escopoDe, operadoraNoEscopo } from '@/lib/tiss/servidor'
 import { validarOperadora } from '@/lib/tiss/validar'
 
@@ -18,6 +19,8 @@ function limpar(b: any) {
 
 // GET /api/tiss/operadoras?clinica_id=|medico_id=
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const esc = escopoDe(req.nextUrl.searchParams)
   if (!esc.clinica_id && !esc.medico_id) return ruim('Informe clinica_id ou medico_id.')
   let q = db.from('operadoras').select('*').order('nome')
@@ -29,6 +32,8 @@ export async function GET(req: NextRequest) {
 
 // POST — cadastra operadora no escopo
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const b = await req.json()
     const esc = escopoDe(b)
@@ -48,6 +53,8 @@ export async function POST(req: NextRequest) {
 
 // PATCH — { id, ...campos, clinica_id|medico_id }
 export async function PATCH(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const b = await req.json()
     if (!b.id) return ruim('id obrigatório')
@@ -64,6 +71,8 @@ export async function PATCH(req: NextRequest) {
 
 // DELETE ?id= — exclui; se já tem guias, apenas desativa (preserva o histórico)
 export async function DELETE(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const sp = req.nextUrl.searchParams
   const id = sp.get('id')
   if (!id) return ruim('id obrigatório')

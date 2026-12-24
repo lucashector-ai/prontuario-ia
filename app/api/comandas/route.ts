@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
@@ -8,6 +9,8 @@ const supabase = createClient(
 
 // POST /api/comandas — cria nova comanda
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const body = await req.json()
     const { paciente_id, medico_id, profissional_id, clinica_id, agendamento_id, observacao, observacoes } = body
@@ -40,6 +43,8 @@ export async function POST(req: NextRequest) {
 
 // GET /api/comandas?paciente_id=X — lista comandas do paciente
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { exige: true })
+  if (negado) return negado
   try {
     const pacienteId = req.nextUrl.searchParams.get('paciente_id')
     const clinicaId = req.nextUrl.searchParams.get('clinica_id')

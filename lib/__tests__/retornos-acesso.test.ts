@@ -1,36 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
-/** Banco de mentira: filtra de verdade por eq/in, para provar que nada de outra clínica passa. */
 const h = vi.hoisted(() => ({ banco: {} as Record<string, any[]>, lembrados: [] as string[] }))
-vi.mock('@/lib/servidor', () => {
-  const tabela = (nome: string) => {
-    let op = 'select', dados: any = null
-    const filtros: ((l: any) => boolean)[] = []
-    const rodar = () => {
-      const linhas = (h.banco[nome] ||= [])
-      if (op === 'insert') { const n = { id: 'novo', ...dados }; linhas.push(n); return [n] }
-      const achadas = linhas.filter(l => filtros.every(f => f(l)))
-      if (op === 'update') achadas.forEach(l => Object.assign(l, dados))
-      if (op === 'delete') h.banco[nome] = linhas.filter(l => !achadas.includes(l))
-      return achadas
-    }
-    const q: any = {
-      select: () => q, order: () => q, limit: () => q,
-      insert: (d: any) => { op = 'insert'; dados = d; return q },
-      update: (d: any) => { op = 'update'; dados = d; return q },
-      delete: () => { op = 'delete'; return q },
-      eq: (c: string, v: any) => { filtros.push(l => l[c] === v); return q },
-      in: (c: string, v: any[]) => { filtros.push(l => v.includes(l[c])); return q },
-      gte: () => q, lte: () => q,
-      maybeSingle: async () => ({ data: rodar()[0] || null, error: null }),
-      single: async () => ({ data: rodar()[0] || null, error: null }),
-      then: (ok: any, falha: any) => Promise.resolve({ data: rodar(), error: null }).then(ok, falha),
-    }
-    return q
-  }
-  return { supabaseServidor: { from: tabela } }
-})
+vi.mock('@/lib/servidor', async () => ({ supabaseServidor: (await import('./bancoFalso')).criarBancoFalso(h) }))
 vi.mock('@/app/api/retornos/comum', () => ({
   conciliarRetornos: async () => 0, faltaMigration: () => false,
   lembrarRetorno: async (r: any) => { h.lembrados.push(r.id); return { ok: true } },

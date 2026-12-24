@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabase } from '@/lib/supabase'
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const { agendamento_id } = await req.json()
     if (!agendamento_id) return NextResponse.json({ error: 'agendamento_id obrigatorio' }, { status: 400 })

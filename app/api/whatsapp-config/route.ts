@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabase } from '@/lib/supabase'
 
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const medicoId = req.nextUrl.searchParams.get('medico_id')
   if (!medicoId) return NextResponse.json({ error: 'medico_id required' }, { status: 400 })
   const { data } = await supabase.from('whatsapp_config').select('id, phone_number_id, phone_number, nome_exibicao, ativo, criado_em').eq('medico_id', medicoId).single()
@@ -9,6 +12,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const body = await req.json()
     const { medico_id, phone_number_id, access_token, phone_number, nome_exibicao } = body
@@ -39,6 +44,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const medicoId = req.nextUrl.searchParams.get('medico_id')
   if (!medicoId) return NextResponse.json({ error: 'medico_id required' }, { status: 400 })
   await supabase.from('whatsapp_config').delete().eq('medico_id', medicoId)

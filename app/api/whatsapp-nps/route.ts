@@ -1,5 +1,6 @@
 import { log } from '@/lib/logger'
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
@@ -9,6 +10,8 @@ const supabase = createClient(
 
 // POST - envia NPS apos consulta
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const { medico_id, consulta_id } = await req.json()
     if (!medico_id) return NextResponse.json({ error: 'medico_id obrigatorio' }, { status: 400 })
@@ -91,6 +94,8 @@ Digite apenas o numero (ex: 9)`
 
 // GET - retorna metricas de NPS
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const medicoId = req.nextUrl.searchParams.get('medico_id')
   if (!medicoId) return NextResponse.json({ error: 'medico_id obrigatorio' }, { status: 400 })
 

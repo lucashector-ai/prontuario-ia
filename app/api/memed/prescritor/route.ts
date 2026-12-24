@@ -1,5 +1,6 @@
 import { log } from '@/lib/logger'
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabase } from '@/lib/supabase'
 
 const MEMED_API_URL = process.env.MEMED_API_URL || 'https://integrations.api.memed.com.br/v1'
@@ -52,6 +53,8 @@ function dataParaMemed(iso: string | null | undefined): string {
  * 5. Retorna { token, status }
  */
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const { medico_id } = await req.json()
     if (!medico_id) {

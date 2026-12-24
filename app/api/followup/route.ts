@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
@@ -9,6 +10,8 @@ const supabase = createClient(
 // Chamado por cron job ou manualmente
 // Envia follow-up para pacientes com consulta 3 dias atrás
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { exige: true })
+  if (negado) return negado
   try {
     const { medico_id } = await req.json()
     
@@ -92,7 +95,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   const medico_id = req.nextUrl.searchParams.get('medico_id')
   if (!medico_id) return NextResponse.json({ error: 'medico_id required' }, { status: 400 })
-  return POST(new NextRequest(req.url, { method: 'POST', body: JSON.stringify({ medico_id }), headers: { 'Content-Type': 'application/json' } }))
+  return POST(new NextRequest(req.url, { method: 'POST', body: JSON.stringify({ medico_id }), headers: req.headers }))
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { supabase } from '@/lib/supabase'
 import { enviarWhatsApp } from '@/lib/whatsapp/enviar'
 import { enviarMensagemSocial, tokenDaConversa } from '@/lib/meta/mensageria'
@@ -10,6 +11,8 @@ import { enviarMensagemSocial, tokenDaConversa } from '@/lib/meta/mensageria'
  * A mensagem já foi gravada no banco pelo cliente; aqui só entregamos ao canal.
  */
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const { conversa_id, texto } = await req.json()
     if (!conversa_id || !texto) return NextResponse.json({ error: 'conversa_id e texto são obrigatórios' }, { status: 400 })

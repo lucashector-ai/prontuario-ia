@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
@@ -8,6 +9,8 @@ const supabase = createClient(
 
 // GET /api/bloqueios?clinica_id=X  OU  ?medico_id=X
 export async function GET(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const clinicaId = req.nextUrl.searchParams.get('clinica_id')
     const medicoId = req.nextUrl.searchParams.get('medico_id')
@@ -47,6 +50,8 @@ export async function GET(req: NextRequest) {
 // POST /api/bloqueios
 // body: { medico_id, clinica_id, data_inicio, data_fim, motivo?, recorrente?, dias_semana? }
 export async function POST(req: NextRequest) {
+  const negado = await foraDoEscopo(req)
+  if (negado) return negado
   try {
     const body = await req.json()
     const { medico_id, clinica_id, data_inicio, data_fim, motivo, recorrente, dias_semana } = body
@@ -83,6 +88,8 @@ export async function POST(req: NextRequest) {
 
 // DELETE /api/bloqueios?id=X
 export async function DELETE(req: NextRequest) {
+  const negado = await foraDoEscopo(req, { id: 'bloqueios_agenda' })
+  if (negado) return negado
   try {
     const id = req.nextUrl.searchParams.get('id')
     if (!id) return NextResponse.json({ error: 'id obrigatorio' }, { status: 400 })
