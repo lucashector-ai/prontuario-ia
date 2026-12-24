@@ -3,7 +3,7 @@
  * Peças compartilhadas pela recepção e pelo consultório: selos de status e
  * prioridade, escolha de prioridade e o comprovante de senha (tela + impressão).
  */
-import { Accessibility, Droplet, Printer, Ticket } from '@/components/icones'
+import { Accessibility, Droplet, Printer } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Badge, Button, Modal, ModalAcoes, type BadgeTone } from '@/components/ui'
 import { PRIORIDADES, RISCOS, ROTULO_STATUS, type Atendimento, type Prioridade, type StatusAtendimento } from '@/lib/atendimento/comum'
@@ -32,7 +32,7 @@ export function idade(nascimento?: string | null): number | null {
 }
 
 export const horaCurta = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '—'
+  iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '--:--'
 
 export function esperaTexto(min: number) {
   if (min < 1) return 'agora'
@@ -43,20 +43,20 @@ export function esperaTexto(min: number) {
 /** Lista de prioridades em botões grandes (rápido para a recepção). */
 export function EscolhaPrioridade({ valor, onChange, sugerida }: { valor: Prioridade; onChange: (p: Prioridade) => void; sugerida?: Prioridade }) {
   return (
-    <div role="radiogroup" aria-label="Prioridade" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div role="radiogroup" aria-label="Prioridade" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
       {PRIORIDADES.map(p => {
         const ativo = valor === p.valor
         return (
-          <button key={p.valor} role="radio" aria-checked={ativo} onClick={() => onChange(p.valor)} style={{
-            display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', padding: '10px 12px', borderRadius: 10, cursor: 'pointer',
-            fontFamily: 'inherit', fontSize: 13, color: T.text.primary, background: ativo ? T.brand.primarySubtle : '#fff',
-            border: `1px solid ${ativo ? T.brand.primaryAccent : T.border.default}`,
+          <button key={p.valor} type="button" role="radio" aria-checked={ativo} onClick={() => onChange(p.valor)} style={{
+            display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', minHeight: 42, padding: '9px 12px', borderRadius: 10, cursor: 'pointer',
+            fontFamily: 'inherit', fontSize: 13.5, lineHeight: 1.4, color: T.text.primary, background: ativo ? T.brand.primarySubtle : '#fff',
+            border: `1px solid ${ativo ? T.brand.primary : T.border.default}`,
           }}>
-            <span style={{ width: 16, height: 16, borderRadius: '50%', flexShrink: 0, border: `2px solid ${ativo ? T.brand.primary : T.border.strong || '#C9C7D1'}`, display: 'grid', placeItems: 'center' }}>
-              {ativo && <span style={{ width: 7, height: 7, borderRadius: '50%', background: T.brand.primary }} />}
+            <span aria-hidden style={{ width: 16, height: 16, borderRadius: '50%', flexShrink: 0, background: '#fff', border: `1.5px solid ${ativo ? T.brand.primary : T.border.strong}`, display: 'grid', placeItems: 'center' }}>
+              {ativo && <span style={{ width: 8, height: 8, borderRadius: '50%', background: T.brand.primary }} />}
             </span>
             <span style={{ flex: 1 }}>{p.label}</span>
-            {sugerida === p.valor && p.valor !== 'normal' && <Badge tone="accent">pela idade</Badge>}
+            {sugerida === p.valor && p.valor !== 'normal' && <span style={{ fontSize: 12.5, color: T.brand.primaryDark }}>pela idade</span>}
           </button>
         )
       })}
@@ -68,16 +68,14 @@ export function EscolhaPrioridade({ valor, onChange, sugerida }: { valor: Priori
 export function ModalSenha({ at, setor, onClose }: { at: Atendimento; setor?: string | null; onClose: () => void }) {
   return (
     <Modal titulo="Chegada confirmada" onClose={onClose} largura={400}>
-      <div style={{ textAlign: 'center', padding: '6px 0 2px' }}>
-        <div style={{ fontSize: 12.5, color: T.text.secondary, fontWeight: 600, }}>Senha</div>
-        <div className="mono" style={{ fontSize: 64, fontWeight: 600, letterSpacing: '-.02em', color: T.brand.primary, lineHeight: 1.1 }}>{at.senha}</div>
-        <div style={{ fontSize: 15, fontWeight: 600, marginTop: 6 }}>{at.paciente?.nome}</div>
-        <div style={{ fontSize: 13, color: T.text.secondary, marginTop: 4 }}>
-          {at.medico?.nome}{setor ? ` · aguardar em ${setor}` : ''}
-        </div>
-        {at.horario_previsto && <div style={{ fontSize: 13, color: T.text.secondary, marginTop: 2 }}>Horário agendado: {horaCurta(at.horario_previsto)}</div>}
-        <div style={{ marginTop: 10 }}><SeloPrioridade prioridade={at.prioridade} /></div>
+      <div style={{ fontSize: 13.5, color: T.text.secondary }}>Senha</div>
+      <div style={{ fontSize: 64, fontWeight: 500, letterSpacing: '-.05em', color: T.text.primary, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{at.senha}</div>
+      <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.02em', marginTop: 12 }}>{at.paciente?.nome}</div>
+      <div style={{ fontSize: 13.5, color: T.text.secondary, marginTop: 4, lineHeight: 1.5 }}>
+        {[at.medico?.nome, at.horario_previsto ? `horário das ${horaCurta(at.horario_previsto)}` : null].filter(Boolean).join(', ')}
+        {setor && <div>Aguardar em {setor}</div>}
       </div>
+      {at.prioridade !== 'normal' && <div style={{ marginTop: 10 }}><SeloPrioridade prioridade={at.prioridade} /></div>}
       <ModalAcoes>
         <Button variant="secondary" icon={Printer} onClick={() => imprimirSenha(at, setor)}>Imprimir senha</Button>
         <Button onClick={onClose}>Pronto</Button>
@@ -101,7 +99,7 @@ export function imprimirSenha(at: Atendimento, setor?: string | null) {
     ${at.prioridade !== 'normal' ? '<div class="l"><b>ATENDIMENTO PRIORITÁRIO</b></div>' : ''}
     <div class="l">${esc(at.medico?.nome || '')}</div>
     ${setor ? `<div class="l">Aguarde em: ${esc(setor)}</div>` : ''}
-    <hr><div class="l">Chegada ${horaCurta(at.chegada_em)} · ${new Date().toLocaleDateString('pt-BR')}</div>
+    <hr><div class="l">Chegada ${horaCurta(at.chegada_em)}, ${new Date().toLocaleDateString('pt-BR')}</div>
     <div class="l">Fique atento ao painel. Avisaremos quando for a sua vez.</div>
   </body></html>`
   const f = document.createElement('iframe')
@@ -114,22 +112,20 @@ export function imprimirSenha(at: Atendimento, setor?: string | null) {
 
 export function SenhaChip({ senha, destaque }: { senha: string; destaque?: boolean }) {
   return (
-    <span className="mono" style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 8, fontSize: 13, fontWeight: 600,
-      background: destaque ? T.brand.primary : T.brand.primarySubtle, color: destaque ? '#fff' : T.brand.primary, flexShrink: 0,
-    }}>
-      <Ticket size={13} strokeWidth={2} />{senha}
-    </span>
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 46, height: 24, padding: '0 7px', boxSizing: 'border-box', borderRadius: 8, fontSize: 13, fontWeight: 500,
+      fontVariantNumeric: 'tabular-nums', background: destaque ? T.brand.primary : 'rgba(20,30,50,0.042)', color: destaque ? '#fff' : T.text.primary, flexShrink: 0,
+    }}>{senha}</span>
   )
 }
 
-/** Cor da triagem (classificação de risco). */
+/** Classificação de risco da triagem: a cor vem sempre com o nome escrito. */
 export function SeloRisco({ risco, completo }: { risco?: string | null; completo?: boolean }) {
   const r = RISCOS.find(x => x.valor === risco)
   if (!r) return null
   return (
-    <span title={`${r.label} · ${r.prazo}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: `color-mix(in srgb, ${r.cor} 14%, #fff)`, color: r.cor, flexShrink: 0 }}>
-      <span style={{ width: 8, height: 8, borderRadius: '50%', background: r.cor }} />{completo ? r.label : r.valor[0].toUpperCase() + r.valor.slice(1)}
+    <span title={`Cor ${r.valor}, atendimento ${r.prazo}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 500, lineHeight: 1.4, color: T.text.primary, whiteSpace: 'nowrap', flexShrink: 0 }}>
+      <span aria-hidden style={{ width: 9, height: 9, borderRadius: 3, background: r.cor }} />{r.label}{completo ? `, ${r.prazo}` : ''}
     </span>
   )
 }

@@ -4,9 +4,9 @@ import type { LucideIcon } from '@/components/icones'
 import {
   MailOpen, Archive, ArchiveRestore, Pin, PinOff, BellOff, Bell, Ban, Download, Eraser, Trash2, UserRound,
 } from '@/components/icones'
-import { tokens, tint } from '@/lib/design-tokens'
+import { tokens } from '@/lib/design-tokens'
 import type { Canal, Conversa, EtapaId } from './tipos'
-import { ETAPAS, canalDe, iniciais, nomeDe, silenciada } from './tipos'
+import { CANAIS, ETAPAS, canalDe, iniciais, nomeDe, silenciada } from './tipos'
 
 const T = tokens
 
@@ -59,29 +59,26 @@ export function CanalContorno({ canal, size = 15 }: { canal: Canal; size?: numbe
   return <svg viewBox="0 0 24 24" {...s}><path d="M12 3.5a8.5 8.5 0 00-7.3 12.8L3.6 20.4l4.2-1.1A8.5 8.5 0 1012 3.5z" /><path d="M9 8.6c.2-.4.5-.5.7-.5h.5c.2 0 .3.1.4.3l.6 1.5c.1.2 0 .3-.1.5l-.4.5c-.1.1-.1.3 0 .5.4.6.9 1.2 1.5 1.6.5.3.9.5 1.1.6.2 0 .3 0 .4-.1l.6-.7c.1-.1.3-.2.5-.1l1.5.7c.2.1.3.2.3.4 0 .4-.2 1-.6 1.3-.5.4-1.2.6-2 .4a8.6 8.6 0 01-4.4-3.8c-.6-1-.7-2-.6-2.6z" /></svg>
 }
 
-export function AvatarConversa({ c, size = 46 }: { c: Conversa; size?: number }) {
+/** Iniciais em cinza, com o canal no canto (o nome do canal fica para o leitor de tela). */
+export function AvatarConversa({ c, size = 34 }: { c: Conversa; size?: number }) {
+  const canal = canalDe(c)
   return (
-    <span style={{ position: 'relative', flexShrink: 0, width: size, height: size }}>
+    <span style={{ position: 'relative', flexShrink: 0, width: size, height: size, display: 'inline-block' }}>
       {c.foto_url
         ? <img src={c.foto_url} alt="" style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover' }} />
-        : <span style={{ width: size, height: size, borderRadius: '50%', background: T.bg.hoverStrong, color: T.text.muted, display: 'grid', placeItems: 'center', fontSize: Math.round(size * 0.34), fontWeight: 600 }}>{iniciais(c.nome_contato || c.telefone)}</span>}
-      <span style={{ position: 'absolute', right: -2, bottom: -2, borderRadius: '50%', border: '2px solid #fff', display: 'inline-flex', background: '#fff' }}>
-        <CanalIcone canal={canalDe(c)} size={Math.max(14, Math.round(size * 0.36))} />
+        : <span aria-hidden style={{ width: size, height: size, borderRadius: '50%', background: '#EBEEF2', color: '#465061', display: 'grid', placeItems: 'center', fontSize: Math.round(size * 0.34), fontWeight: 600 }}>{c.nome_contato ? iniciais(c.nome_contato) : <UserRound size={Math.round(size * 0.5)} />}</span>}
+      <span role="img" aria-label={CANAIS.find(k => k.id === canal)!.label} title={CANAIS.find(k => k.id === canal)!.label}
+        style={{ position: 'absolute', right: -4, bottom: -4, width: 17, height: 17, borderRadius: '50%', display: 'grid', placeItems: 'center', background: '#fff', color: 'var(--texto-2)' }}>
+        <CanalContorno canal={canal} size={13} />
       </span>
     </span>
   )
 }
 
-export function EtapaBadge({ etapa, onClick }: { etapa: EtapaId; onClick?: (e: React.MouseEvent) => void }) {
+/** Etapa do atendimento: ponto e texto. */
+export function EtapaBadge({ etapa }: { etapa: EtapaId }) {
   const e = ETAPAS.find(x => x.id === etapa)!
-  return (
-    <span onClick={onClick} style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99,
-      color: `color-mix(in oklch, ${e.cor} 75%, black)`, background: tint(e.cor, 0.12), whiteSpace: 'nowrap', cursor: onClick ? 'pointer' : undefined,
-    }}>
-      <span style={{ width: 6, height: 6, borderRadius: '50%', background: e.cor }} />{e.label}
-    </span>
-  )
+  return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, whiteSpace: 'nowrap' }}><span aria-hidden style={{ width: 6, height: 6, borderRadius: '50%', background: e.cor }} />{e.label}</span>
 }
 
 // ── Popover genérico (fecha com clique fora / Esc) ─────────────────────────────
@@ -100,7 +97,7 @@ export function Popover({ aberto, onFechar, children, style }: {
   }, [aberto, onFechar])
   if (!aberto) return null
   return (
-    <div ref={ref} onClick={e => e.stopPropagation()} style={{
+    <div ref={ref} className="msg-popover" onClick={e => e.stopPropagation()} style={{
       position: 'absolute', zIndex: 60, background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 12,
       boxShadow: T.shadow.lg, padding: 6, ...style,
     }}>{children}</div>
@@ -110,10 +107,10 @@ export function Popover({ aberto, onFechar, children, style }: {
 export function ItemMenu({ icon, label, onClick, perigo, ativo }: { icon?: LucideIcon; label: React.ReactNode; onClick: () => void; perigo?: boolean; ativo?: boolean }) {
   const I = icon
   return (
-    <button onClick={onClick} style={{
+    <button type="button" onClick={onClick} aria-current={ativo || undefined} style={{
       display: 'flex', alignItems: 'center', gap: 11, width: '100%', padding: '9px 10px', borderRadius: 10, border: 'none',
       background: ativo ? T.brand.primarySubtle : 'transparent', cursor: 'pointer', fontSize: 13.5, fontFamily: 'inherit', textAlign: 'left',
-      color: perigo ? T.status.danger : ativo ? T.brand.primary : T.text.strong, whiteSpace: 'nowrap',
+      color: perigo ? T.status.danger : ativo ? T.brand.primaryDark : T.text.strong, whiteSpace: 'nowrap',
     }}
       onMouseEnter={e => { if (!ativo) e.currentTarget.style.background = perigo ? T.status.dangerBg : T.bg.hover }}
       onMouseLeave={e => { if (!ativo) e.currentTarget.style.background = 'transparent' }}
@@ -151,7 +148,7 @@ export function MenuConversa({ c, api, onFechar, comDados, onDados }: {
       )}
       <ItemMenu icon={Ban} perigo={!c.bloqueada} label={c.bloqueada ? `Desbloquear ${primeiroNome}` : `Bloquear ${primeiroNome}`} onClick={f(() => api.bloquear(c))} />
       <Divisor />
-      {comDados && <ItemMenu icon={UserRound} label="Dados do contato" onClick={f(() => onDados?.())} />}
+      {comDados && <ItemMenu icon={UserRound} label="Dados do paciente" onClick={f(() => onDados?.())} />}
       <ItemMenu icon={Download} label="Exportar conversa" onClick={f(() => api.exportar(c))} />
       <ItemMenu icon={Eraser} label="Limpar conversa" onClick={f(() => api.limpar(c))} />
       <ItemMenu icon={Trash2} perigo label="Apagar conversa" onClick={f(() => api.apagar(c))} />

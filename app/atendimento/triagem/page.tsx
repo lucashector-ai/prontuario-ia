@@ -1,27 +1,26 @@
 'use client'
 /**
- * Triagem — a tela da enfermagem: chama da fila da triagem (TV), registra queixa e
+ * Triagem: a tela da enfermagem. Chama da fila da triagem (TV), registra queixa e
  * sinais vitais, vê a sugestão de cor (com o motivo) e manda para a fila do médico,
  * que passa a ordenar pela gravidade. ?demo=1 roda com dados de exemplo.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Activity, AlertTriangle, BellRing, HeartPulse, Megaphone, Send, Settings2, UserX, Users } from '@/components/icones'
-import { tokens as T } from '@/lib/design-tokens'
+import { AlertTriangle, BellRing, HeartPulse, Megaphone, Send, Settings2, UserX } from '@/components/icones'
 import { usePageHeader } from '@/components/shell/header-context'
-import { Button, Card, EmptyState, Field, Input, Select, Textarea } from '@/components/ui'
+import { AcoesDoCabecalho, Button, Card, EmptyState, Field, Input, Select, Textarea } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { useFila } from '@/lib/atendimento/useFila'
 import { abrirFicha, avisarFila, carregarConfig, carregarFicha, chamarTriagem, ehDemo, mudar, registrarTriagem, type Config, type Ficha } from '@/lib/atendimento/cliente'
 import { RISCOS, imc, minutosDesde, ordenarFila, sugerirRisco, type Atendimento, type Risco } from '@/lib/atendimento/comum'
 import { SeloPrioridade, SenhaChip, esperaTexto, idade } from '@/components/atendimento/partes'
+import { cabecalho, linha, tituloCard } from '@/components/atendimento/blocos'
 
 const CHAVE_SALA = 'c360-triagem-sala'
 const CHAVE_ATUAL = 'c360-triagem-atual'
 
 export default function TriagemPage() {
   const router = useRouter()
-  usePageHeader('Triagem', 'Sinais vitais e classificação de risco antes do médico')
   const { fila, carregando, erro, recarregar } = useFila()
   const [config, setConfig] = useState<Config | null>(null)
   const [salaId, setSalaId] = useState('')
@@ -55,7 +54,7 @@ export default function TriagemPage() {
   const triagemLigada = !!config?.setores.some(s => s.usa_triagem)
 
   const chamar = async (atendimentoId?: string, rechamar = false) => {
-    if (!salaId) { notificar('Escolha a sala de triagem primeiro', 'erro'); return }
+    if (!salaId) { notificar('Escolha a sala de triagem para a TV saber onde chamar', 'erro'); return }
     setChamando(true)
     try {
       const r = await chamarTriagem({ consultorio_id: salaId, atendimento_id: atendimentoId, rechamar })
@@ -65,65 +64,35 @@ export default function TriagemPage() {
     } catch (e: any) { notificar(e.message, 'erro') } finally { setChamando(false) }
   }
 
-  if (erro?.faltaMigration) return <div className="c360-pagina"><Card><EmptyState icon={Settings2} titulo="A triagem ainda não está ativa" descricao="A triagem ainda não está ativa na sua conta. Fale com o suporte do Clinical 360 para liberar." /></Card></div>
+  usePageHeader('Triagem', !fila ? 'Sinais vitais e classificação de risco antes do médico'
+    : `${espera.length ? `${espera.length} aguardando` : 'Ninguém aguardando'}, ${triadosHoje} ${triadosHoje === 1 ? 'triagem feita' : 'triagens feitas'} hoje`)
+
+  if (erro?.faltaMigration) return <div className="c360-pagina"><Card><EmptyState icon={Settings2} titulo="A triagem ainda não está ativa" descricao="Fale com o suporte do Clinical 360 para liberar a triagem na sua conta." /></Card></div>
 
   return (
-    <div className="c360-pagina" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {config && !triagemLigada && !demo && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10, background: T.status.infoBg, color: T.status.infoStrong, fontSize: 13 }}>
-          <HeartPulse size={18} />
-          <span style={{ flex: 1 }}>A triagem está desligada: hoje o check-in manda o paciente direto para o médico. Para ligar, vá em Minha clínica → Recepção e painel e ative “Triagem antes do médico”.</span>
-          <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Ligar triagem</Button>
-        </div>
+    <div className="c360-pagina atd-pagina">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      {!atual && (
+        <AcoesDoCabecalho>
+          <Button icon={Megaphone} onClick={() => chamar()} disabled={chamando || !espera.length || !salaId}>
+            {chamando ? 'Chamando' : espera.length ? `Chamar próximo, ${espera[0].senha}` : 'Chamar próximo'}
+          </Button>
+        </AcoesDoCabecalho>
       )}
 
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        {config && config.consultorios.length > 0 && (
-          <Select value={salaId} onChange={e => escolherSala(e.target.value)} style={{ width: 'auto', minWidth: 200 }} aria-label="Sala de triagem">
-            <option value="">Escolha a sala de triagem</option>
-            {config.consultorios.filter(c => c.ativo).map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
-          </Select>
-        )}
-        <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 13, color: T.text.secondary }}><b style={{ color: T.text.primary }}>{espera.length}</b> aguardando · <b style={{ color: T.text.primary }}>{triadosHoje}</b> triagens hoje</span>
-        <Button icon={Megaphone} onClick={() => chamar()} disabled={chamando || !espera.length || !!atual || !salaId}>
-          {chamando ? 'Chamando…' : espera.length ? `Chamar próximo · ${espera[0].senha}` : 'Fila vazia'}
-        </Button>
-      </div>
+      {config && !triagemLigada && !demo && (
+        <Card className="tri-aviso">
+          <HeartPulse size={18} color="var(--icone)" aria-hidden />
+          <span>A triagem está desligada. Hoje o paciente vai da chegada direto para o médico. Para ligar, abra Minha clínica, Recepção e painel, e ative “Triagem antes do médico”.</span>
+          <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Ligar triagem</Button>
+        </Card>
+      )}
+      {erro && !erro.faltaMigration && (
+        <Card className="tri-aviso" role="alert"><span>{erro.msg}</span><Button size="sm" variant="secondary" onClick={recarregar}>Tentar de novo</Button></Card>
+      )}
 
-      <div className="c360-triagem-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 300px) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
-        <style dangerouslySetInnerHTML={{ __html: '@media (max-width: 1023px) { .c360-triagem-grid { grid-template-columns: minmax(0, 1fr) !important; } .c360-triagem-fila { order: 2 } }' }} />
-
-        <div className="c360-triagem-fila" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Card padding={0}>
-            <div style={cab}><Users size={15} /> Aguardando triagem · {espera.length}</div>
-            {carregando && !fila ? <div style={{ padding: 14 }}><span className="c360-skel" style={{ display: 'block', height: 14, borderRadius: 6 }} /></div>
-              : espera.length === 0 ? <div style={vazio}>Ninguém aguardando.</div>
-              : espera.map((a, i) => (
-                <div key={a.id} style={{ ...linha, borderTop: i === 0 ? 'none' : linha.borderTop }}>
-                  <SenhaChip senha={a.senha} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.paciente?.nome?.split(' ').slice(0, 2).join(' ')}</div>
-                    <div style={{ fontSize: 12, color: T.text.secondary, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>espera {esperaTexto(minutosDesde(a.chegada_em, agora))} <SeloPrioridade prioridade={a.prioridade} /></div>
-                  </div>
-                  <Button size="sm" variant="secondary" onClick={() => chamar(a.id)} disabled={chamando || !!atual || !salaId}>Chamar</Button>
-                </div>
-              ))}
-          </Card>
-          {outros.length > 0 && (
-            <Card padding={0}>
-              <div style={cab}><Activity size={15} /> Em triagem em outras salas</div>
-              {outros.map(a => (
-                <div key={a.id} style={linha}>
-                  <SenhaChip senha={a.senha} /><span style={{ flex: 1, fontSize: 12.5 }}>{a.paciente?.nome?.split(' ')[0]}</span>
-                  <Button size="sm" variant="ghost" onClick={() => definirAtual(a.id)}>Assumir</Button>
-                </div>
-              ))}
-            </Card>
-          )}
-        </div>
-
-        <div style={{ minWidth: 0 }}>
+      <div className="atd-duas">
+        <div className="atd-coluna">
           {atual ? (
             <FormTriagem key={atual.id} at={atual} chamando={chamando}
               onRechamar={() => chamar(atual.id, true)}
@@ -131,26 +100,55 @@ export default function TriagemPage() {
               onPronto={() => { definirAtual(null); avisarFila(); recarregar() }} />
           ) : (
             <Card>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 10px', gap: 12 }}>
-                <span style={{ width: 56, height: 56, borderRadius: 16, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary }}><HeartPulse size={26} /></span>
-                <div style={{ fontSize: 18, fontWeight: 600 }}>{salaId ? `${sala?.nome} livre` : 'Escolha a sala de triagem'}</div>
-                <div style={{ fontSize: 13.5, color: T.text.secondary, maxWidth: 420 }}>
-                  {!salaId ? 'A TV chama o paciente para esta sala.' : espera.length ? `${espera.length} aguardando. O próximo é ${espera[0].paciente?.nome?.split(' ')[0] || espera[0].senha}.` : 'Quando a recepção confirmar a chegada, o paciente aparece aqui.'}
-                </div>
-                {salaId && <Button size="lg" icon={Megaphone} onClick={() => chamar()} disabled={chamando || !espera.length}>{espera.length ? `Chamar próximo · ${espera[0].senha}` : 'Fila vazia'}</Button>}
-              </div>
+              <EmptyState icon={HeartPulse} titulo={!salaId ? 'Escolha a sala de triagem' : espera.length ? `Próxima senha: ${espera[0].senha}` : `${sala?.nome} livre`}
+                descricao={!salaId ? 'A TV chama o paciente para a sala que você escolher ao lado.' : espera.length ? `${espera[0].paciente?.nome || 'O paciente'} é o próximo da fila. Chame pelo botão no topo da tela.` : 'Quando a recepção confirmar uma chegada, o paciente aparece aqui.'} />
             </Card>
           )}
         </div>
+
+        <aside className="atd-coluna">
+          {config && config.consultorios.length > 0 && (
+            <Card>
+              <Field label="Sala de triagem">
+                <Select value={salaId} onChange={e => escolherSala(e.target.value)} aria-label="Sala de triagem">
+                  <option value="">Escolha a sala</option>
+                  {config.consultorios.filter(c => c.ativo).map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                </Select>
+              </Field>
+            </Card>
+          )}
+          <Card padding={0}>
+            <div style={cabecalho}><h2 style={tituloCard}>Aguardando triagem <span className="atd-conta">{espera.length}</span></h2></div>
+            {carregando && !fila ? <div style={linha}><span className="c360-skel" style={{ width: '100%', height: 14, borderRadius: 6 }} /></div>
+              : espera.length === 0 ? <p className="atd-apoio" style={{ margin: 0, padding: '0 20px 18px' }}>Ninguém aguardando.</p>
+              : espera.map(a => (
+                <div key={a.id} style={linha}>
+                  <SenhaChip senha={a.senha} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="atd-nome" style={{ whiteSpace: 'nowrap' }}>{a.paciente?.nome?.split(' ').slice(0, 2).join(' ')}</div>
+                    <div className="atd-apoio">há {esperaTexto(minutosDesde(a.chegada_em, agora)).replace('agora', 'menos de 1 min')}</div>
+                    <SeloPrioridade prioridade={a.prioridade} />
+                  </div>
+                  <button type="button" className="atd-acao" onClick={() => chamar(a.id)} disabled={chamando || !!atual || !salaId} aria-label={`Chamar ${a.paciente?.nome || a.senha}`}>Chamar</button>
+                </div>
+              ))}
+          </Card>
+          {outros.length > 0 && (
+            <Card padding={0}>
+              <div style={cabecalho}><h2 style={tituloCard}>Em triagem em outras salas</h2></div>
+              {outros.map(a => (
+                <div key={a.id} style={linha}>
+                  <SenhaChip senha={a.senha} /><span className="atd-nome" style={{ flex: 1 }}>{a.paciente?.nome?.split(' ')[0]}</span>
+                  <button type="button" className="atd-link" onClick={() => definirAtual(a.id)} aria-label={`Assumir a triagem de ${a.paciente?.nome || a.senha}`}>Assumir</button>
+                </div>
+              ))}
+            </Card>
+          )}
+        </aside>
       </div>
-      {erro && !erro.faltaMigration && <div style={{ fontSize: 13, color: T.status.danger }}>{erro.msg}</div>}
     </div>
   )
 }
-
-const cab: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', fontSize: 13.5, fontWeight: 600, borderBottom: `1px solid ${T.border.muted}` }
-const linha: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderTop: `1px solid ${T.border.muted}` }
-const vazio: React.CSSProperties = { padding: 14, fontSize: 13, color: T.text.tertiary }
 
 type Campos = Record<'pa_sistolica' | 'pa_diastolica' | 'fc' | 'fr' | 'temperatura' | 'spo2' | 'glicemia' | 'peso' | 'altura', string>
 const VAZIO: Campos = { pa_sistolica: '', pa_diastolica: '', fc: '', fr: '', temperatura: '', spo2: '', glicemia: '', peso: '', altura: '' }
@@ -182,91 +180,103 @@ function FormTriagem({ at, chamando, onRechamar, onAusente, onPronto }: { at: At
       const dados: Record<string, any> = { risco: escolhido, queixa: queixa.trim() || null, observacoes: obs.trim() || null, dor }
       for (const k of Object.keys(v) as (keyof Campos)[]) dados[k] = num(v[k])
       await registrarTriagem(at.id, dados)
-      notificar(`Triagem salva · ${at.paciente?.nome?.split(' ')[0] || at.senha} foi para a fila do médico`)
+      notificar(`Triagem salva. ${at.paciente?.nome?.split(' ')[0] || at.senha} foi para a fila do médico`)
       onPronto()
     } catch (e: any) { notificar(e.message, 'erro'); setSalvando(false) }
   }
 
-  const corSug = RISCOS.find(r => r.valor === sugestao.risco)!
+  const sugerido = RISCOS.find(r => r.valor === sugestao.risco)!
+  const pessoa = [anos !== null ? `${anos} anos` : null, at.medico?.nome, ficha?.agendamento?.motivo].filter(Boolean).join(', ')
+  const campo = (k: keyof Campos, label: string, exemplo: string, decimal = false) => (
+    <Field label={label}><Input aria-label={label} value={v[k]} onChange={set(k)} placeholder={exemplo} inputMode={decimal ? 'decimal' : 'numeric'} /></Field>
+  )
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <Card padding={0}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', padding: '16px 20px' }}>
-          <span className="mono" style={{ fontSize: 28, fontWeight: 600, color: T.brand.primary }}>{at.senha}</span>
-          <div style={{ flex: 1, minWidth: 200 }}>
-            <button onClick={() => abrirFicha(at.paciente_id)} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 18, fontWeight: 600, color: T.text.primary }}>{at.paciente?.nome}</button>
-            <div style={{ fontSize: 13, color: T.text.secondary, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              {[anos !== null ? `${anos} anos` : null, at.medico?.nome, ficha?.agendamento?.motivo].filter(Boolean).join(' · ')}<SeloPrioridade prioridade={at.prioridade} />
-            </div>
-            {ficha?.paciente.alergias && <div style={{ marginTop: 6, fontSize: 12.5, fontWeight: 600, color: T.status.danger, display: 'flex', gap: 6, alignItems: 'center' }}><AlertTriangle size={14} /> Alergia: {ficha.paciente.alergias}</div>}
+    <>
+      <Card>
+        <div className="tri-topo">
+          <span className="tri-senha">{at.senha}</span>
+          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+            <button type="button" className="atd-paciente" style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.02em' }} onClick={() => abrirFicha(at.paciente_id)} title="Abrir a ficha">{at.paciente?.nome}</button>
+            <div className="atd-apoio">{pessoa}</div>
+            <SeloPrioridade prioridade={at.prioridade} />
+            {ficha?.paciente.alergias && <div className="tri-alergia"><AlertTriangle size={15} aria-hidden /> Alergia: {ficha.paciente.alergias}</div>}
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Button variant="ghost" icon={UserX} onClick={onAusente} style={{ color: T.status.danger }}>Não apareceu</Button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button variant="ghost" icon={UserX} onClick={onAusente}>Não apareceu</Button>
             <Button variant="secondary" icon={BellRing} onClick={onRechamar} disabled={chamando}>Chamar de novo</Button>
           </div>
         </div>
       </Card>
 
       <Card titulo="Queixa e sinais vitais">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <Field label="Queixa principal"><Textarea value={queixa} onChange={e => setQueixa(e.target.value)} rows={2} placeholder="Ex.: dor no peito há 2 horas, piora ao esforço" autoFocus /></Field>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 16 }}>
+          <Field label="Queixa principal"><Textarea aria-label="Queixa principal" value={queixa} onChange={e => setQueixa(e.target.value)} rows={2} placeholder="Ex.: dor no peito há 2 horas, piora ao esforço" autoFocus /></Field>
+          <div className="tri-sinais">
             <Field label="Pressão (mmHg)">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <Input value={v.pa_sistolica} onChange={set('pa_sistolica')} placeholder="120" inputMode="numeric" style={{ textAlign: 'center' }} />
-                <span style={{ color: T.text.tertiary }}>x</span>
-                <Input value={v.pa_diastolica} onChange={set('pa_diastolica')} placeholder="80" inputMode="numeric" style={{ textAlign: 'center' }} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Input aria-label="Pressão máxima" value={v.pa_sistolica} onChange={set('pa_sistolica')} placeholder="120" inputMode="numeric" />
+                <span aria-hidden className="atd-apoio">por</span>
+                <Input aria-label="Pressão mínima" value={v.pa_diastolica} onChange={set('pa_diastolica')} placeholder="80" inputMode="numeric" />
               </div>
             </Field>
-            <Field label="Frequência cardíaca (bpm)"><Input value={v.fc} onChange={set('fc')} placeholder="78" inputMode="numeric" /></Field>
-            <Field label="Frequência respiratória (irpm)"><Input value={v.fr} onChange={set('fr')} placeholder="16" inputMode="numeric" /></Field>
-            <Field label="Temperatura (°C)"><Input value={v.temperatura} onChange={set('temperatura')} placeholder="36,5" inputMode="decimal" /></Field>
-            <Field label="Saturação (%)"><Input value={v.spo2} onChange={set('spo2')} placeholder="98" inputMode="numeric" /></Field>
-            <Field label="Glicemia (mg/dL)"><Input value={v.glicemia} onChange={set('glicemia')} placeholder="opcional" inputMode="numeric" /></Field>
-            <Field label="Peso (kg)"><Input value={v.peso} onChange={set('peso')} placeholder="70" inputMode="decimal" /></Field>
-            <Field label={`Altura (cm)${indiceImc ? ` · IMC ${indiceImc}` : ''}`}><Input value={v.altura} onChange={set('altura')} placeholder="170" inputMode="numeric" /></Field>
+            {campo('fc', 'Batimentos (bpm)', '78')}
+            {campo('fr', 'Respiração (irpm)', '16')}
+            {campo('temperatura', 'Temperatura (°C)', '36,5', true)}
+            {campo('spo2', 'Saturação (%)', '98')}
+            {campo('glicemia', 'Glicemia (mg/dL)', 'Opcional')}
+            {campo('peso', 'Peso (kg)', '70', true)}
+            {campo('altura', `Altura (cm)${indiceImc ? `, IMC ${indiceImc}` : ''}`, '170')}
           </div>
-          <Field label="Dor (0 a 10)">
-            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-              {Array.from({ length: 11 }, (_, n) => (
-                <button key={n} onClick={() => setDor(dor === n ? null : n)} style={{
-                  width: 34, height: 34, borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 13,
-                  border: `1px solid ${dor === n ? 'transparent' : T.border.default}`,
-                  background: dor === n ? (n >= 8 ? '#F27A1A' : n >= 5 ? '#E3B008' : T.brand.primary) : '#fff', color: dor === n ? '#fff' : T.text.secondary,
-                }}>{n}</button>
-              ))}
+          <Field label="Dor, de 0 (sem dor) a 10 (a pior possível)">
+            <div role="group" aria-label="Nota da dor" className="tri-dor">
+              {Array.from({ length: 11 }, (_, n) => <button key={n} type="button" aria-pressed={dor === n} aria-label={`Dor ${n}`} onClick={() => setDor(dor === n ? null : n)}>{n}</button>)}
             </div>
           </Field>
         </div>
       </Card>
 
       <Card titulo="Classificação de risco">
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', borderRadius: 10, marginBottom: 12, background: `color-mix(in srgb, ${corSug.cor} 10%, #fff)` }}>
-          <span style={{ width: 12, height: 12, borderRadius: '50%', background: corSug.cor, marginTop: 4, flexShrink: 0 }} />
-          <div style={{ fontSize: 13 }}>
-            <b>Sugestão: {corSug.label}</b> ({corSug.prazo})
-            <div style={{ color: T.text.secondary, marginTop: 2 }}>{sugestao.motivos.length ? sugestao.motivos.join(' · ') : 'Sinais vitais dentro do esperado. Suba a cor se a queixa pedir.'}</div>
+        <div className="tri-sugestao" aria-live="polite">
+          <i style={{ background: sugerido.cor }} aria-hidden />
+          <div><b>Sugestão: {sugerido.label}</b>, {sugerido.prazo}
+            <div className="atd-apoio">{sugestao.motivos.length ? sugestao.motivos.join(', ') : 'Sinais vitais dentro do esperado. Escolha um risco maior se a queixa pedir.'}</div>
           </div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 }}>
-          {RISCOS.map(r => {
-            const ativo = escolhido === r.valor
-            return (
-              <button key={r.valor} onClick={() => setRisco(r.valor)} style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3, padding: '10px 12px', borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
-                border: `2px solid ${ativo ? r.cor : T.border.default}`, background: ativo ? `color-mix(in srgb, ${r.cor} 12%, #fff)` : '#fff',
-              }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 600, color: T.text.primary }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: r.cor }} />{r.label}</span>
-                <span style={{ fontSize: 12, color: T.text.secondary }}>{r.descricao} · {r.prazo}</span>
-              </button>
-            )
-          })}
+        <div role="radiogroup" aria-label="Classificação de risco" className="tri-riscos">
+          {RISCOS.map(r => (
+            <button key={r.valor} type="button" role="radio" aria-checked={escolhido === r.valor} onClick={() => setRisco(r.valor)}>
+              <span><i style={{ background: r.cor }} aria-hidden />{r.label}</span>
+              <span className="atd-apoio">{r.descricao.replace(' — ', ', ')}, {r.prazo}</span>
+            </button>
+          ))}
         </div>
-        <Field label="Observações (opcional)" style={{ marginTop: 14 }}><Textarea value={obs} onChange={e => setObs(e.target.value)} rows={2} placeholder="Ex.: veio acompanhado da filha; trouxe exames" /></Field>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
-          <Button size="lg" icon={Send} onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : `Enviar para o médico · ${RISCOS.find(r => r.valor === escolhido)!.label}`}</Button>
+        <Field label="Observações (opcional)" style={{ marginTop: 16 }}><Textarea aria-label="Observações" value={obs} onChange={e => setObs(e.target.value)} rows={2} placeholder="Ex.: veio com a filha e trouxe exames" /></Field>
+        <div className="tri-fim">
+          <span className="atd-apoio">Vai para a fila como <b>{RISCOS.find(r => r.valor === escolhido)!.label}</b></span>
+          <Button size="lg" icon={Send} onClick={salvar} disabled={salvando}>{salvando ? 'Salvando' : 'Enviar para o médico'}</Button>
         </div>
       </Card>
-    </div>
+    </>
   )
 }
+
+const CSS = `
+.tri-aviso { display: flex; align-items: center; gap: 12px; padding: 12px 20px !important; font-size: 13.5px; line-height: 1.5; } .tri-aviso > span { flex: 1; min-width: 0; }
+.tri-topo { display: flex; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
+.tri-senha { font-size: 34px; font-weight: 500; letter-spacing: -.045em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.tri-alergia { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; font-weight: 500; color: var(--erro); }
+.tri-sinais { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px 12px; }
+.tri-dor { display: grid; grid-template-columns: repeat(11, minmax(0, 44px)); gap: 4px; }
+.tri-dor button { height: 36px; padding: 0; border: 1px solid var(--contorno); border-radius: 10px; background: #fff; color: var(--texto-2); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.tri-dor button:hover { background: var(--apagado); } .tri-dor button[aria-pressed=true] { background: var(--azul-suave); border-color: var(--azul); color: var(--azul-texto); font-weight: 600; }
+.tri-sugestao { display: flex; gap: 10px; margin-bottom: 14px; padding: 12px 14px; border-radius: 10px; background: var(--apagado); font-size: 13.5px; line-height: 1.5; } .tri-sugestao b { font-weight: 500; }
+.tri-sugestao i, .tri-riscos i { width: 10px; height: 10px; border-radius: 3px; flex: none; } .tri-sugestao i { margin-top: 5px; }
+.tri-riscos { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; }
+.tri-riscos button { display: grid; align-content: start; gap: 4px; padding: 11px 12px; border: 1px solid var(--contorno); border-radius: 12px; background: #fff; font: inherit; color: var(--texto); text-align: left; cursor: pointer; }
+.tri-riscos button:hover { background: var(--apagado); } .tri-riscos button[aria-checked=true] { border-color: var(--azul); background: var(--azul-suave); box-shadow: inset 0 0 0 1px var(--azul); }
+.tri-riscos button > span:first-child { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; }
+.tri-fim { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-wrap: wrap; margin-top: 16px; } .tri-fim b { font-weight: 500; color: var(--texto); }
+@media (max-width: 1100px) { .tri-riscos { grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); } }
+@media (max-width: 759px) { .tri-sinais { grid-template-columns: repeat(2, minmax(0,1fr)); } .tri-dor { grid-template-columns: repeat(6, minmax(0,1fr)); } .tri-dor button { height: 40px; } .tri-riscos { grid-template-columns: minmax(0,1fr); } .tri-fim > button { width: 100%; } }
+`

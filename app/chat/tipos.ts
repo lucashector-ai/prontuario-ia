@@ -1,5 +1,3 @@
-import { tokens } from '@/lib/design-tokens'
-
 export type Canal = 'whatsapp' | 'instagram' | 'messenger'
 export type EtapaId = 'novo' | 'atendimento' | 'aguardando' | 'agendado' | 'concluido'
 
@@ -38,11 +36,11 @@ export type Mensagem = {
 export type RespostaRapida = { id: string; atalho: string; texto: string }
 
 export const ETAPAS: { id: EtapaId; label: string; cor: string }[] = [
-  { id: 'novo', label: 'Novo contato', cor: tokens.data.blue },
-  { id: 'atendimento', label: 'Em atendimento', cor: tokens.data.purple },
-  { id: 'aguardando', label: 'Aguardando paciente', cor: tokens.data.orange },
-  { id: 'agendado', label: 'Agendado', cor: tokens.data.pink },
-  { id: 'concluido', label: 'Concluído', cor: tokens.data.green },
+  { id: 'novo', label: 'Novo contato', cor: 'var(--azul)' },
+  { id: 'atendimento', label: 'Em atendimento', cor: 'var(--andamento-ponto)' },
+  { id: 'aguardando', label: 'Aguardando paciente', cor: 'var(--atencao-ponto)' },
+  { id: 'agendado', label: 'Agendado', cor: 'var(--ok-ponto)' },
+  { id: 'concluido', label: 'Concluído', cor: 'var(--neutro-ponto)' },
 ]
 
 /** Etapa salva ou deduzida do estado da conversa (antes da migration 0009 não existe a coluna). */
@@ -64,7 +62,7 @@ export const CANAIS: { id: Canal; label: string; cor: string }[] = [
 export const iniciais = (nome?: string | null) =>
   (nome || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
-export const nomeDe = (c: Conversa) => c.nome_contato || (canalDe(c) === 'whatsapp' ? '+' + c.telefone : 'Contato')
+export const nomeDe = (c: Conversa) => c.nome_contato || (canalDe(c) === 'whatsapp' ? telefoneLegivel(c.telefone) : 'Contato')
 
 export function quando(iso?: string) {
   if (!iso) return ''
@@ -97,3 +95,28 @@ export const ehSistema = (m: Mensagem) => !!m.metadata?.sistema
 /** Erro de coluna/tabela inexistente → migration 0009 não foi rodada. */
 export const faltaMigration = (erro: any) =>
   !!erro && /column|relation|does not exist|schema cache/i.test(String(erro.message || erro))
+
+/**
+ * A Meta só entrega texto livre até 24 horas depois da última mensagem do contato.
+ * Aqui é só o aviso na tela; quem recusa de verdade é o canal, na hora do envio.
+ */
+export function foraDaJanela24h(mensagens: Pick<Mensagem, 'tipo' | 'criado_em'>[], agora = Date.now()) {
+  if (!mensagens.length) return false
+  const ultima = mensagens.reduce((max, m) => m.tipo === 'recebida' ? Math.max(max, new Date(m.criado_em).getTime()) : max, 0)
+  return agora - ultima > 24 * 3600e3
+}
+
+/** Telefone do WhatsApp (só números, com DDI) no jeito que se lê: (11) 90000-1001. */
+export function telefoneLegivel(tel: string) {
+  const d = tel.replace(/\D/g, '')
+  const m = d.match(/^55(\d{2})(\d{4,5})(\d{4})$/)
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : '+' + d
+}
+
+/** Quem escreveu a mensagem, para a prévia da lista e a legenda do balão. */
+export function autorDe(m: { tipo: string; metadata?: any }, eu?: string): string | null {
+  if (m.tipo !== 'enviada') return null
+  if (m.metadata?.ia) return 'Sofia'
+  const quem = m.metadata?.remetente
+  return quem ? (quem === eu ? 'Você' : quem) : 'Clínica'
+}

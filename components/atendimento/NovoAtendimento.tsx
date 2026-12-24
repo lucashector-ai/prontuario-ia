@@ -1,15 +1,15 @@
 'use client'
 /**
- * Recepção → "Novo atendimento": para quem chegou sem horário ou quer marcar.
+ * Novo atendimento, na Recepção: para quem chegou sem horário ou quer marcar.
  *   1. Quem é: busca no cadastro (nome, CPF, telefone) ou cadastro rápido.
  *   2. O que precisa: atender hoje (encaixe com senha), agendar outro dia ou lista de espera.
  */
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, CalendarPlus, ChevronRight, ListPlus, Ticket, UserPlus, UserRound } from '@/components/icones'
+import { ArrowLeft, CalendarPlus, ChevronRight, ListPlus, Ticket, UserPlus } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase'
-import { Button, Field, Input, Modal, ModalAcoes, SearchInput, Select, SegmentedControl } from '@/components/ui'
+import { Avatar, Button, Field, Input, Modal, ModalAcoes, SearchInput, Select, SegmentedControl } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { checkin, ehDemo, entrarListaEspera, novoPaciente, pacientesDemo, type Fila, type PacienteResumo } from '@/lib/atendimento/cliente'
 import { formatarTelefone, prioridadePelaIdade, type Atendimento, type Prioridade } from '@/lib/atendimento/comum'
@@ -52,7 +52,7 @@ export function NovoAtendimento({ fila, buscaInicial, medicoInicial, onClose, on
     try {
       if (destino === 'agora') {
         const r = await checkin({ paciente_id: paciente.id, medico_id: medicoId, prioridade })
-        if (r.ja_existia) notificar('Este paciente já estava na fila — senha mantida', 'info')
+        if (r.ja_existia) notificar('Este paciente já estava na fila. A senha continua a mesma', 'info')
         onSenha(r.atendimento)
       } else {
         await entrarListaEspera({ medico_id: medicoId, paciente_id: paciente.id, nome: paciente.nome, telefone: paciente.telefone, preferencia_periodo: periodo, observacao: obs.trim() || undefined })
@@ -63,40 +63,40 @@ export function NovoAtendimento({ fila, buscaInicial, medicoInicial, onClose, on
   }
 
   return (
-    <Modal titulo={etapa === 1 ? 'Novo atendimento' : `Novo atendimento · ${paciente?.nome.split(' ')[0] || ''}`} onClose={onClose} largura={540}>
+    <Modal titulo={etapa === 1 ? 'Novo atendimento' : `Atender ${paciente?.nome.split(' ')[0] || 'paciente'}`} onClose={onClose} largura={540}>
       {etapa === 1
         ? <EscolherPaciente buscaInicial={buscaInicial} medicoId={medicoId} onEscolher={escolher} />
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {/* Paciente escolhido */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, background: T.bg.page }}>
-              <span style={{ width: 36, height: 36, borderRadius: 10, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary }}><UserRound size={18} /></span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--apagado)' }}>
+              <Avatar nome={paciente?.nome || 'Paciente'} size={36} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{paciente?.nome}</div>
+                <div style={{ fontSize: 14, fontWeight: 500 }}>{paciente?.nome}</div>
                 <div style={{ fontSize: 12.5, color: T.text.secondary }}>
-                  {[idade(paciente?.data_nascimento) !== null ? `${idade(paciente?.data_nascimento)} anos` : null, formatarTelefone(paciente?.telefone) || 'sem telefone', paciente?.convenio].filter(Boolean).join(' · ')}
+                  {[idade(paciente?.data_nascimento) !== null ? `${idade(paciente?.data_nascimento)} anos` : null, formatarTelefone(paciente?.telefone) || 'sem telefone', paciente?.convenio].filter(Boolean).join(', ')}
                 </div>
               </div>
               <Button size="sm" variant="ghost" icon={ArrowLeft} onClick={() => setEtapa(1)}>Trocar</Button>
             </div>
 
             {/* O que precisa */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+            <div role="radiogroup" aria-label="O que o paciente precisa" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
               {([
                 { v: 'agora', icon: Ticket, t: 'Atender hoje', d: 'Encaixe com senha' },
                 { v: 'agendar', icon: CalendarPlus, t: 'Agendar', d: 'Escolher dia e hora' },
-                { v: 'espera', icon: ListPlus, t: 'Lista de espera', d: 'Avisamos se abrir vaga' },
+                { v: 'espera', icon: ListPlus, t: 'Lista de espera', d: 'Se abrir uma vaga' },
               ] as const).map(o => {
                 const ativo = destino === o.v
                 return (
-                  <button key={o.v} onClick={() => setDestino(o.v)} style={{
+                  <button key={o.v} type="button" role="radio" aria-checked={ativo} onClick={() => setDestino(o.v)} style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, padding: 12, borderRadius: 10, cursor: 'pointer',
                     textAlign: 'left', fontFamily: 'inherit', background: ativo ? T.brand.primarySubtle : '#fff',
-                    border: `1px solid ${ativo ? T.brand.primaryAccent : T.border.default}`, color: T.text.primary,
+                    border: `1px solid ${ativo ? T.brand.primary : T.border.default}`, color: T.text.primary,
                   }}>
                     <o.icon size={18} color={ativo ? T.brand.primary : T.text.secondary} />
-                    <span style={{ fontSize: 13.5, fontWeight: 600 }}>{o.t}</span>
-                    <span style={{ fontSize: 12, color: T.text.secondary }}>{o.d}</span>
+                    <span style={{ fontSize: 13.5, fontWeight: 500 }}>{o.t}</span>
+                    <span style={{ fontSize: 12.5, color: T.text.secondary }}>{o.d}</span>
                   </button>
                 )
               })}
@@ -104,13 +104,13 @@ export function NovoAtendimento({ fila, buscaInicial, medicoInicial, onClose, on
 
             {destino !== 'agendar' && (
               <Field label="Médico">
-                <Select value={medicoId} onChange={e => setMedicoId(e.target.value)}>
-                  {fila.medicos.map(m => <option key={m.id} value={m.id}>{m.nome}{destino === 'agora' ? ` — ${carga(m.id)} na fila` : ''}</option>)}
+                <Select aria-label="Médico" value={medicoId} onChange={e => setMedicoId(e.target.value)}>
+                  {fila.medicos.map(m => <option key={m.id} value={m.id}>{m.nome}{destino === 'agora' ? `, ${carga(m.id)} na fila` : ''}</option>)}
                 </Select>
               </Field>
             )}
             {destino === 'agora' && (
-              <Field label="Atendimento"><EscolhaPrioridade valor={prioridade} onChange={setPrioridade} sugerida={prioridadePelaIdade(paciente?.data_nascimento)} /></Field>
+              <Field label="Prioridade"><EscolhaPrioridade valor={prioridade} onChange={setPrioridade} sugerida={prioridadePelaIdade(paciente?.data_nascimento)} /></Field>
             )}
             {destino === 'espera' && (
               <>
@@ -130,7 +130,7 @@ export function NovoAtendimento({ fila, buscaInicial, medicoInicial, onClose, on
         <ModalAcoes>
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
           <Button icon={destino === 'agora' ? Ticket : destino === 'agendar' ? CalendarPlus : ListPlus} onClick={concluir} disabled={salvando}>
-            {salvando ? 'Salvando…' : destino === 'agora' ? 'Gerar senha' : destino === 'agendar' ? 'Abrir agenda' : 'Colocar na lista de espera'}
+            {salvando ? 'Salvando' : destino === 'agora' ? 'Gerar senha' : destino === 'agendar' ? 'Abrir agenda' : 'Colocar na lista de espera'}
           </Button>
         </ModalAcoes>
       )}
@@ -167,19 +167,19 @@ function EscolherPaciente({ buscaInicial, medicoId, onEscolher }: { buscaInicial
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <SearchInput value={termo} onChange={setTermo} placeholder="Nome, CPF ou telefone" autoFocus />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minHeight: 60 }}>
-        {buscando && achados.length === 0 && <div style={{ fontSize: 13, color: T.text.tertiary, padding: 8 }}>Buscando…</div>}
-        {!buscando && termo.trim().length >= 2 && achados.length === 0 && <div style={{ fontSize: 13, color: T.text.tertiary, padding: 8 }}>Ninguém encontrado com “{termo}”.</div>}
+        {buscando && achados.length === 0 && <div style={{ fontSize: 13, color: T.text.tertiary, padding: 8 }}>Buscando</div>}
+        {!buscando && termo.trim().length >= 2 && achados.length === 0 && <div style={{ fontSize: 13, color: T.text.tertiary, padding: 8 }}>Ninguém no cadastro com “{termo}”.</div>}
         {termo.trim().length < 2 && <div style={{ fontSize: 13, color: T.text.tertiary, padding: 8 }}>Digite ao menos 2 letras ou números.</div>}
         {achados.map(p => (
-          <button key={p.id} onClick={() => onEscolher(p)} style={{
+          <button key={p.id} type="button" onClick={() => onEscolher(p)} style={{
             display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.border.default}`,
             background: '#fff', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
           }}
             onMouseEnter={e => (e.currentTarget.style.background = T.bg.hover)} onMouseLeave={e => (e.currentTarget.style.background = '#fff')}>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{p.nome}</span>
+              <span style={{ display: 'block', fontSize: 13.5, fontWeight: 500, color: T.text.primary }}>{p.nome}</span>
               <span style={{ display: 'block', fontSize: 12, color: T.text.secondary }}>
-                {[idade(p.data_nascimento) !== null ? `${idade(p.data_nascimento)} anos` : null, formatarTelefone(p.telefone), p.convenio].filter(Boolean).join(' · ') || 'sem dados de contato'}
+                {[idade(p.data_nascimento) !== null ? `${idade(p.data_nascimento)} anos` : null, formatarTelefone(p.telefone), p.convenio].filter(Boolean).join(', ') || 'sem dados de contato'}
               </span>
             </span>
             <ChevronRight size={16} color={T.text.tertiary} />
@@ -211,7 +211,7 @@ function CadastroRapido({ nomeInicial, medicoId, onVoltar, onCriado }: { nomeIni
     setSalvando(true)
     try {
       const r = await novoPaciente({ nome, telefone, cpf, data_nascimento: nascimento || undefined, convenio: convenio || undefined, medico_id: medicoId })
-      if (r.ja_existia) notificar('Esse paciente já tinha cadastro — usamos o existente', 'info')
+      if (r.ja_existia) notificar('Esse paciente já tinha cadastro. Usamos o que existe', 'info')
       onCriado(r.paciente)
     } catch (e: any) { notificar(e.message, 'erro'); setSalvando(false) }
   }
@@ -223,12 +223,12 @@ function CadastroRapido({ nomeInicial, medicoId, onVoltar, onCriado }: { nomeIni
         <Field label="Celular (WhatsApp)"><Input value={telefone} onChange={e => setTelefone(mascaraTel(e.target.value))} placeholder="(11) 98765-4321" inputMode="tel" /></Field>
         <Field label="CPF"><Input value={cpf} onChange={e => setCpf(mascaraCpf(e.target.value))} placeholder="000.000.000-00" inputMode="numeric" /></Field>
         <Field label="Nascimento"><Input type="date" value={nascimento} onChange={e => setNascimento(e.target.value)} max={new Date().toISOString().slice(0, 10)} /></Field>
-        <Field label="Convênio"><Input value={convenio} onChange={e => setConvenio(e.target.value)} placeholder="Particular, Unimed…" /></Field>
+        <Field label="Convênio"><Input value={convenio} onChange={e => setConvenio(e.target.value)} placeholder="Ex.: Unimed. Vazio é particular" /></Field>
       </div>
       <div style={{ fontSize: 12, color: T.text.tertiary, marginTop: 10 }}>Com o celular, o paciente recebe a senha e o aviso de “sua vez” pelo WhatsApp. O resto do cadastro pode ser completado depois.</div>
       <ModalAcoes>
         <Button variant="secondary" icon={ArrowLeft} onClick={onVoltar}>Voltar à busca</Button>
-        <Button icon={UserPlus} onClick={salvar} disabled={salvando || nome.trim().split(/\s+/).length < 2}>{salvando ? 'Salvando…' : 'Cadastrar e continuar'}</Button>
+        <Button icon={UserPlus} onClick={salvar} disabled={salvando || nome.trim().split(/\s+/).length < 2}>{salvando ? 'Salvando' : 'Cadastrar e continuar'}</Button>
       </ModalAcoes>
     </div>
   )

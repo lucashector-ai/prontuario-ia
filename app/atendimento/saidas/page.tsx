@@ -1,36 +1,41 @@
 'use client'
 /** Saídas e retornos: o que o médico pediu na saída (retorno, exames, recados) e atalhos para os retornos. */
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { CalendarHeart, CalendarCheck, DoorOpen } from '@/components/icones'
-import { tokens as T } from '@/lib/design-tokens'
+import { ChevronRight, DoorOpen } from '@/components/icones'
 import { usePageHeader } from '@/components/shell/header-context'
-import { Card, EmptyState } from '@/components/ui'
+import { Button, Card, EmptyState } from '@/components/ui'
 import { useFila } from '@/lib/atendimento/useFila'
 import { avisarFila } from '@/lib/atendimento/cliente'
-import { SaindoDoConsultorio } from '@/components/atendimento/blocos'
+import { SaindoDoConsultorio, linha } from '@/components/atendimento/blocos'
+import { ehDemo } from '@/lib/demo'
+
+const ATALHOS = [
+  { href: '/retornos', t: 'Retornos', d: 'Quem está com o retorno vencendo ou não volta há muito tempo' },
+  { href: '/configuracoes/agenda-publica', t: 'Pedidos da agenda online', d: 'Horários pedidos pelo paciente na sua página de agendamento' },
+]
 
 export default function SaidasPage() {
-  usePageHeader('Central de atendimento', 'Saídas do consultório e retornos para agendar')
-  const { fila, carregando, recarregar } = useFila(null)
+  usePageHeader('Saídas e retornos', 'O que o médico pediu para resolver antes de o paciente ir embora')
+  const { fila, carregando, erro, recarregar } = useFila(null)
+  const [demo, setDemo] = useState('')
+  useEffect(() => setDemo(ehDemo() ? '?demo=1' : ''), [])
   const saidas = fila?.saidas || []
   return (
-    <div className="c360-pagina" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="c360-pagina atd-pagina">
       {carregando && !fila ? <span className="c360-skel" style={{ height: 140, borderRadius: 16 }} />
+        : erro && !fila ? <Card><EmptyState icon={DoorOpen} titulo="As saídas não carregaram" descricao="Confira a internet e tente de novo." acao={<Button variant="secondary" onClick={recarregar}>Tentar de novo</Button>} /></Card>
         : saidas.length ? <SaindoDoConsultorio saidas={saidas} onMudou={() => { avisarFila(); recarregar() }} />
-        : <Card><EmptyState icon={DoorOpen} titulo="Nenhuma saída para resolver" descricao="Quando o médico finalizar uma consulta pedindo retorno, exames ou um recado, aparece aqui na hora (e com aviso no canto da tela)." /></Card>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
-        {[
-          { href: '/retornos', icon: CalendarHeart, t: 'Retornos e reativação', d: 'Pacientes com retorno vencendo ou que sumiram: agendar ou mandar mensagem.' },
-          { href: '/configuracoes/agenda-publica', icon: CalendarCheck, t: 'Pedidos da agenda online', d: 'Pedidos de horário feitos pelo paciente na sua página de agendamento.' },
-        ].map(x => (
-          <Link key={x.href} href={x.href} style={{ textDecoration: 'none' }}>
-            <Card hover style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <span style={{ width: 36, height: 36, borderRadius: 10, display: 'grid', placeItems: 'center', background: T.brand.primaryLight, color: T.brand.primary, flexShrink: 0 }}><x.icon size={18} /></span>
-              <span><span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: T.text.primary }}>{x.t}</span><span style={{ display: 'block', fontSize: 12.5, color: T.text.secondary, marginTop: 2 }}>{x.d}</span></span>
-            </Card>
+        : <Card><EmptyState icon={DoorOpen} titulo="Nenhuma saída para resolver" descricao="Quando o médico finalizar uma consulta pedindo retorno, exames ou um recado, aparece aqui na hora." /></Card>}
+      <Card padding={0} style={{ overflow: 'hidden' }}>
+        {ATALHOS.map((x, i) => (
+          <Link key={x.href} href={x.href + demo} className="saidas-atalho" style={{ ...linha, ...(i ? {} : { borderTop: 'none' }), padding: '13px 20px', textDecoration: 'none' }}>
+            <span style={{ flex: 1, minWidth: 0 }}><span className="atd-nome" style={{ display: 'block' }}>{x.t}</span><span className="atd-apoio">{x.d}</span></span>
+            <ChevronRight size={16} color="var(--texto-3)" aria-hidden />
           </Link>
         ))}
-      </div>
+      </Card>
+      <style dangerouslySetInnerHTML={{ __html: '.saidas-atalho:hover { background: var(--passar); } .saidas-atalho:focus-visible { outline-offset: -3px; border-radius: 14px; }' }} />
     </div>
   )
 }

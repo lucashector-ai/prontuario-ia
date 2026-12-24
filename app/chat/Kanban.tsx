@@ -1,15 +1,12 @@
 'use client'
 import { useState } from 'react'
-import { MoreHorizontal, Sparkles, UserRound } from '@/components/icones'
-import { tokens, tint } from '@/lib/design-tokens'
+import { MoreHorizontal } from '@/components/icones'
 import type { ChatApi } from './useChat'
 import type { Conversa, EtapaId } from './tipos'
 import { ETAPAS, etapaDe, nomeDe, quando } from './tipos'
-import { AvatarConversa, MenuConversa, Popover } from './pecas'
+import { AvatarConversa, Divisor, EtapaBadge, ItemMenu, MenuConversa, Popover } from './pecas'
 
-const T = tokens
-
-/** Kanban por etapa. Arraste o cartão entre colunas para mudar a etapa; clique para abrir a conversa. */
+/** Quadro por etapa. Arraste o cartão ou use o menu dele para mudar a etapa; clique para abrir a conversa. */
 export function Kanban({ api, conversas, onAbrir }: { api: ChatApi; conversas: Conversa[]; onAbrir: (id: string) => void }) {
   const [arrastando, setArrastando] = useState<string | null>(null)
   const [sobre, setSobre] = useState<EtapaId | null>(null)
@@ -21,39 +18,24 @@ export function Kanban({ api, conversas, onAbrir }: { api: ChatApi; conversas: C
   }
 
   return (
-    <div style={{ height: '100%', overflowX: 'auto', overflowY: 'hidden', padding: 14, display: 'flex', gap: 12, background: T.bg.page }}>
+    <div className="msg-quadro">
       {ETAPAS.map(e => {
         const itens = conversas.filter(c => etapaDe(c) === e.id)
-        const alvo = sobre === e.id && arrastando
         return (
-          <div
-            key={e.id}
+          <section key={e.id} aria-label={`${e.label}, ${itens.length}`} data-alvo={(sobre === e.id && arrastando) || undefined}
             onDragOver={ev => { ev.preventDefault(); if (sobre !== e.id) setSobre(e.id) }}
             onDragLeave={ev => { if (!ev.currentTarget.contains(ev.relatedTarget as Node)) setSobre(null) }}
-            onDrop={ev => { ev.preventDefault(); soltar(e.id) }}
-            style={{
-              width: 288, flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0, borderRadius: 16,
-              background: alvo ? tint(e.cor, 0.08) : '#F1F1F4', border: `1.5px dashed ${alvo ? e.cor : 'transparent'}`, transition: 'background .15s, border-color .15s',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px 8px' }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: e.cor }} />
-              <span style={{ flex: 1, fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{e.label}</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary, background: '#fff', borderRadius: 99, padding: '1px 8px' }}>{itens.length}</span>
-            </div>
-            <div style={{ flex: 1, overflowY: 'auto', padding: '2px 10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {itens.length === 0 && (
-                <div style={{ fontSize: 12.5, color: T.text.tertiary, textAlign: 'center', padding: '18px 8px', border: `1px dashed ${T.border.strong}`, borderRadius: 10 }}>
-                  Arraste conversas para cá
-                </div>
-              )}
+            onDrop={ev => { ev.preventDefault(); soltar(e.id) }}>
+            <h2><i style={{ background: e.cor }} aria-hidden />{e.label}<span>{itens.length}</span></h2>
+            <div className="cartoes">
+              {itens.length === 0 && <p>Nenhuma conversa aqui. Arraste uma para cá.</p>}
               {itens.map(c => (
                 <CartaoKanban key={c.id} c={c} api={api} arrastando={arrastando === c.id}
                   onDragStart={() => setArrastando(c.id)} onDragEnd={() => { setArrastando(null); setSobre(null) }}
                   onAbrir={() => onAbrir(c.id)} />
               ))}
             </div>
-          </div>
+          </section>
         )
       })}
     </div>
@@ -63,50 +45,22 @@ export function Kanban({ api, conversas, onAbrir }: { api: ChatApi; conversas: C
 function CartaoKanban({ c, api, arrastando, onDragStart, onDragEnd, onAbrir }: {
   c: Conversa; api: ChatApi; arrastando: boolean; onDragStart: () => void; onDragEnd: () => void; onAbrir: () => void
 }) {
-  const [h, setH] = useState(false)
   const [menu, setMenu] = useState(false)
   return (
-    <div
-      draggable
-      onDragStart={ev => { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', c.id); onDragStart() }}
-      onDragEnd={onDragEnd}
-      onClick={onAbrir}
-      onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)}
-      style={{
-        position: 'relative', background: '#fff', borderRadius: 10, padding: 12, cursor: 'grab', opacity: arrastando ? 0.45 : 1,
-        border: `1px solid ${h ? 'transparent' : T.border.default}`, boxShadow: h ? T.shadow.cardHover : 'none',
-        transform: h && !arrastando ? 'translateY(-1px)' : 'none', transition: 'box-shadow .2s, transform .2s, border-color .2s',
-      }}
-    >
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-        <AvatarConversa c={c} size={36} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomeDe(c)}</span>
-            {c.naoLidas > 0 && <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 99, background: '#25D366', color: '#fff', fontSize: 11.5, fontWeight: 600, display: 'grid', placeItems: 'center' }}>{c.naoLidas}</span>}
-          </div>
-          <div style={{ fontSize: 12, color: T.text.tertiary }}>{quando(c.ultima?.criado_em || c.ultimo_contato)}</div>
-        </div>
-      </div>
-      {c.ultima?.conteudo && (
-        <div style={{ marginTop: 8, fontSize: 12.5, color: T.text.secondary, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-          {c.ultima.conteudo}
-        </div>
-      )}
-      <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: T.text.secondary }}>
-        {c.modo === 'humano'
-          ? <><UserRound size={13} />{c.atendente_nome || 'Sem atendente'}</>
-          : <><Sparkles size={13} color={T.brand.primary} />Sofia</>}
-      </div>
-      {(h || menu) && (
-        <button onClick={e => { e.stopPropagation(); setMenu(!menu) }} aria-label="Opções" style={{
-          position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 8, border: 'none', cursor: 'pointer',
-          display: 'grid', placeItems: 'center', background: menu ? T.bg.hoverStrong : '#fff', color: T.text.secondary,
-        }}><MoreHorizontal size={16} /></button>
-      )}
-      <Popover aberto={menu} onFechar={() => setMenu(false)} style={{ top: 38, right: 8, width: 250 }}>
+    <article draggable style={{ opacity: arrastando ? 0.45 : 1 }} onDragEnd={onDragEnd}
+      onDragStart={ev => { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', c.id); onDragStart() }}>
+      <button type="button" className="abrir" onClick={onAbrir}>
+        <span className="quem"><AvatarConversa c={c} size={30} /><span><b>{nomeDe(c)}</b><span>{quando(c.ultima?.criado_em || c.ultimo_contato)}</span></span></span>
+        {c.ultima?.conteudo && <span className="previa">{c.ultima.conteudo}</span>}
+        <span className="pe"><span>{c.modo === 'humano' ? c.atendente_nome || 'Sem atendente' : 'Com a Sofia'}</span>{c.naoLidas > 0 && <span className="novas"><i aria-hidden />{c.naoLidas} {c.naoLidas === 1 ? 'nova' : 'novas'}</span>}</span>
+      </button>
+      <button type="button" className="opcoes" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label={`Opções da conversa com ${nomeDe(c)}`}><MoreHorizontal size={16} aria-hidden /></button>
+      <Popover aberto={menu} onFechar={() => setMenu(false)} style={{ top: 40, left: 0, right: 0, width: 'auto', minWidth: 0 }}>
+        <div style={{ fontSize: 12.5, color: 'var(--texto-3)', padding: '4px 10px' }}>Mover para</div>
+        {ETAPAS.filter(e => e.id !== etapaDe(c)).map(e => <ItemMenu key={e.id} label={<EtapaBadge etapa={e.id} />} onClick={() => { setMenu(false); api.mudarEtapa(c, e.id) }} />)}
+        <Divisor />
         <MenuConversa c={c} api={api} onFechar={() => setMenu(false)} />
       </Popover>
-    </div>
+    </article>
   )
 }

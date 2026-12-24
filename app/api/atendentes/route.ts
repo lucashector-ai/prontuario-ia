@@ -52,7 +52,8 @@ export async function DELETE(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id')
   if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 })
   if (!(await atendenteDaClinica(ctx, id))) return proibido()
-  await supabase.from('atendentes').update({ ativo: false }).eq('id', id)
+  const { error } = await supabase.from('atendentes').update({ ativo: false }).eq('id', id)
+  if (error) return NextResponse.json({ error: 'Não foi possível tirar o acesso. Tente de novo.' }, { status: 500 })
   return NextResponse.json({ ok: true })
 }
 

@@ -1,43 +1,34 @@
 'use client'
 /**
- * Recepção — a central da recepcionista:
- *   • quem está agendado hoje (check-in conferindo os dados, ou "não veio")
- *   • quem está na clínica (senha, fila, quem foi chamado)
- *   • novo atendimento para quem chega sem horário (encaixe, agendar ou lista de espera)
- *   • como estão os médicos agora (atendendo, chamando, livre, fila)
- * Atalhos: "/" busca · "N" novo atendimento. ?demo=1 roda com dados de exemplo.
+ * Recepção: o Início de quem recebe os pacientes.
+ *   • "Paciente chegou" (cabeçalho): acha na agenda, confere os dados e entrega a senha
+ *   • quem está agendado hoje (chegada ou falta) e quem está na clínica (senha, fila, quem foi chamado)
+ *   • senhas do balcão, saídas do consultório e recados na TV
+ * Quem chama para a consulta é o médico, na tela dele. Atalhos: "/" busca, "N" novo atendimento. ?demo=1 usa dados de exemplo.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import {
-  AlarmClock, ArrowUpDown, CalendarPlus, MonitorSpeaker, Check, CheckCheck, Clock, DoorOpen, Hourglass, Megaphone, MessageCircle, Ticket, MonitorPlay, Printer, RotateCcw, Settings2, Stethoscope, UserCheck, UserPlus, UserX, Users, XCircle,
-} from '@/components/icones'
-import { tokens as T } from '@/lib/design-tokens'
+import { ArrowUpDown, Megaphone, MonitorPlay, MonitorSpeaker, Printer, RotateCcw, Settings2, UserCheck, UserPlus, UserX, Users, XCircle } from '@/components/icones'
 import { usePageHeader } from '@/components/shell/header-context'
-import { Badge, Button, Card, EmptyState, Field, IconButton, Input, KpiCard, Modal, ModalAcoes, SearchInput, SegmentedControl, Select } from '@/components/ui'
+import { AcoesDoCabecalho, Badge, Button, Card, Chip, EmptyState, Field, IconButton, Input, Modal, ModalAcoes, SearchInput, SegmentedControl, Select } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { useFila } from '@/lib/atendimento/useFila'
-import { abrirFicha, atualizarPaciente, avisarFila, chamarBalcao, concluirBalcao, publicarRecado, retirarAviso, carregarConfig, checkin, ehDemo, marcarFalta, mudar, resolverSaida, whatsappRetorno, type Config, type Fila, type Saida, type SenhaBalcao } from '@/lib/atendimento/cliente'
-import { formatarTelefone, minutosDesde, ordenarFila, prioridadePelaIdade, type Atendimento, type Esperado, type Prioridade } from '@/lib/atendimento/comum'
-import { EscolhaPrioridade, ModalSenha, SeloPrioridade, SeloRisco, SeloStatus, SenhaChip, esperaTexto, horaCurta, idade, imprimirSenha } from '@/components/atendimento/partes'
-import { NovoAtendimento } from '@/components/atendimento/NovoAtendimento'
+import { avisarFila, chamarBalcao, concluirBalcao, publicarRecado, retirarAviso, carregarConfig, ehDemo, marcarFalta, mudar, type Config, type SenhaBalcao } from '@/lib/atendimento/cliente'
+import { minutosDesde, ordenarFila, prioridadePelaIdade, type Atendimento, type Esperado, type Prioridade } from '@/lib/atendimento/comum'
+import { EscolhaPrioridade, SeloPrioridade, SeloRisco, SeloStatus, SenhaChip, esperaTexto, horaCurta, idade, imprimirSenha } from '@/components/atendimento/partes'
+import { FluxoChegada, casaBusca, type PassoChegada } from '@/components/atendimento/chegada'
 import { MedicosAgora, NomePaciente, SaindoDoConsultorio, cabecalho, linha, tituloCard } from '@/components/atendimento/blocos'
 
-const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 type FiltroAgenda = 'chegar' | 'atrasados'
 
 export default function RecepcaoPage() {
   const router = useRouter()
-  usePageHeader('Recepção', 'Chegadas, senhas e fila de hoje')
-
   const { fila, carregando, erro, recarregar } = useFila()
   const [config, setConfig] = useState<Config | null>(null)
   const [busca, setBusca] = useState('')
   const [medicoFiltro, setMedicoFiltro] = useState('')
   const [filtroAgenda, setFiltroAgenda] = useState<FiltroAgenda>('chegar')
-  const [checkinDe, setCheckinDe] = useState<Esperado | null>(null)
-  const [novo, setNovo] = useState(false)
-  const [senhaGerada, setSenhaGerada] = useState<Atendimento | null>(null)
+  const [passo, setPasso] = useState<PassoChegada | null>(null)
   const [mudarPrioridade, setMudarPrioridade] = useState<Atendimento | null>(null)
   const [recado, setRecado] = useState(false)
   const [agora, setAgora] = useState(() => Date.now())
@@ -52,28 +43,23 @@ export default function RecepcaoPage() {
       const alvo = e.target as HTMLElement
       if (alvo?.closest('input, textarea, select, [role=dialog]') || e.metaKey || e.ctrlKey) return
       if (e.key === '/') { e.preventDefault(); buscaRef.current?.focus() }
-      if (e.key.toLowerCase() === 'n' && fila) { e.preventDefault(); setNovo(true) }
+      if (e.key.toLowerCase() === 'n' && fila) { e.preventDefault(); setPasso({ tipo: 'novo' }) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [fila])
 
   const nomeSetor = (id: string | null) => config?.setores.find(s => s.id === id)?.nome || null
-  const casa = (...campos: (string | null | undefined)[]) => {
-    const q = semAcento(busca.trim())
-    if (!q) return true
-    const dig = q.replace(/\D/g, '')
-    return semAcento(campos.filter(Boolean).join(' ')).includes(q) || (dig.length >= 3 && campos.some(c => String(c || '').replace(/\D/g, '').includes(dig)))
-  }
+  const mudou = () => { avisarFila(); recarregar() }
 
   const todosEsperados = useMemo(() => (fila?.esperados || [])
-    .filter(e => (!medicoFiltro || e.medico_id === medicoFiltro) && casa(e.paciente?.nome, e.paciente?.telefone, e.paciente?.cpf)), [fila, medicoFiltro, busca])
+    .filter(e => (!medicoFiltro || e.medico_id === medicoFiltro) && casaBusca(busca, e.paciente?.nome, e.paciente?.telefone, e.paciente?.cpf)), [fila, medicoFiltro, busca])
   const atrasados = todosEsperados.filter(e => minutosDesde(e.data_hora, agora) > 15)
   const esperados = filtroAgenda === 'atrasados' ? atrasados : todosEsperados
 
   const naClinica = useMemo(() => {
     const ativos = (fila?.atendimentos || []).filter(a => ['aguardando_triagem', 'em_triagem', 'aguardando', 'chamado', 'em_atendimento', 'ausente'].includes(a.status)
-      && (!medicoFiltro || a.medico_id === medicoFiltro) && casa(a.paciente?.nome, a.senha, a.paciente?.telefone))
+      && (!medicoFiltro || a.medico_id === medicoFiltro) && casaBusca(busca, a.paciente?.nome, a.senha, a.paciente?.telefone))
     return {
       triagem: ordenarFila(ativos.filter(a => a.status === 'aguardando_triagem' || a.status === 'em_triagem')),
       agora: ativos.filter(a => a.status === 'chamado' || a.status === 'em_atendimento'),
@@ -84,10 +70,8 @@ export default function RecepcaoPage() {
   const totalNaClinica = naClinica.triagem.length + naClinica.agora.length + naClinica.aguardando.length + naClinica.ausentes.length
   const finalizados = (fila?.atendimentos || []).filter(a => a.status === 'finalizado' && (!medicoFiltro || a.medico_id === medicoFiltro))
 
-  // Indicadores
-  const todos = fila?.atendimentos || []
-  const esperas = todos.filter(a => a.chamado_em).map(a => (new Date(a.chamado_em!).getTime() - new Date(a.chegada_em).getTime()) / 60000)
-  const esperaMedia = esperas.length ? Math.round(esperas.reduce((s, x) => s + x, 0) / esperas.length) : null
+  usePageHeader('Recepção', !fila ? 'Chegadas, senhas e fila de hoje'
+    : `${fila.esperados.length ? `${fila.esperados.length} ainda ${fila.esperados.length === 1 ? 'vai' : 'vão'} chegar hoje` : 'Todos os agendados de hoje já chegaram'}`)
 
   const acao = async (a: Atendimento, para: 'cancelar' | 'voltar_fila') => {
     if (para === 'cancelar' && !(await confirmar({ titulo: `Tirar ${a.paciente?.nome?.split(' ')[0] || 'paciente'} da fila?`, mensagem: `A senha ${a.senha} deixa de ser chamada. Dá para voltar depois.`, confirmar: 'Tirar da fila', perigo: true }))) return
@@ -95,14 +79,14 @@ export default function RecepcaoPage() {
     catch (e: any) { notificar(e.message, 'erro') }
   }
   const naoVeio = async (e: Esperado) => {
-    if (!(await confirmar({ titulo: `${e.paciente?.nome?.split(' ')[0] || 'Paciente'} não veio?`, mensagem: 'O agendamento fica marcado como falta (entra nos relatórios de faltas).', confirmar: 'Marcar falta', perigo: true }))) return
-    try { await marcarFalta(e.id); avisarFila(); recarregar(); notificar('Falta registrada') } catch (er: any) { notificar(er.message, 'erro') }
+    if (!(await confirmar({ titulo: `${e.paciente?.nome?.split(' ')[0] || 'Paciente'} não veio?`, mensagem: 'O agendamento fica marcado como falta e entra nos relatórios.', confirmar: 'Marcar falta', perigo: true }))) return
+    try { await marcarFalta(e.id); mudou(); notificar('Falta registrada') } catch (er: any) { notificar(er.message, 'erro') }
   }
 
-  // Enter na busca: um agendado só → check-in; ninguém → novo atendimento com o termo
+  // Enter na busca: um agendado só abre a chegada; ninguém abre o novo atendimento com o que foi digitado
   const enterNaBusca = () => {
-    if (todosEsperados.length === 1) setCheckinDe(todosEsperados[0])
-    else if (busca.trim() && todosEsperados.length === 0 && totalNaClinica === 0) setNovo(true)
+    if (todosEsperados.length === 1) setPasso({ tipo: 'conferir', esperado: todosEsperados[0] })
+    else if (busca.trim() && todosEsperados.length === 0 && totalNaClinica === 0) setPasso({ tipo: 'novo', busca: busca.trim() })
   }
 
   const demo = ehDemo()
@@ -114,117 +98,107 @@ export default function RecepcaoPage() {
   }
 
   return (
-    <div className="c360-pagina" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Barra de ações */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <SearchInput value={busca} onChange={setBusca} inputRef={buscaRef} placeholder="Buscar paciente, CPF, telefone ou senha"
+    <div className="c360-pagina atd-pagina">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <AcoesDoCabecalho>
+        {painel && <Button className="atd-so-largo" variant="secondary" icon={MonitorPlay} onClick={() => window.open(`/painel/${painel.painel_token}${demo ? '?demo=1' : ''}`, '_blank')}>Painel da TV</Button>}
+        <Button icon={UserCheck} disabled={!fila} onClick={() => setPasso({ tipo: 'lista' })}>Paciente chegou</Button>
+      </AcoesDoCabecalho>
+
+      <div className="rec-barra">
+        <SearchInput value={busca} onChange={setBusca} inputRef={buscaRef} placeholder="Nome, CPF, telefone ou senha"
           onKeyDown={e => { if (e.key === 'Enter') enterNaBusca(); if (e.key === 'Escape') setBusca('') }}
-          trailing={!busca ? <kbd style={kbd}>/</kbd> : undefined} style={{ flex: '1 1 300px', maxWidth: 460 }} />
+          trailing={!busca ? <kbd>/</kbd> : undefined} style={{ flex: '1 1 260px', maxWidth: 420 }} />
         {(fila?.medicos.length || 0) > 1 && (
-          <Select value={medicoFiltro} onChange={e => setMedicoFiltro(e.target.value)} style={{ width: 'auto', minWidth: 190 }} aria-label="Filtrar por médico">
+          <Select value={medicoFiltro} onChange={e => setMedicoFiltro(e.target.value)} style={{ width: 'auto', minWidth: 180 }} aria-label="Filtrar por médico">
             <option value="">Todos os médicos</option>
             {fila!.medicos.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
           </Select>
         )}
-        <span style={{ flex: 1 }} />
-        {painel && <Button variant="ghost" icon={MonitorSpeaker} onClick={() => setRecado(true)}>Recado na TV</Button>}
-        {painel && <Button variant="secondary" icon={MonitorPlay} onClick={() => window.open(`/painel/${painel.painel_token}${demo ? '?demo=1' : ''}`, '_blank')}>Painel da TV</Button>}
-        <Button icon={UserPlus} onClick={() => setNovo(true)} disabled={!fila}>Novo atendimento <kbd style={{ ...kbd, background: 'rgba(255,255,255,.18)', color: '#fff', borderColor: 'rgba(255,255,255,.25)' }}>N</kbd></Button>
+        <span className="rec-fim">
+          {painel && <Button variant="ghost" icon={MonitorSpeaker} onClick={() => setRecado(true)}>Recado na TV</Button>}
+          <Button variant="secondary" icon={UserPlus} onClick={() => setPasso({ tipo: 'novo', busca: busca.trim() })} disabled={!fila} title="Quem chegou sem horário marcado (tecla N)">Novo atendimento</Button>
+        </span>
       </div>
 
       {semSetores && !demo && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10, background: T.status.infoBg, color: T.status.infoStrong, fontSize: 13 }}>
-          <MonitorPlay size={18} />
-          <span style={{ flex: 1 }}>Cadastre a sala de espera e os consultórios para usar o painel de chamada na TV.</span>
+        <Card className="rec-aviso">
+          <MonitorPlay size={18} color="var(--icone)" aria-hidden />
+          <span>Cadastre a sala de espera e os consultórios para chamar os pacientes pela TV.</span>
           <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Configurar</Button>
-        </div>
+        </Card>
       )}
 
-      {/* Recados ativos na TV (atraso de médico, avisos da recepção) */}
-      {!!fila?.avisos?.length && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {fila.avisos.map(a => (
-            <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 10, background: '#FEF3C7', color: '#713F12', fontSize: 13 }}>
-              <AlarmClock size={16} />
-              <span style={{ flex: 1 }}><b>Na TV:</b> {a.texto} <span style={{ opacity: .7 }}>· até {horaCurta(a.expira_em)}</span></span>
-              <Button size="sm" variant="ghost" onClick={async () => { try { await retirarAviso(a.id); avisarFila(); recarregar() } catch (e: any) { notificar(e.message, 'erro') } }}>Retirar</Button>
-            </div>
-          ))}
-        </div>
+      {fila?.avisos?.map(a => (
+        <Card key={a.id} className="rec-aviso">
+          <MonitorSpeaker size={18} color="var(--icone)" aria-hidden />
+          <span>{a.texto} <span className="atd-apoio">Na TV até {horaCurta(a.expira_em)}</span></span>
+          <Button size="sm" variant="ghost" onClick={async () => { try { await retirarAviso(a.id); mudou() } catch (e: any) { notificar(e.message, 'erro') } }}>Retirar</Button>
+        </Card>
+      ))}
+
+      {erro && !erro.faltaMigration && (
+        <Card className="rec-aviso" role="alert">
+          <span>A fila não atualizou. Confira a internet e tente de novo.</span>
+          <Button size="sm" variant="secondary" onClick={recarregar}>Tentar de novo</Button>
+        </Card>
       )}
 
-      {/* Médicos agora */}
       {fila && fila.medicos.length > 0 && <MedicosAgora fila={fila} config={config} agora={agora} />}
+      {!!fila?.balcao?.length && <Balcao senhas={fila.balcao} agora={agora} onAtender={() => setPasso({ tipo: 'novo' })} onMudou={mudou} />}
+      {!!fila?.saidas?.length && <SaindoDoConsultorio saidas={fila.saidas} onMudou={mudou} />}
 
-      {/* Senhas do balcão (totem / quem chegou sem horário) */}
-      {fila?.balcao && fila.balcao.length > 0 && <Balcao senhas={fila.balcao} agora={agora} onAtender={() => setNovo(true)} onMudou={() => { avisarFila(); recarregar() }} />}
-
-      {/* Saindo do consultório: retorno e recados do médico para a recepção */}
-      {fila?.saidas && fila.saidas.length > 0 && <SaindoDoConsultorio saidas={fila.saidas} onMudou={() => { avisarFila(); recarregar() }} />}
-
-      {/* Os números do dia ficam na faixa ao vivo da Central (layout de /atendimento) */}
-      <div className="c360-recepcao-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
-        <style dangerouslySetInnerHTML={{ __html: '@media (max-width: 1023px) { .c360-recepcao-grid { grid-template-columns: minmax(0, 1fr) !important; } }' }} />
-
-        {/* Agendados de hoje */}
+      <div className="rec-duas">
         <Card padding={0}>
           <div style={cabecalho}>
-            <span style={tituloCard}>Agendados de hoje</span>
+            <h2 style={tituloCard}>Agendados de hoje</h2>
             <SegmentedControl size="sm" value={filtroAgenda} onChange={setFiltroAgenda}
-              options={[{ value: 'chegar', label: `A chegar · ${todosEsperados.length}` }, { value: 'atrasados', label: `Atrasados · ${atrasados.length}` }]} />
+              options={[{ value: 'chegar', label: `A chegar ${todosEsperados.length}` }, { value: 'atrasados', label: `Atrasados ${atrasados.length}` }]} />
           </div>
           {carregando && !fila ? <Linhas /> : esperados.length === 0 ? (
             busca.trim() ? (
-              <EmptyState icon={UserPlus} titulo="Não está na agenda de hoje" descricao="Busque no cadastro, cadastre o paciente ou coloque na lista de espera."
-                acao={<Button icon={UserPlus} onClick={() => setNovo(true)}>Novo atendimento</Button>} />
-            ) : <EmptyState icon={UserCheck} titulo={filtroAgenda === 'atrasados' ? 'Nenhum atrasado' : 'Todos já chegaram'} descricao="Os agendamentos de hoje sem check-in aparecem aqui." />
-          ) : esperados.map((e, i) => {
+              <EmptyState icon={UserPlus} titulo="Não está na agenda de hoje" descricao="Procure no cadastro, cadastre o paciente ou coloque na lista de espera."
+                acao={<Button variant="secondary" icon={UserPlus} onClick={() => setPasso({ tipo: 'novo', busca: busca.trim() })}>Novo atendimento</Button>} />
+            ) : <EmptyState icon={UserCheck} titulo={filtroAgenda === 'atrasados' ? 'Nenhum atrasado' : 'Todos já chegaram'} descricao="Quem tem horário hoje e ainda não chegou aparece aqui." />
+          ) : esperados.map(e => {
             const atraso = minutosDesde(e.data_hora, agora)
             const anos = idade(e.paciente?.data_nascimento)
             return (
-              <div key={e.id} style={{ ...linha, borderTop: i === 0 ? 'none' : linha.borderTop }}>
-                <div style={{ width: 54, flexShrink: 0 }}>
-                  <div className="mono" style={{ fontSize: 15, fontWeight: 600 }}>{horaCurta(e.data_hora)}</div>
-                  {atraso > 15 && <div style={{ fontSize: 12, color: T.status.danger, fontWeight: 600 }}>{atraso < 120 ? `+${esperaTexto(atraso)}` : 'atrasado'}</div>}
+              <div key={e.id} style={linha}>
+                <div className="rec-hora">{horaCurta(e.data_hora)}{atraso > 15 && <span>há {esperaTexto(atraso)}</span>}</div>
+                <div className="rec-quem">
+                  <div className="atd-nome"><NomePaciente id={e.paciente?.id} nome={e.paciente?.nome} />{anos !== null && <span className="atd-apoio" style={{ fontWeight: 400 }}> {anos} anos</span>}</div>
+                  <div className="atd-apoio">{[e.medico?.nome, e.tipo === 'retorno' && !/^retorno/i.test(e.motivo || '') ? 'Retorno' : null, e.motivo, e.paciente?.convenio].filter(Boolean).join(', ')}</div>
+                  <div className="rec-selos"><SeloPrioridade prioridade={prioridadePelaIdade(e.paciente?.data_nascimento)} />{e.status === 'confirmado' && <Badge tone="success" dot>Confirmou</Badge>}</div>
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <NomePaciente id={e.paciente?.id} nome={e.paciente?.nome} />
-                    {anos !== null && <span style={{ fontSize: 12, color: T.text.tertiary, fontWeight: 500 }}>{anos} anos</span>}
-                    <SeloPrioridade prioridade={prioridadePelaIdade(e.paciente?.data_nascimento)} />
-                    {e.status === 'confirmado' && <Badge tone="success">Confirmou</Badge>}
-                  </div>
-                  <div style={{ fontSize: 12.5, color: T.text.secondary, marginTop: 2 }}>
-                    {[e.medico?.nome, e.tipo === 'retorno' ? 'Retorno' : null, e.motivo, e.paciente?.convenio].filter(Boolean).join(' · ')}
-                  </div>
+                <div className="rec-botoes">
+                  <IconButton icon={UserX} size={30} title={`Marcar falta de ${e.paciente?.nome || 'paciente'}`} onClick={() => naoVeio(e)} />
+                  <button type="button" className="atd-acao" onClick={() => setPasso({ tipo: 'conferir', esperado: e })} aria-label={`${e.paciente?.nome || 'Paciente'} chegou`}>Chegou</button>
                 </div>
-                <IconButton icon={UserX} size={32} tone="danger" title="Marcar falta" onClick={() => naoVeio(e)} />
-                <Button size="sm" icon={UserCheck} onClick={() => setCheckinDe(e)}>Chegou</Button>
               </div>
             )
           })}
         </Card>
 
-        {/* Na clínica */}
         <Card padding={0}>
-          <div style={cabecalho}><span style={tituloCard}>Na clínica · {totalNaClinica}</span></div>
+          <div style={cabecalho}><h2 style={tituloCard}>Na clínica <span className="atd-conta">{totalNaClinica}</span></h2></div>
           {carregando && !fila ? <Linhas /> : totalNaClinica === 0 ? (
-            <EmptyState icon={Users} titulo="Sala de espera vazia" descricao="Depois do check-in, o paciente aparece aqui com a senha." />
+            <EmptyState icon={Users} titulo="Sala de espera vazia" descricao="Depois da chegada, o paciente aparece aqui com a senha." />
           ) : (
             <>
-              {naClinica.agora.length > 0 && <Secao titulo="Chamados e em atendimento" />}
+              {naClinica.agora.length > 0 && <Secao>Chamados e em consulta</Secao>}
               {naClinica.agora.map(a => <LinhaNaClinica key={a.id} a={a} agora={agora} />)}
-              {naClinica.triagem.length > 0 && <Secao titulo="Na triagem" />}
+              {naClinica.triagem.length > 0 && <Secao>Na triagem</Secao>}
               {naClinica.triagem.map(a => <LinhaNaClinica key={a.id} a={a} agora={agora} />)}
-              {naClinica.aguardando.length > 0 && <Secao titulo="Aguardando o médico" />}
+              {naClinica.aguardando.length > 0 && <Secao>Aguardando o médico</Secao>}
               {naClinica.aguardando.map(a => (
                 <LinhaNaClinica key={a.id} a={a} agora={agora} posicao={naClinica.aguardando.filter(x => x.medico_id === a.medico_id).indexOf(a) + 1}>
-                  <IconButton icon={Printer} size={30} title="Reimprimir senha" onClick={() => imprimirSenha(a, nomeSetor(a.setor_id))} />
-                  <IconButton icon={ArrowUpDown} size={30} title="Mudar prioridade" onClick={() => setMudarPrioridade(a)} />
-                  <IconButton icon={XCircle} size={30} tone="danger" title="Tirar da fila" onClick={() => acao(a, 'cancelar')} />
+                  <IconButton icon={Printer} size={30} title={`Imprimir a senha ${a.senha} de novo`} onClick={() => imprimirSenha(a, nomeSetor(a.setor_id))} />
+                  <IconButton icon={ArrowUpDown} size={30} title={`Mudar a prioridade da senha ${a.senha}`} onClick={() => setMudarPrioridade(a)} />
+                  <IconButton icon={XCircle} size={30} title={`Tirar a senha ${a.senha} da fila`} onClick={() => acao(a, 'cancelar')} />
                 </LinhaNaClinica>
               ))}
-              {naClinica.ausentes.length > 0 && <Secao titulo="Não responderam à chamada" />}
+              {naClinica.ausentes.length > 0 && <Secao>Não responderam à chamada</Secao>}
               {naClinica.ausentes.map(a => (
                 <LinhaNaClinica key={a.id} a={a} agora={agora}>
                   <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => acao(a, 'voltar_fila')}>Voltar à fila</Button>
@@ -233,13 +207,13 @@ export default function RecepcaoPage() {
             </>
           )}
           {finalizados.length > 0 && (
-            <details style={{ borderTop: `1px solid ${T.border.muted}` }}>
-              <summary style={{ cursor: 'pointer', padding: '12px 16px', fontSize: 13, fontWeight: 600, color: T.text.secondary }}>Atendidos hoje · {finalizados.length}</summary>
+            <details className="rec-atendidos">
+              <summary>Atendidos hoje <span className="atd-conta">{finalizados.length}</span></summary>
               {finalizados.map(a => (
-                <div key={a.id} style={{ ...linha, padding: '8px 16px' }}>
+                <div key={a.id} style={linha}>
                   <SenhaChip senha={a.senha} />
-                  <span style={{ flex: 1, fontSize: 13 }}>{a.paciente?.nome} <span style={{ color: T.text.tertiary }}>· {a.medico?.nome}</span></span>
-                  <span className="mono" style={{ fontSize: 12, color: T.text.tertiary }}>{horaCurta(a.fim_em)}</span>
+                  <span className="rec-quem"><span className="atd-nome">{a.paciente?.nome}</span> <span className="atd-apoio">{a.medico?.nome}</span></span>
+                  <span className="atd-apoio">{horaCurta(a.fim_em)}</span>
                 </div>
               ))}
             </details>
@@ -247,97 +221,38 @@ export default function RecepcaoPage() {
         </Card>
       </div>
 
-      {erro && !erro.faltaMigration && (
-        <div style={{ fontSize: 13, color: T.status.danger, display: 'flex', alignItems: 'center', gap: 10 }}>
-          Não foi possível atualizar a fila. <Button size="sm" variant="secondary" onClick={recarregar}>Tentar de novo</Button>
-        </div>
-      )}
-
-      {checkinDe && <ModalCheckin esperado={checkinDe} onClose={() => setCheckinDe(null)} onPronto={at => { setCheckinDe(null); setBusca(''); setSenhaGerada(at); avisarFila() }} />}
-      {novo && fila && (
-        <NovoAtendimento fila={fila} buscaInicial={busca.trim()} medicoInicial={medicoFiltro} onClose={() => setNovo(false)}
-          onSenha={at => { setNovo(false); setBusca(''); setSenhaGerada(at); avisarFila() }} />
-      )}
-      {senhaGerada && <ModalSenha at={senhaGerada} setor={nomeSetor(senhaGerada.setor_id)} onClose={() => setSenhaGerada(null)} />}
-      {recado && <ModalRecado onClose={() => setRecado(false)} onPronto={() => { setRecado(false); avisarFila(); recarregar() }} />}
+      <FluxoChegada passo={passo} setPasso={setPasso} fila={fila} config={config} medicoId={medicoFiltro || undefined} onPronto={() => { setBusca(''); recarregar() }} />
+      {recado && <ModalRecado onClose={() => setRecado(false)} onPronto={() => { setRecado(false); mudou() }} />}
       {mudarPrioridade && <ModalPrioridade at={mudarPrioridade} onClose={() => setMudarPrioridade(null)} />}
     </div>
   )
 }
 
-const kbd: React.CSSProperties = { fontSize: 12, border: `1px solid ${T.border.default}`, borderRadius: 6, padding: '1px 6px', background: T.bg.page, color: T.text.secondary, fontFamily: 'inherit' }
-function Secao({ titulo }: { titulo: string }) {
-  return <div style={{ padding: '10px 16px 4px', fontSize: 12, fontWeight: 600, color: T.text.tertiary, }}>{titulo}</div>
-}
+const Secao = ({ children }: { children: React.ReactNode }) => <h3 className="atd-secao" style={{ margin: 0, fontWeight: 400 }}>{children}</h3>
 
 function LinhaNaClinica({ a, agora, posicao, children }: { a: Atendimento; agora: number; posicao?: number; children?: React.ReactNode }) {
+  const detalhe = [
+    a.medico?.nome,
+    a.status === 'aguardando' ? `${posicao}º da fila, há ${esperaTexto(minutosDesde(a.chegada_em, agora)).replace('agora', 'menos de 1 min')}` : null,
+    (a.status === 'chamado' || a.status === 'em_atendimento') && a.consultorio ? a.consultorio.nome : null,
+    a.status === 'chamado' && a.chamadas > 1 ? `chamado ${a.chamadas} vezes` : null,
+  ].filter(Boolean).join(', ')
   return (
-    <div style={{ ...linha, borderTop: 'none', padding: '10px 16px' }}>
-      <SenhaChip senha={a.senha} destaque={a.status === 'chamado'} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-          <NomePaciente id={a.paciente_id} nome={a.paciente?.nome} /> <SeloRisco risco={a.risco} /> <SeloPrioridade prioridade={a.prioridade} />
-        </div>
-        <div style={{ fontSize: 12.5, color: T.text.secondary, marginTop: 2 }}>
-          {a.medico?.nome}
-          {a.status === 'aguardando' && ` · ${posicao}º na fila · espera ${esperaTexto(minutosDesde(a.chegada_em, agora))}`}
-          {(a.status === 'chamado' || a.status === 'em_atendimento') && a.consultorio && ` · ${a.consultorio.nome}`}
-          {a.status === 'chamado' && a.chamadas > 1 && ` · chamado ${a.chamadas}x`}
-        </div>
+    <div style={{ ...linha, borderTop: 'none' }}>
+      <SenhaChip senha={a.senha} />
+      <div className="rec-quem">
+        <div className="atd-nome"><NomePaciente id={a.paciente_id} nome={a.paciente?.nome} /></div>
+        <div className="atd-apoio">{detalhe}</div>
+        <div className="rec-selos"><SeloRisco risco={a.risco} /><SeloPrioridade prioridade={a.prioridade} /></div>
       </div>
-      {a.status !== 'aguardando' && a.status !== 'aguardando_triagem' && <SeloStatus status={a.status} />}
-      {children && <div style={{ display: 'flex', gap: 2, alignItems: 'center' }}>{children}</div>}
+      {a.status !== 'aguardando' && a.status !== 'aguardando_triagem' && a.status !== 'ausente' && <SeloStatus status={a.status} />}
+      {children && <div className="rec-botoes">{children}</div>}
     </div>
   )
 }
 
 function Linhas() {
-  return <>{[0, 1, 2].map(i => <div key={i} style={linha}><span className="c360-skel" style={{ width: 52, height: 16, borderRadius: 6 }} /><span style={{ flex: 1 }}><span className="c360-skel" style={{ display: 'block', height: 12, width: '60%', borderRadius: 6 }} /></span></div>)}</>
-}
-
-/** Check-in: confere os dados que mais mudam (celular, convênio, CPF) e a prioridade. */
-function ModalCheckin({ esperado, onClose, onPronto }: { esperado: Esperado; onClose: () => void; onPronto: (a: Atendimento) => void }) {
-  const p = esperado.paciente
-  const sugerida = prioridadePelaIdade(p?.data_nascimento)
-  const [prioridade, setPrioridade] = useState<Prioridade>(sugerida)
-  const [telefone, setTelefone] = useState(formatarTelefone(p?.telefone))
-  const [convenio, setConvenio] = useState(p?.convenio || '')
-  const [cpf, setCpf] = useState(p?.cpf || '')
-  const [salvando, setSalvando] = useState(false)
-
-  const confirmarChegada = async () => {
-    setSalvando(true)
-    try {
-      if (p?.id) {
-        const mudou: Record<string, string> = {}
-        if (telefone.replace(/\D/g, '') !== String(p.telefone || '').replace(/\D/g, '')) mudou.telefone = telefone
-        if (convenio.trim() !== (p.convenio || '')) mudou.convenio = convenio.trim()
-        if (cpf.replace(/\D/g, '') !== String(p.cpf || '').replace(/\D/g, '')) mudou.cpf = cpf
-        if (Object.keys(mudou).length) await atualizarPaciente(p.id, mudou)
-      }
-      const r = await checkin({ agendamento_id: esperado.id, prioridade })
-      onPronto(r.atendimento)
-    } catch (e: any) { notificar(e.message, 'erro'); setSalvando(false) }
-  }
-
-  return (
-    <Modal titulo={`Chegada de ${p?.nome?.split(' ')[0] || 'paciente'}`} onClose={onClose} largura={500}>
-      <div style={{ fontSize: 13.5, color: T.text.secondary, marginBottom: 14 }}>
-        <b style={{ color: T.text.primary }}>{p?.nome}</b> · {esperado.medico?.nome} · {horaCurta(esperado.data_hora)}{esperado.motivo ? ` · ${esperado.motivo}` : ''}
-      </div>
-      <div style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, marginBottom: 8 }}>Conferir dados</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginBottom: 16 }}>
-        <Field label="Celular"><Input value={telefone} onChange={e => setTelefone(e.target.value)} placeholder="(11) 98765-4321" inputMode="tel" /></Field>
-        <Field label="Convênio"><Input value={convenio} onChange={e => setConvenio(e.target.value)} placeholder="Particular" /></Field>
-        <Field label="CPF"><Input value={cpf} onChange={e => setCpf(e.target.value)} placeholder="000.000.000-00" inputMode="numeric" /></Field>
-      </div>
-      <Field label="Atendimento"><EscolhaPrioridade valor={prioridade} onChange={setPrioridade} sugerida={sugerida} /></Field>
-      <ModalAcoes>
-        <Button variant="secondary" onClick={onClose}>Voltar</Button>
-        <Button icon={UserCheck} onClick={confirmarChegada} disabled={salvando}>{salvando ? 'Gerando senha…' : 'Confirmar chegada'}</Button>
-      </ModalAcoes>
-    </Modal>
-  )
+  return <>{[0, 1, 2].map(i => <div key={i} style={linha}><span className="c360-skel" style={{ width: 46, height: 16, borderRadius: 6 }} /><span className="c360-skel" style={{ height: 12, width: '55%', borderRadius: 6 }} /></div>)}</>
 }
 
 function ModalPrioridade({ at, onClose }: { at: Atendimento; onClose: () => void }) {
@@ -346,9 +261,9 @@ function ModalPrioridade({ at, onClose }: { at: Atendimento; onClose: () => void
     try { await mudar(at.id, 'prioridade', { prioridade }); avisarFila(); onClose() } catch (e: any) { notificar(e.message, 'erro') }
   }
   return (
-    <Modal titulo={`Prioridade · ${at.senha}`} onClose={onClose} largura={460}>
+    <Modal titulo={`Prioridade da senha ${at.senha}`} onClose={onClose} largura={460}>
       <EscolhaPrioridade valor={prioridade} onChange={setPrioridade} />
-      <div style={{ fontSize: 12, color: T.text.tertiary, marginTop: 10 }}>A senha continua a mesma; muda só a ordem na fila.</div>
+      <p className="atd-apoio" style={{ margin: '12px 0 0' }}>A senha continua a mesma. Só muda a ordem na fila.</p>
       <ModalAcoes>
         <Button variant="secondary" onClick={onClose}>Voltar</Button>
         <Button onClick={salvar}>Salvar</Button>
@@ -357,12 +272,14 @@ function ModalPrioridade({ at, onClose }: { at: Atendimento; onClose: () => void
   )
 }
 
+/** Senhas de quem chegou sem horário. É a única fila que a recepção chama na TV. */
 function Balcao({ senhas, agora, onAtender, onMudou }: { senhas: SenhaBalcao[]; agora: number; onAtender: () => void; onMudou: () => void }) {
   const [guiche, setGuiche] = useState('Recepção')
   const [chamando, setChamando] = useState(false)
   useEffect(() => { try { setGuiche(localStorage.getItem('c360-guiche') || 'Recepção') } catch {} }, [])
   const trocarGuiche = (v: string) => { setGuiche(v); try { localStorage.setItem('c360-guiche', v) } catch {} }
-  const aguardando = senhas.filter(s => s.status === 'aguardando')
+  // Mesma ordem de quem chama (prioridade da lei primeiro), para o botão dizer a senha certa
+  const aguardando = ordenarFila(senhas.filter(s => s.status === 'aguardando').map(s => ({ ...s, horario_previsto: null, chegada_em: s.criado_em })))
   const chamadas = senhas.filter(s => s.status === 'chamado')
 
   const chamar = async (id?: string) => {
@@ -381,49 +298,49 @@ function Balcao({ senhas, agora, onAtender, onMudou }: { senhas: SenhaBalcao[]; 
   return (
     <Card padding={0}>
       <div style={cabecalho}>
-        <span style={{ ...tituloCard, display: 'inline-flex', alignItems: 'center', gap: 8 }}><Ticket size={17} color={T.brand.primary} /> Senhas no balcão · {aguardando.length}</span>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Input value={guiche} onChange={e => trocarGuiche(e.target.value)} aria-label="Nome do guichê" title="Nome que a TV anuncia (ex.: Guichê 2)" style={{ width: 130, height: 32 }} />
-          <Button size="sm" icon={Megaphone} onClick={() => chamar()} disabled={chamando || !aguardando.length}>{aguardando.length ? `Chamar ${aguardando[0].senha}` : 'Nenhuma senha na fila'}</Button>
+        <h2 style={tituloCard}>Senhas no balcão <span className="atd-conta">{aguardando.length}</span></h2>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <Input value={guiche} onChange={e => trocarGuiche(e.target.value)} aria-label="Nome do guichê" title="Nome que a TV anuncia. Exemplo: Guichê 2" style={{ width: 130, height: 32 }} />
+          <Button size="sm" variant="secondary" icon={Megaphone} onClick={() => chamar()} disabled={chamando || !aguardando.length}>{aguardando.length ? `Chamar ${aguardando[0].senha}` : 'Ninguém na fila'}</Button>
         </div>
       </div>
       {chamadas.map(s => (
-        <div key={s.id} style={{ ...linha, background: T.brand.primarySubtle }}>
+        <div key={s.id} style={{ ...linha, background: 'var(--azul-suave)' }}>
           <SenhaChip senha={s.senha} destaque />
-          <span style={{ flex: 1, fontSize: 13 }}>Chamada{s.guiche ? ` · ${s.guiche}` : ''} · {s.motivo === 'sem_cpf' ? 'não sabia o CPF' : 'sem horário'}</span>
-          <Button size="sm" icon={UserPlus} onClick={() => { concluir(s, 'atendido'); onAtender() }}>Atender</Button>
-          <IconButton icon={RotateCcw} size={30} title="Chamar de novo" onClick={() => chamar(s.id)} />
-          <IconButton icon={XCircle} size={30} tone="danger" title="Não apareceu" onClick={() => concluir(s, 'desistiu')} />
+          <span className="rec-quem">Chamada{s.guiche ? ` em ${s.guiche}` : ''} <span className="atd-apoio">{s.motivo === 'sem_cpf' ? 'Não sabia o CPF' : 'Sem horário'}</span></span>
+          <div className="rec-botoes">
+            <IconButton icon={RotateCcw} size={30} title={`Chamar a senha ${s.senha} de novo`} onClick={() => chamar(s.id)} />
+            <IconButton icon={XCircle} size={30} title={`Senha ${s.senha} não apareceu`} onClick={() => concluir(s, 'desistiu')} />
+            <Button size="sm" variant="secondary" icon={UserPlus} onClick={() => { concluir(s, 'atendido'); onAtender() }}>Atender</Button>
+          </div>
         </div>
       ))}
       {aguardando.map(s => (
         <div key={s.id} style={linha}>
           <SenhaChip senha={s.senha} />
-          <span style={{ flex: 1, fontSize: 13, color: T.text.secondary, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-            há {esperaTexto(minutosDesde(s.criado_em, agora))} · {s.origem === 'totem' ? 'totem' : 'balcão'} <SeloPrioridade prioridade={s.prioridade} />
-          </span>
-          <Button size="sm" variant="secondary" onClick={() => chamar(s.id)} disabled={chamando}>Chamar</Button>
+          <span className="rec-quem atd-apoio">{s.origem === 'totem' ? 'Senha do totem' : 'Senha do balcão'}, há {esperaTexto(minutosDesde(s.criado_em, agora)).replace('agora', 'menos de 1 min')} <SeloPrioridade prioridade={s.prioridade} /></span>
+          <button type="button" className="atd-acao" onClick={() => chamar(s.id)} disabled={chamando} aria-label={`Chamar a senha ${s.senha}`}>Chamar</button>
         </div>
       ))}
     </Card>
   )
 }
 
-/** Recado na TV da sala de espera (some sozinho no prazo escolhido). */
+/** Recado na TV da sala de espera. Some sozinho no prazo escolhido. */
 function ModalRecado({ onClose, onPronto }: { onClose: () => void; onPronto: () => void }) {
   const [texto, setTexto] = useState('')
   const [horas, setHoras] = useState(2)
-  const prontos = ['Sistema de cartão fora do ar — aceitamos Pix e dinheiro', 'Atendimento por ordem de chegada e prioridade, conforme a lei', 'Wi-Fi para pacientes: peça a senha na recepção']
+  const prontos = ['Sistema de cartão fora do ar. Aceitamos Pix e dinheiro', 'Atendimento por ordem de chegada e prioridade, conforme a lei', 'Wi-Fi para pacientes: peça a senha na recepção']
   const salvar = async () => {
     try { await publicarRecado(texto.trim(), horas); notificar('Recado publicado na TV'); onPronto() } catch (e: any) { notificar(e.message, 'erro') }
   }
   return (
     <Modal titulo="Recado na TV" onClose={onClose} largura={500}>
-      <Field label="Recado"><Input value={texto} onChange={e => setTexto(e.target.value)} maxLength={160} placeholder="Ex.: Dra. Camila atenderá a partir das 14h" autoFocus /></Field>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-        {prontos.map(p => <button key={p} onClick={() => setTexto(p)} style={{ border: `1px solid ${T.border.default}`, background: '#fff', borderRadius: 999, padding: '4px 10px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', color: T.text.secondary }}>{p}</button>)}
+      <Field label="Recado"><Input aria-label="Recado" value={texto} onChange={e => setTexto(e.target.value)} maxLength={160} placeholder="Ex.: Hoje a entrada é pela porta lateral" autoFocus /></Field>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+        {prontos.map(p => <Chip key={p} ativo={texto === p} onClick={() => setTexto(p)}>{p}</Chip>)}
       </div>
-      <Field label="Fica na TV por" style={{ marginTop: 14 }}>
+      <Field label="Fica na TV por" style={{ marginTop: 16 }}>
         <SegmentedControl value={String(horas)} onChange={v => setHoras(Number(v))} options={[{ value: '0.5', label: '30 min' }, { value: '1', label: '1 h' }, { value: '2', label: '2 h' }, { value: '4', label: '4 h' }, { value: '12', label: 'O dia todo' }]} />
       </Field>
       <ModalAcoes>
@@ -433,3 +350,19 @@ function ModalRecado({ onClose, onPronto }: { onClose: () => void; onPronto: () 
     </Modal>
   )
 }
+
+const CSS = `
+.rec-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rec-barra kbd { padding: 0 6px; border: 1px solid var(--linha); border-radius: 6px; font: inherit; font-size: 12px; color: var(--texto-3); }
+.rec-fim { display: flex; gap: 8px; margin-left: auto; }
+.rec-aviso { display: flex; align-items: center; gap: 12px; padding: 12px 20px !important; font-size: 13.5px; } .rec-aviso > span { flex: 1; min-width: 0; } .rec-aviso .atd-apoio { margin-left: 6px; }
+.rec-duas { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; align-items: start; }
+.rec-hora { width: 58px; flex: none; font-size: 13.5px; font-variant-numeric: tabular-nums; } .rec-hora span { display: block; font-size: 12px; color: var(--atencao); }
+.rec-quem { flex: 1; min-width: 0; font-size: 13.5px; }
+.rec-selos { display: flex; flex-wrap: wrap; gap: 0 14px; } .rec-selos:not(:empty) { margin-top: 3px; }
+.rec-botoes { display: flex; align-items: center; gap: 4px; flex: none; }
+.rec-atendidos { border-top: 1px solid var(--linha); } .rec-atendidos summary { padding: 13px 20px; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+@media (max-width: 1100px) { .rec-duas { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 860px) { .rec-botoes button { min-width: 40px; min-height: 40px; } }
+@media (max-width: 759px) { .rec-fim { width: 100%; margin: 0; } .rec-fim > * { flex: 1; } .rec-hora { width: 46px; } }
+`

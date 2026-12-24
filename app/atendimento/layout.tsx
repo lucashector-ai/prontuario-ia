@@ -1,32 +1,32 @@
 'use client'
 /**
- * Central de atendimento: uma área só para quem atende, com
- *   • faixa ao vivo (a chegar, balcão, triagem, espera, atendendo, saídas, mensagens) — cada número leva à aba certa
- *   • abas por posto (cada perfil vê as suas)
- *   • "Meu posto": a Central abre direto onde a pessoa trabalha
+ * Fila e salas: uma área só para quem atende, com
+ *   • abas por posto (cada perfil vê as suas), com quantas pessoas esperam em cada uma, ao vivo
+ *   • "Meu posto": a área abre direto onde a pessoa trabalha
  *   • tela cheia (tecla F) para o computador do balcão ou do consultório
  * As abas Recepção, Triagem e Consultório são as telas de antes (os endereços antigos redirecionam).
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import type { LucideIcon } from '@/components/icones'
-import { Activity, ConciergeBell, HeartPulse, DoorOpen, MessageCircle, CalendarHeart, MonitorPlay, Maximize2, Minimize2, Pin } from '@/components/icones'
-import { tokens as T } from '@/lib/design-tokens'
+import { Maximize2, Minimize2, Pin } from '@/components/icones'
+import { Button } from '@/components/ui'
 import { useFila } from '@/lib/atendimento/useFila'
 import { useChatNaoLidas } from '@/components/shell/useChatNaoLidas'
+import { tituloDaRota, useAcoesDoCabecalho, useHeaderInfo, useRegistrarAcoes } from '@/components/shell/header-context'
 import { ehAtendente } from '@/lib/sessao'
 import { CHAVE_POSTO, perfilAtual, type Perfil, type Posto } from '@/lib/atendimento/posto'
 import { ehDemo } from '@/lib/demo'
 
-const ABAS: { id: Posto | 'mensagens'; label: string; icon: LucideIcon; href: string; perfis: Perfil[] }[] = [
-  { id: 'agora', label: 'Agora', icon: Activity, href: '/atendimento/agora', perfis: ['gestor', 'recepcao', 'enfermagem', 'medico'] },
-  { id: 'recepcao', label: 'Recepção', icon: ConciergeBell, href: '/atendimento/recepcao', perfis: ['gestor', 'recepcao'] },
-  { id: 'triagem', label: 'Triagem', icon: HeartPulse, href: '/atendimento/triagem', perfis: ['gestor', 'recepcao', 'enfermagem', 'medico'] },
-  { id: 'consultorio', label: 'Consultório', icon: DoorOpen, href: '/atendimento/consultorio', perfis: ['gestor', 'medico'] },
-  { id: 'saidas', label: 'Saídas e retornos', icon: CalendarHeart, href: '/atendimento/saidas', perfis: ['gestor', 'recepcao', 'medico'] },
-  { id: 'telas', label: 'TV e totem', icon: MonitorPlay, href: '/atendimento/telas', perfis: ['gestor', 'recepcao'] },
+const ABAS: { id: Posto; label: string; href: string; perfis: Perfil[] }[] = [
+  { id: 'agora', label: 'Agora', href: '/atendimento/agora', perfis: ['gestor', 'recepcao', 'enfermagem', 'medico'] },
+  { id: 'recepcao', label: 'Recepção', href: '/atendimento/recepcao', perfis: ['gestor', 'recepcao'] },
+  { id: 'triagem', label: 'Triagem', href: '/atendimento/triagem', perfis: ['gestor', 'recepcao', 'enfermagem', 'medico'] },
+  { id: 'consultorio', label: 'Consultório', href: '/atendimento/consultorio', perfis: ['gestor', 'medico'] },
+  { id: 'saidas', label: 'Saídas e retornos', href: '/atendimento/saidas', perfis: ['gestor', 'recepcao', 'medico'] },
+  { id: 'telas', label: 'TV e totem', href: '/atendimento/telas', perfis: ['gestor', 'recepcao'] },
 ]
+const n = (q: number, um: string, varios: string) => q ? `${q} ${q === 1 ? um : varios}` : null
 
 export default function AtendimentoLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -35,7 +35,6 @@ export default function AtendimentoLayout({ children }: { children: React.ReactN
   const [posto, setPosto] = useState<Posto | null>(null)
   const [telaCheia, setTelaCheia] = useState(false)
   const [demo, setDemo] = useState('')
-  const raiz = useRef<HTMLDivElement>(null)
   const { fila } = useFila(null)
   const mensagens = useChatNaoLidas()
 
@@ -46,111 +45,141 @@ export default function AtendimentoLayout({ children }: { children: React.ReactN
     setDemo(ehDemo() ? '?demo=1' : '')
   }, [router])
 
-  // Tela cheia: a Central ocupa a tela toda (sem menu); F liga/desliga, Esc sai
+  // Tela cheia: a área cobre o menu e o cabeçalho; F liga e desliga, Esc sai.
+  // Quem entra em tela cheia é a página inteira, para avisos, janelas e ficha continuarem aparecendo por cima.
   useEffect(() => {
-    const sync = () => setTelaCheia(!!document.fullscreenElement)
+    const sync = () => setTelaCheia(document.fullscreenElement === document.documentElement)
     const onKey = (e: KeyboardEvent) => {
       const alvo = e.target as HTMLElement
-      if (alvo?.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (alvo?.closest('input, textarea, select, [contenteditable="true"], [role=dialog]')) return
       if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); alternarTelaCheia() }
     }
     document.addEventListener('fullscreenchange', sync)
     window.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('fullscreenchange', sync); window.removeEventListener('keydown', onKey) }
+    return () => {
+      document.removeEventListener('fullscreenchange', sync); window.removeEventListener('keydown', onKey)
+      if (document.fullscreenElement === document.documentElement) document.exitFullscreen().catch(() => {})
+    }
   }, [])
 
   function alternarTelaCheia() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-    else raiz.current?.requestFullscreen?.().catch(() => {})
+    else document.documentElement.requestFullscreen?.().catch(() => {})
   }
 
   const abaAtual = ABAS.find(a => pathname.startsWith(a.href))?.id
   const abas = ABAS.filter(a => a.perfis.includes(perfil))
   function fixarPosto() {
-    if (!abaAtual || abaAtual === 'mensagens') return
+    if (!abaAtual) return
     const novo = posto === abaAtual ? null : abaAtual
     setPosto(novo)
     try { novo ? localStorage.setItem(CHAVE_POSTO, novo) : localStorage.removeItem(CHAVE_POSTO) } catch {}
   }
 
-  // Faixa ao vivo
-  const contadores = useMemo(() => {
-    if (!fila) return null
-    const agora = Date.now()
+  // Quantos esperam em cada aba. `detalhe` explica o número para quem passa o mouse ou usa leitor de tela.
+  const contas = useMemo(() => {
+    const out: Partial<Record<Posto, { total: number; detalhe: string; urgentes?: number }>> = {}
+    if (!fila) return out
     const at = fila.atendimentos
     const triagem = at.filter(a => a.status === 'aguardando_triagem' || a.status === 'em_triagem')
-    return [
-      { id: 'chegar', label: 'A chegar', n: fila.esperados.length, extra: (() => { const atras = fila.esperados.filter(e => new Date(e.data_hora).getTime() < agora - 15 * 60e3).length; return atras ? `${atras} atrasado${atras > 1 ? 's' : ''}` : '' })(), href: '/atendimento/recepcao', alerta: false },
-      { id: 'balcao', label: 'Balcão', n: (fila.balcao || []).length, extra: '', href: '/atendimento/recepcao', alerta: false },
-      { id: 'triagem', label: 'Triagem', n: triagem.length, extra: (() => { const u = triagem.filter(a => a.risco === 'vermelho' || a.risco === 'laranja').length; return u ? `${u} urgente${u > 1 ? 's' : ''}` : '' })(), href: '/atendimento/triagem', alerta: triagem.some(a => a.risco === 'vermelho' || a.risco === 'laranja') },
-      { id: 'espera', label: 'Esperando médico', n: at.filter(a => a.status === 'aguardando' || a.status === 'chamado').length, extra: '', href: '/atendimento/agora', alerta: false },
-      { id: 'atendendo', label: 'Em consulta', n: at.filter(a => a.status === 'em_atendimento').length, extra: fila.medicos.length ? `de ${fila.medicos.length} médico${fila.medicos.length > 1 ? 's' : ''}` : '', href: '/atendimento/agora', alerta: false },
-      { id: 'saidas', label: 'Saídas para resolver', n: (fila.saidas || []).length, extra: '', href: '/atendimento/saidas', alerta: (fila.saidas || []).length > 0 },
-      { id: 'mensagens', label: 'Mensagens', n: mensagens, extra: '', href: '/chat', alerta: false },
-    ]
-  }, [fila, mensagens])
+    const espera = at.filter(a => a.status === 'aguardando' || a.status === 'chamado')
+    const urgentes = triagem.filter(a => a.risco === 'vermelho' || a.risco === 'laranja').length
+    const atrasados = fila.esperados.filter(e => new Date(e.data_hora).getTime() < Date.now() - 15 * 60e3).length
+    const balcao = (fila.balcao || []).length, saidas = (fila.saidas || []).length
+    const junta = (...x: (string | null)[]) => x.filter(Boolean).join(', ')
+    out.recepcao = { total: fila.esperados.length + balcao, detalhe: junta(n(fila.esperados.length, 'a chegar', 'a chegar'), n(atrasados, 'atrasado', 'atrasados'), n(balcao, 'senha no balcão', 'senhas no balcão')) }
+    out.triagem = { total: triagem.length, detalhe: junta(n(triagem.length, 'na triagem', 'na triagem'), n(urgentes, 'urgente', 'urgentes')), urgentes }
+    out.consultorio = { total: espera.length, detalhe: junta(n(espera.length, 'esperando o médico', 'esperando o médico'), n(at.filter(a => a.status === 'em_atendimento').length, 'em consulta', 'em consulta')) }
+    out.saidas = { total: saidas, detalhe: junta(n(saidas, 'saída para resolver', 'saídas para resolver')) }
+    return out
+  }, [fila])
 
   return (
-    <div ref={raiz} style={{ background: T.bg.card, minHeight: '100%', overflowY: telaCheia ? 'auto' : undefined, height: telaCheia ? '100vh' : undefined }}>
-      <style dangerouslySetInnerHTML={{ __html: `
-        .c360-central-topo { position: sticky; top: 0; z-index: 20; background: ${T.bg.card}; border-bottom: 1px solid ${T.border.default}; }
-        .c360-central-faixa { display: flex; gap: 8px; overflow-x: auto; padding: 12px 20px 10px; scrollbar-width: none; }
-        .c360-central-abas { display: flex; align-items: flex-end; gap: 2px; overflow-x: auto; padding: 0 14px; scrollbar-width: none; }
-        @media (max-width: 759px) { .c360-central-faixa { padding: 10px 12px 8px; } .c360-central-abas { padding: 0 6px; } }
-      ` }} />
-      <div className="c360-central-topo">
-        <div className="c360-central-faixa">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: T.status.success, whiteSpace: 'nowrap', paddingRight: 4 }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: T.status.success, boxShadow: `0 0 0 3px ${T.status.successBg}` }} /> Ao vivo
-          </span>
-          {(contadores || Array.from({ length: 6 }, (_, i) => ({ id: 'sk' + i, label: '', n: 0, extra: '', href: '', alerta: false }))).map(c => c.label ? (
-            <Link key={c.id} href={c.href + (c.href.startsWith('/atendimento') ? demo : '')} style={{
-              display: 'flex', alignItems: 'baseline', gap: 6, padding: '7px 12px', borderRadius: 10, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0,
-              border: `1px solid ${c.alerta ? T.status.danger : T.border.default}`, background: c.alerta ? T.status.dangerBg : '#fff',
-            }}>
-              <span style={{ fontSize: 16, fontWeight: 750, color: c.alerta ? T.status.danger : T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{c.n}</span>
-              <span style={{ fontSize: 12.5, color: T.text.secondary, fontWeight: 600 }}>{c.label}</span>
-              {c.extra && <span style={{ fontSize: 12, color: c.alerta ? T.status.danger : T.text.tertiary }}>· {c.extra}</span>}
-            </Link>
-          ) : <span key={c.id} className="c360-skel" style={{ width: 120, height: 34, borderRadius: 10, flexShrink: 0 }} />)}
-        </div>
-        <nav className="c360-central-abas" aria-label="Abas da Central de atendimento">
+    <div className="atd" data-cheia={telaCheia || undefined}>
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      {telaCheia && <TopoTelaCheia />}
+      <div className="atd-topo">
+        <nav className="atd-abas" aria-label="Postos do atendimento">
           {abas.map(a => {
-            const ativa = abaAtual === a.id
-            const Icone = a.icon
+            const c = contas[a.id]
             return (
-              <Link key={a.id} href={a.href + (a.href.startsWith('/atendimento') ? demo : '')} aria-current={ativa ? 'page' : undefined} style={{
-                display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 12px', fontSize: 13.5, fontWeight: ativa ? 600 : 600, whiteSpace: 'nowrap',
-                color: ativa ? T.brand.primary : T.text.secondary, textDecoration: 'none', borderBottom: `2px solid ${ativa ? T.brand.primary : 'transparent'}`, marginBottom: -1,
-              }}>
-                <Icone size={15} /> {a.label}
-                {a.id === 'mensagens' && mensagens > 0 && <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 99, background: T.brand.primary, color: '#fff', fontSize: 11.5, fontWeight: 600, display: 'grid', placeItems: 'center' }}>{mensagens > 99 ? '99+' : mensagens}</span>}
-                {posto === a.id && <Pin size={11} color={T.text.tertiary} />}
+              <Link key={a.id} href={a.href + demo} aria-current={abaAtual === a.id ? 'page' : undefined} title={c?.detalhe || undefined} aria-label={c?.detalhe ? `${a.label}: ${c.detalhe}` : a.label}>
+                {a.label}
+                {!!c?.total && <span className="n">{c.total}</span>}
+                {!!c?.urgentes && <span className="urgente"><i />{n(c.urgentes, 'urgente', 'urgentes')}</span>}
+                {posto === a.id && <Pin size={13} aria-label="Meu posto" />}
               </Link>
             )
           })}
-          <span style={{ flex: 1, minWidth: 12 }} />
-          <span style={{ display: 'flex', gap: 6, alignItems: 'center', paddingBottom: 6, flexShrink: 0 }}>
-          {abaAtual && abaAtual !== 'mensagens' && (
-            <button onClick={fixarPosto} title={posto === abaAtual ? 'Esta aba abre primeiro quando você entra na Central. Clique para desfazer.' : 'Abrir a Central sempre nesta aba'} style={botaoTopo(posto === abaAtual)}>
-              <Pin size={14} /> {posto === abaAtual ? 'Meu posto' : 'Fixar como meu posto'}
-            </button>
-          )}
-          <button onClick={alternarTelaCheia} title="Tela cheia (tecla F)" style={botaoTopo(false)}>
-            {telaCheia ? <Minimize2 size={14} /> : <Maximize2 size={14} />} {telaCheia ? 'Sair da tela cheia' : 'Tela cheia'}
-          </button>
-          </span>
+          {telaCheia && perfil !== 'enfermagem' && <Link href={'/chat' + demo}>Mensagens{mensagens > 0 && <span className="n">{mensagens > 99 ? '99+' : mensagens}</span>}</Link>}
         </nav>
+        <div className="atd-topo-botoes">
+          {abaAtual && (
+            <Button variant="ghost" size="sm" icon={Pin} onClick={fixarPosto} aria-pressed={posto === abaAtual} aria-label={posto === abaAtual ? 'Meu posto. Clique para desfazer' : 'Fixar como meu posto'}
+              title={posto === abaAtual ? 'Esta aba abre primeiro quando você entra. Clique para desfazer.' : 'Abrir sempre nesta aba'}><span className="atd-rotulo">{posto === abaAtual ? 'Meu posto' : 'Fixar como meu posto'}</span></Button>
+          )}
+          <Button variant="ghost" size="sm" icon={telaCheia ? Minimize2 : Maximize2} onClick={alternarTelaCheia} aria-label={telaCheia ? 'Sair da tela cheia' : 'Tela cheia'} title="Tela cheia (tecla F)"><span className="atd-rotulo">{telaCheia ? 'Sair da tela cheia' : 'Tela cheia'}</span></Button>
+        </div>
       </div>
       {children}
     </div>
   )
 }
 
-function botaoTopo(ativo: boolean): React.CSSProperties {
-  return {
-    display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 10, flexShrink: 0, whiteSpace: 'nowrap',
-    border: `1px solid ${ativo ? T.brand.primaryAccent : T.border.default}`, background: ativo ? T.brand.primarySoftBg : '#fff',
-    color: ativo ? T.brand.primary : T.text.secondary, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-  }
+/** Em tela cheia o cabeçalho do app some: título e botões da página passam a morar aqui. */
+function TopoTelaCheia() {
+  const pathname = usePathname()
+  const info = useHeaderInfo() || tituloDaRota(pathname)
+  const registrar = useRegistrarAcoes()
+  const doApp = useRef(useAcoesDoCabecalho())
+  const lugar = useCallback((el: HTMLElement | null) => registrar(el || doApp.current), [registrar])
+  return (
+    <header className="atd-cheia-topo">
+      <h1>{info.titulo}</h1>
+      <span className="atd-apoio" style={{ flex: 1, minWidth: 0 }}>{info.descricao}</span>
+      <div ref={lugar} className="c360-acoes" style={{ display: 'flex', gap: 8 }} />
+    </header>
+  )
 }
+
+// Classes `atd-*`: usadas pelas abas desta área e por components/atendimento/blocos.tsx
+const CSS = `
+.atd { min-height: 100%; }
+.atd[data-cheia] { position: fixed; inset: 0; z-index: 90; overflow-y: auto; background: var(--fundo-solido); }
+.atd-cheia-topo { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 20px 0 24px; background: #fff; border-bottom: 1px solid var(--linha); }
+.atd-cheia-topo h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.022em; white-space: nowrap; }
+.atd-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 0 24px; }
+.atd-topo-botoes { display: flex; gap: 4px; flex: none; }
+.atd-abas { display: flex; gap: 2px; padding: 2px; min-width: 0; background: var(--apagado); border-radius: 10px; overflow-x: auto; scrollbar-width: none; }
+.atd-abas::-webkit-scrollbar { display: none; }
+.atd-abas a { display: flex; align-items: center; gap: 7px; flex: none; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--texto-2); text-decoration: none; white-space: nowrap; transition: background-color .2s, color .2s; }
+.atd-abas a:hover { color: var(--texto); }
+.atd-abas a:focus-visible { outline-offset: -2px; }
+.atd-abas a[aria-current] { background: #fff; color: var(--texto); box-shadow: 0 1px 3px rgba(0,0,0,.07), 0 0 0 1px rgba(0,0,0,.045); }
+.atd-abas .n, .atd-conta { font-weight: 400; color: var(--texto-3); font-variant-numeric: tabular-nums; }
+.atd-abas .urgente { display: inline-flex; align-items: center; gap: 6px; color: var(--erro); }
+.atd-abas .urgente i { width: 6px; height: 6px; border-radius: 50%; background: var(--erro-ponto); }
+.atd-conta { font-size: 13.5px; margin-left: 4px; }
+.atd-nome { font-size: 13.5px; font-weight: 500; color: var(--texto); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.atd-apoio { font-size: 13px; color: var(--texto-3); }
+.atd-entre { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.atd-secao { padding: 12px 20px 4px; font-size: 13px; color: var(--texto-3); }
+.atd-paciente { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+.atd-paciente:hover { text-decoration: underline; text-underline-offset: 3px; }
+.atd-link { border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 13px; font-weight: 500; color: var(--azul-texto); text-decoration: none; cursor: pointer; border-radius: 6px; white-space: nowrap; }
+.atd-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.atd-acao { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 30px; padding: 0 11px; border: 0; border-radius: 8px; background: var(--azul-suave); color: var(--azul-texto); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; text-decoration: none; transition: background-color .2s; }
+.atd-acao:hover:not(:disabled) { background: #E1E9FA; } .atd-acao:disabled { opacity: .5; cursor: not-allowed; }
+.atd-salas { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 40px; padding: 14px 20px !important; }
+.atd-sala { min-width: 0; } .atd-sala .atd-nome, .atd-sala .atd-apoio { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .atd-sala .atd-apoio { margin-top: 3px; }
+.atd-pagina { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; align-content: start; }
+.atd-duas { display: grid; grid-template-columns: minmax(0,1fr) 312px; gap: 16px; align-items: start; }
+.atd-coluna { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; min-width: 0; }
+.atd-numeros { display: flex; justify-content: space-between; gap: 12px; }
+.atd-numeros b { display: block; font-size: 21px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.atd-numeros span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--texto-3); }
+@media (max-width: 1240px) { .atd-rotulo { display: none; } }
+@media (max-width: 1100px) { .atd-duas { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 860px) { .atd-abas a { height: 36px; } .atd-acao { height: 40px; padding: 0 14px; } }
+@media (max-width: 759px) { .atd-topo { padding: 12px 16px 0; } .atd-topo-botoes { display: none; } .atd-so-largo { display: none !important; } }
+`

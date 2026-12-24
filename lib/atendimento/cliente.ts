@@ -486,7 +486,7 @@ const demo = {
     if (!at) throw new ErroApi('Atendimento não encontrado.')
     Object.assign(at, { status: 'aguardando', risco: dados.risco })
     e.triagens = { ...(e.triagens || {}), [id]: { id: 'demo-tri-' + id, criado_em: new Date().toISOString(), ...dados } as any }
-    if (dados.risco === 'vermelho' || dados.risco === 'laranja') avisarNaTela({ id: 'demo-tri-' + id, tipo: 'triagem_urgente', titulo: dados.risco === 'vermelho' ? `Emergência — ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ')}. Atender agora.` : `Muito urgente — ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ')}`, descricao: `Triagem ${dados.risco}${dados.queixa ? ` · ${dados.queixa}` : ''}`, link: '/consultorio?demo=1' })
+    if (dados.risco === 'vermelho' || dados.risco === 'laranja') avisarNaTela({ id: 'demo-tri-' + id, tipo: 'triagem_urgente', titulo: dados.risco === 'vermelho' ? `Emergência: ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ')}. Atender agora.` : `Muito urgente: ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ')}`, descricao: `Triagem ${dados.risco}${dados.queixa ? `, ${dados.queixa}` : ''}`, link: '/consultorio?demo=1' })
     this.gravar(e)
     return { atendimento: at }
   },
@@ -548,7 +548,7 @@ function semente(): EstadoDemo {
   ]
   const pac = (id: string, nome: string, nasc: string) => ({ id, nome, telefone: null, data_nascimento: nasc })
   const lista: [string, string, string, number, number, number][] = [
-    ['Mariana Costa Ribeiro', '1988-04-12', 'Retorno — exames', 8, 0, 0],
+    ['Mariana Costa Ribeiro', '1988-04-12', 'Retorno com exames', 8, 0, 0],
     ['João Pereira Santos', '1957-09-03', 'Hipertensão', 8, 30, 0],
     ['Ana Beatriz Lima', '1995-12-20', 'Primeira consulta', 9, 0, 1],
     ['Antônia Ferreira', '1939-01-15', 'Retorno', 9, 30, 0],

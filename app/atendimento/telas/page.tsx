@@ -2,75 +2,92 @@
 /** TV e totem: abrir e copiar os links de cada sala de espera, e os recados que estão na TV. */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Copy, ExternalLink, Megaphone, MonitorPlay, Settings2, Tablet, Trash2 } from '@/components/icones'
-import { tokens as T } from '@/lib/design-tokens'
+import { Copy, MonitorPlay, Tablet } from '@/components/icones'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Button, Card, EmptyState, Input, Select } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { useFila } from '@/lib/atendimento/useFila'
 import { avisarFila, carregarConfig, publicarRecado, retirarAviso, type Config } from '@/lib/atendimento/cliente'
-import { cabecalho, tituloCard } from '@/components/atendimento/blocos'
+import { cabecalho, linha, tituloCard } from '@/components/atendimento/blocos'
+import { horaCurta } from '@/components/atendimento/partes'
+import { comDemo } from '@/lib/demo'
 
 export default function TelasPage() {
-  usePageHeader('Central de atendimento', 'TV da sala de espera, totem e recados')
+  usePageHeader('TV e totem', 'Telas da sala de espera e recados')
   const [config, setConfig] = useState<Config | null>(null)
   const [erro, setErro] = useState(false)
   const { fila, recarregar } = useFila(null)
   const [texto, setTexto] = useState('')
   const [horas, setHoras] = useState('4')
-  useEffect(() => { carregarConfig().then(setConfig).catch(() => setErro(true)) }, [])
+  const [ajustes, setAjustes] = useState('/minha-clinica?aba=atendimento')
+  useEffect(() => { carregarConfig().then(setConfig).catch(() => setErro(true)); setAjustes(comDemo('/minha-clinica?aba=atendimento')) }, [])
 
-  const copiar = async (url: string) => {
+  const copiar = async (caminho: string) => {
+    const url = window.location.origin + caminho
     try { await navigator.clipboard.writeText(url); notificar('Link copiado') } catch { notificar(url, 'info') }
   }
-  const origem = typeof window !== 'undefined' ? window.location.origin : ''
+  const abrir = (caminho: string) => window.open(comDemo(caminho), '_blank')
   const setores = (config?.setores || []).filter(s => s.ativo)
+  const avisos = fila?.avisos || []
 
   return (
-    <div className="c360-pagina" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {erro ? <Card><EmptyState icon={MonitorPlay} titulo="O módulo de atendimento ainda não está ativo" descricao="Fale com o suporte do Clinical 360 para liberar." /></Card> : (
-        <Card padding={0} style={{ overflow: 'hidden' }}>
+    <div className="c360-pagina atd-pagina">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      {erro ? <Card><EmptyState icon={MonitorPlay} titulo="Não foi possível abrir as telas" descricao="Confira a internet e abra esta página de novo. Se continuar, fale com o suporte do Clinical 360 para conferir se o módulo de atendimento está ativo." /></Card> : (
+        <Card padding={0}>
           <div style={cabecalho}>
-            <span style={tituloCard}>Telas das salas de espera</span>
-            <Link href="/minha-clinica?aba=atendimento" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: T.brand.primary, textDecoration: 'none' }}><Settings2 size={14} /> Salas, voz e totem</Link>
+            <h2 style={tituloCard}>Salas de espera</h2>
+            <Link className="atd-link" href={ajustes}>Ajustar salas, voz e totem</Link>
           </div>
-          {!config ? <div style={{ padding: 16 }}><span className="c360-skel" style={{ display: 'block', height: 48, borderRadius: 10 }} /></div>
-            : setores.length === 0 ? <div style={{ padding: 16, fontSize: 13, color: T.text.tertiary }}>Nenhuma sala de espera cadastrada ainda.</div>
-            : setores.map((s, i) => (
-              <div key={s.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '12px 16px', borderTop: i ? `1px solid ${T.border.muted}` : 'none' }}>
-                <span style={{ flex: '1 1 200px', fontSize: 14, fontWeight: 600 }}>{s.nome}</span>
-                <Button size="sm" variant="secondary" icon={MonitorPlay} onClick={() => window.open(`/painel/${s.painel_token}`, '_blank')}>Abrir TV</Button>
-                <Button size="sm" variant="ghost" icon={Copy} onClick={() => copiar(`${origem}/painel/${s.painel_token}`)}>Link da TV</Button>
-                {s.totem_ativo && s.totem_token && <>
-                  <Button size="sm" variant="secondary" icon={Tablet} onClick={() => window.open(`/totem/${s.totem_token}`, '_blank')}>Abrir totem</Button>
-                  <Button size="sm" variant="ghost" icon={Copy} onClick={() => copiar(`${origem}/totem/${s.totem_token}`)}>Link do totem</Button>
-                </>}
+          {!config ? <div style={linha}><span className="c360-skel" style={{ width: '100%', height: 32, borderRadius: 10 }} /></div>
+            : setores.length === 0 ? <EmptyState icon={MonitorPlay} titulo="Nenhuma sala de espera cadastrada" descricao="Cadastre a sala de espera para ter o link da TV e do totem." />
+            : setores.map(s => (
+              <div key={s.id} className="telas-sala" style={linha}>
+                <span className="atd-nome">{s.nome}</span>
+                <span className="telas-botoes">
+                  <Button size="sm" variant="secondary" icon={MonitorPlay} onClick={() => abrir(`/painel/${s.painel_token}`)}>Abrir TV</Button>
+                  <Button size="sm" variant="ghost" icon={Copy} onClick={() => copiar(`/painel/${s.painel_token}`)}>Copiar link da TV</Button>
+                </span>
+                {s.totem_ativo && s.totem_token ? (
+                  <span className="telas-botoes">
+                    <Button size="sm" variant="secondary" icon={Tablet} onClick={() => abrir(`/totem/${s.totem_token}`)}>Abrir totem</Button>
+                    <Button size="sm" variant="ghost" icon={Copy} onClick={() => copiar(`/totem/${s.totem_token}`)}>Copiar link do totem</Button>
+                  </span>
+                ) : <span className="atd-apoio">Totem desligado</span>}
               </div>
             ))}
+          <p className="atd-apoio telas-dica">Abra o link da TV no navegador da televisão e deixe em tela cheia.</p>
         </Card>
       )}
 
-      <Card padding={0} style={{ overflow: 'hidden' }}>
-        <div style={cabecalho}><span style={{ ...tituloCard, display: 'inline-flex', alignItems: 'center', gap: 8 }}><Megaphone size={16} color={T.brand.primary} /> Recados na TV</span></div>
-        <form onSubmit={async e => {
+      <Card padding={0}>
+        <div style={cabecalho}><h2 style={tituloCard}>Recados na TV <span className="atd-conta">{avisos.length || ''}</span></h2></div>
+        <form className="telas-recado" onSubmit={async e => {
           e.preventDefault(); if (!texto.trim()) return
           try { await publicarRecado(texto.trim(), Number(horas)); setTexto(''); avisarFila(); recarregar(); notificar('Recado publicado na TV') } catch (er: any) { notificar(er.message, 'erro') }
-        }} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '12px 16px' }}>
-          <Input value={texto} onChange={e => setTexto(e.target.value)} placeholder="Ex.: Hoje o estacionamento está fechado. Use a entrada lateral." style={{ flex: '1 1 280px' }} maxLength={160} />
-          <Select value={horas} onChange={e => setHoras(e.target.value)} style={{ width: 150 }}>
+        }}>
+          <Input value={texto} onChange={e => setTexto(e.target.value)} aria-label="Recado para a TV" placeholder="Ex.: Hoje o estacionamento está fechado. Use a entrada lateral." maxLength={160} />
+          <Select value={horas} onChange={e => setHoras(e.target.value)} aria-label="Por quanto tempo fica na TV">
             <option value="1">Por 1 hora</option><option value="4">Por 4 horas</option><option value="12">Até o fim do dia</option>
           </Select>
           <Button type="submit" disabled={!texto.trim()}>Publicar</Button>
         </form>
-        {(fila?.avisos || []).map(a => (
-          <div key={a.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 16px', borderTop: `1px solid ${T.border.muted}` }}>
-            <span style={{ flex: 1, fontSize: 13.5 }}>{a.texto}</span>
-            <span style={{ fontSize: 12, color: T.text.tertiary, whiteSpace: 'nowrap' }}>até {new Date(a.expira_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
-            <Button size="sm" variant="ghost" icon={Trash2} onClick={async () => { await retirarAviso(a.id).catch(() => {}); avisarFila(); recarregar() }}>Retirar</Button>
+        {avisos.map(a => (
+          <div key={a.id} style={linha}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13.5 }}>{a.texto}</span>
+            <span className="atd-apoio" style={{ whiteSpace: 'nowrap' }}>até {horaCurta(a.expira_em)}</span>
+            <button type="button" className="atd-link" aria-label={`Retirar o recado: ${a.texto}`} onClick={async () => { try { await retirarAviso(a.id); avisarFila(); recarregar() } catch (er: any) { notificar(er.message, 'erro') } }}>Retirar</button>
           </div>
         ))}
       </Card>
-      <p style={{ margin: 0, fontSize: 12.5, color: T.text.tertiary, display: 'flex', alignItems: 'center', gap: 6 }}><ExternalLink size={13} /> Abra o link da TV no navegador da televisão e deixe em tela cheia.</p>
     </div>
   )
 }
+
+const CSS = `
+.telas-sala { flex-wrap: wrap; } .telas-sala .atd-nome { flex: 1 1 200px; }
+.telas-botoes { display: flex; flex-wrap: wrap; gap: 4px; }
+.telas-dica { margin: 0; padding: 12px 20px 16px; border-top: 1px solid var(--linha); }
+.telas-recado { display: grid; grid-template-columns: minmax(0,1fr) 160px auto; gap: 8px; padding: 0 20px 18px; }
+@media (max-width: 759px) { .telas-recado { grid-template-columns: minmax(0,1fr); } .telas-botoes button { min-height: 40px; } }
+`

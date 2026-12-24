@@ -122,7 +122,7 @@ export const ehMensagemDeChegada = (texto: string) => texto.trim().length <= 60 
 // ── Triagem: classificação de risco própria por cores ───────────────────────
 
 export const RISCOS: { valor: Risco; label: string; descricao: string; cor: string; prazo: string }[] = [
-  { valor: 'vermelho', label: 'Emergência', descricao: 'Risco de vida — atender agora', cor: '#D92D20', prazo: 'imediato' },
+  { valor: 'vermelho', label: 'Emergência', descricao: 'Risco de vida, atender agora', cor: '#D92D20', prazo: 'imediato' },
   { valor: 'laranja', label: 'Muito urgente', descricao: 'Sinais alterados importantes', cor: '#F27A1A', prazo: 'até 10 min' },
   { valor: 'amarelo', label: 'Urgente', descricao: 'Sinais alterados, estável', cor: '#E3B008', prazo: 'até 1 h' },
   { valor: 'verde', label: 'Pouco urgente', descricao: 'Estável, queixa leve', cor: '#16A34A', prazo: 'até 2 h' },

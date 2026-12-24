@@ -115,7 +115,7 @@ function DEMO(): Notificacao[] {
   if (demoCache) return demoCache
   const nomes = ['Mariana Costa', 'João Pereira', 'Ana Beatriz Lima', 'Carlos Eduardo', 'Fernanda Rocha', 'Ricardo Alves', 'Juliana Martins', 'Paulo Henrique']
   const modelos: [string, (nome: string) => string, (nome: string) => string][] = [
-    ['consulta_iniciando', () => 'Consulta em 10 min', nome => `${nome} — retorno`],
+    ['consulta_iniciando', () => 'Consulta em 10 min', nome => `${nome}, retorno`],
     ['confirmacao_pendente', nome => `${nome} ainda não confirmou`, () => 'Consulta amanhã às 9h30'],
     ['formulario_preenchido', () => 'Formulário preenchido', nome => `${nome} respondeu a anamnese`],
     ['confirmacao_recusada', nome => `${nome} cancelou a consulta`, () => 'Horário liberado na agenda'],

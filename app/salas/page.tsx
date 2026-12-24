@@ -1,14 +1,13 @@
 'use client'
 /**
- * Salas do dia: linha do tempo de cada sala e equipamento (agendamentos e manutenções).
+ * Salas do dia: uma coluna para cada sala e equipamento (agendamentos e manutenções).
  * Para a recepção encaixar e a enfermagem preparar salas e equipamentos.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, DoorOpen, Cpu, Wrench, Settings2 } from '@/components/icones'
-import { tokens as T } from '@/lib/design-tokens'
+import { ChevronLeft, ChevronRight, DoorOpen, Settings2 } from '@/components/icones'
 import { usePageHeader } from '@/components/shell/header-context'
-import { Button, Card, EmptyState } from '@/components/ui'
+import { AcoesDoCabecalho, Button, Card, EmptyState, IconButton } from '@/components/ui'
 import { ehDemo, comDemo } from '@/lib/demo'
 
 type Reserva = { id: string; consultorio_id: string | null; equipamento_id: string | null; inicio: string; fim: string; motivo: string; observacao: string | null
@@ -46,81 +45,112 @@ export default function SalasDoDia() {
   const router = useRouter()
   const [dia, setDia] = useState(diaSP())
   const [d, setD] = useState<Dados | null>(null)
+  const [erro, setErro] = useState(false)
 
   const carregar = useCallback(async () => {
     if (ehDemo()) { setD(demoDados(dia)); return }
-    const r = await fetch('/api/salas?dia=' + dia)
-    setD(r.ok ? await r.json() : { salas: [], equipamentos: [], reservas: [] })
+    try {
+      const r = await fetch('/api/salas?dia=' + dia)
+      if (!r.ok) throw new Error()
+      setD(await r.json()); setErro(false)
+    } catch { setErro(true) }
   }, [dia])
   useEffect(() => { carregar() }, [carregar])
   useEffect(() => { const t = setInterval(carregar, 60000); return () => clearInterval(t) }, [carregar])
 
-  const andar = (n: number) => { const x = new Date(dia + 'T12:00:00'); x.setDate(x.getDate() + n); setDia(x.toLocaleDateString('en-CA')) }
+  const andar = (n: number) => { setD(null); const x = new Date(dia + 'T12:00:00'); x.setDate(x.getDate() + n); setDia(x.toLocaleDateString('en-CA')) }
   const linhas = useMemo(() => d ? [
-    ...d.salas.filter(s => s.ativo).map(s => ({ id: s.id, nome: s.nome, sub: s.descricao_local, icone: DoorOpen, reservas: d.reservas.filter(r => r.consultorio_id === s.id) })),
-    ...d.equipamentos.filter(e => e.ativo).map(e => ({ id: e.id, nome: e.nome, sub: e.consultorio_id ? d.salas.find(s => s.id === e.consultorio_id)?.nome || null : 'móvel', icone: Cpu, reservas: d.reservas.filter(r => r.equipamento_id === e.id) })),
+    ...d.salas.filter(s => s.ativo).map(s => ({ id: s.id, nome: s.nome, sub: s.descricao_local, reservas: d.reservas.filter(r => r.consultorio_id === s.id) })),
+    ...d.equipamentos.filter(e => e.ativo).map(e => ({ id: e.id, nome: e.nome, sub: e.consultorio_id ? d.salas.find(s => s.id === e.consultorio_id)?.nome || null : 'Muda de sala', reservas: d.reservas.filter(r => r.equipamento_id === e.id) })),
   ] : [], [d])
   const horas = Array.from({ length: FIM - INICIO }, (_, k) => INICIO + k)
   const agora = horaDe(new Date().toISOString())
   const ehHoje = dia === diaSP()
+  const abrir = (r: Reserva) => { if (r.agendamento?.id && r.agendamento.id !== 'x') router.push(comDemo('/agenda?ag=' + r.agendamento.id)) }
   const pos = (h: number) => `${((Math.max(INICIO, Math.min(FIM, h)) - INICIO) / (FIM - INICIO)) * 100}%`
 
   return (
-    <div className="c360-pagina" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <Button variant="secondary" onClick={() => setDia(diaSP())}>Hoje</Button>
-        <Button variant="ghost" icon={ChevronLeft} onClick={() => andar(-1)} aria-label="Dia anterior" />
-        <Button variant="ghost" icon={ChevronRight} onClick={() => andar(1)} aria-label="Próximo dia" />
-        <span style={{ fontSize: 16, fontWeight: 600, color: T.text.primary }}>{new Date(dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-        <span style={{ flex: 1 }} />
-        <Button variant="ghost" icon={Settings2} onClick={() => router.push(comDemo('/minha-clinica?aba=salas'))}>Salas e equipamentos</Button>
+    <div className="c360-pagina salas">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <AcoesDoCabecalho>
+        <Button variant="secondary" icon={Settings2} onClick={() => router.push(comDemo('/minha-clinica?aba=salas'))}>Salas e equipamentos</Button>
+      </AcoesDoCabecalho>
+      <div className="salas-dia">
+        <IconButton icon={ChevronLeft} variant="outline" onClick={() => andar(-1)} title="Dia anterior" />
+        <IconButton icon={ChevronRight} variant="outline" onClick={() => andar(1)} title="Próximo dia" />
+        <h2 aria-live="polite">{new Date(dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+        {!ehHoje && <Button variant="ghost" size="sm" onClick={() => { setD(null); setDia(diaSP()) }}>Voltar para hoje</Button>}
+        <span className="salas-legenda"><span><i />Consulta</span><span><i data-manutencao />Manutenção</span></span>
       </div>
 
-      {d && !linhas.length ? (
-        <Card><EmptyState icon={DoorOpen} titulo="Nenhuma sala cadastrada" descricao="Cadastre os consultórios em Minha clínica → Recepção e painel e os equipamentos em Salas e equipamentos." /></Card>
+      {erro && !d ? (
+        <Card><EmptyState icon={DoorOpen} titulo="As salas não carregaram" descricao="Confira a internet e tente de novo." acao={<Button variant="secondary" onClick={carregar}>Tentar de novo</Button>} /></Card>
+      ) : !d ? <span className="c360-skel" style={{ height: 320, borderRadius: 16 }} />
+      : !linhas.length ? (
+        <Card><EmptyState icon={DoorOpen} titulo="Nenhuma sala cadastrada" descricao="Cadastre os consultórios em Minha clínica, Recepção e painel, e os equipamentos em Salas e equipamentos." /></Card>
       ) : (
-        <Card padding={0} style={{ overflowX: 'auto' }}>
-          <div style={{ minWidth: 820 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '190px 1fr', borderBottom: `1px solid ${T.border.default}` }}>
-              <span />
-              <div style={{ position: 'relative', height: 30 }}>
-                {horas.map(h => <span key={h} style={{ position: 'absolute', left: pos(h), top: 8, fontSize: 12, color: T.text.tertiary, transform: 'translateX(-50%)' }}>{h}h</span>)}
+        <>
+          <Card padding={0} className="salas-grade">
+            <div className="salas-larga" style={{ '--n': linhas.length, '--horas': horas.length } as React.CSSProperties}>
+              <div className="topo"><span />{linhas.map(l => <div key={l.id}><b title={l.nome}>{l.nome}</b><span>{l.sub}</span></div>)}</div>
+              <div className="corpo">
+                <div className="horas" aria-hidden>{horas.map(h => <span key={h} style={{ top: pos(h) }}>{h}h</span>)}</div>
+                {linhas.map(l => (
+                  <div key={l.id} className="sala" role="group" aria-label={l.nome}>
+                    {[...l.reservas].sort((a, b) => a.inicio.localeCompare(b.inicio)).map(r => {
+                      const ini = horaDe(r.inicio), fim = Math.max(ini + 0.5, horaDe(r.fim) || 24)
+                      return <Reservado key={r.id} r={r} abrir={abrir} curta={fim - ini < 0.65} style={{ top: `calc(${pos(ini)} + 1px)`, height: `calc(${pos(fim)} - ${pos(ini)} - 3px)` }} />
+                    })}
+                  </div>
+                ))}
+                {ehHoje && agora >= INICIO && agora <= FIM && <i className="agora" title="Agora" style={{ top: pos(agora) }} />}
               </div>
             </div>
+          </Card>
+          <div className="salas-lista">
             {linhas.map(l => (
-              <div key={l.id} style={{ display: 'grid', gridTemplateColumns: '190px 1fr', borderBottom: `1px solid ${T.border.muted}`, minHeight: 54 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px' }}>
-                  <l.icone size={15} color={T.text.secondary} />
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.nome}</span>
-                    {l.sub && <span style={{ display: 'block', fontSize: 12, color: T.text.tertiary }}>{l.sub}</span>}
-                  </span>
-                </div>
-                <div style={{ position: 'relative' }}>
-                  {horas.map(h => <span key={h} style={{ position: 'absolute', left: pos(h), top: 0, bottom: 0, width: 1, background: T.border.muted }} />)}
-                  {ehHoje && agora >= INICIO && agora <= FIM && <span style={{ position: 'absolute', left: pos(agora), top: 0, bottom: 0, width: 2, background: T.status.danger, opacity: 0.6 }} />}
-                  {l.reservas.map(r => {
-                    const manut = r.motivo === 'manutencao'
-                    const ini = horaDe(r.inicio), fim = Math.max(ini + 0.25, horaDe(r.fim) || 24)
-                    const cor = manut ? T.status.warning : T.brand.primary
-                    return (
-                      <div key={r.id} title={manut ? `Manutenção ${hhmm(r.inicio)}–${hhmm(r.fim)}${r.observacao ? ' · ' + r.observacao : ''}` : `${hhmm(r.inicio)}–${hhmm(r.fim)} · ${r.agendamento?.paciente?.nome || 'Paciente'} · ${r.agendamento?.medico?.nome || ''}`}
-                        onClick={() => r.agendamento?.id && r.agendamento.id !== 'x' && router.push(comDemo('/agenda?ag=' + r.agendamento.id))}
-                        style={{ position: 'absolute', top: 6, bottom: 6, left: pos(ini), width: `calc(${pos(fim)} - ${pos(ini)} - 2px)`, borderRadius: 8, padding: '3px 6px', overflow: 'hidden',
-                          background: manut ? T.status.warningBg : T.brand.primaryLight, borderLeft: `3px solid ${cor}`, cursor: r.agendamento ? 'pointer' : 'default', fontSize: 12, lineHeight: 1.25, color: T.text.primary }}>
-                        {manut ? <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontWeight: 600, color: T.status.warning }}><Wrench size={11} /> Manutenção</span>
-                          : <><b style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.agendamento?.paciente?.nome || 'Paciente'}</b>
-                            <span style={{ color: T.text.secondary, whiteSpace: 'nowrap' }}>{hhmm(r.inicio)} · {r.agendamento?.medico?.nome || ''}</span></>}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
+              <Card key={l.id}>
+                <h3>{l.nome}{l.sub && <span>{l.sub}</span>}</h3>
+                {!l.reservas.length ? <p>Livre o dia todo</p> : [...l.reservas].sort((a, b) => a.inicio.localeCompare(b.inicio)).map(r => <Reservado key={r.id} r={r} abrir={abrir} />)}
+              </Card>
             ))}
           </div>
-        </Card>
+        </>
       )}
-      <p style={{ fontSize: 12, color: T.text.tertiary, margin: 0 }}>A agenda reserva a sala e os equipamentos ao marcar um procedimento (ou a sala padrão do profissional) e não deixa dois agendamentos no mesmo recurso ao mesmo tempo.</p>
+      <p className="salas-nota">Ao marcar uma consulta, a agenda reserva a sala e os equipamentos e não deixa dois agendamentos no mesmo lugar ao mesmo tempo.</p>
     </div>
   )
 }
+
+function Reservado({ r, abrir, style, curta }: { r: Reserva; abrir: (r: Reserva) => void; curta?: boolean; style?: React.CSSProperties }) {
+  const manutencao = r.motivo === 'manutencao'
+  const titulo = manutencao ? 'Manutenção' : r.agendamento?.paciente?.nome || 'Paciente'
+  const detalhe = manutencao ? r.observacao : r.agendamento?.medico?.nome
+  const faixa = `${hhmm(r.inicio)} às ${hhmm(r.fim)}`
+  const texto = <><b>{titulo}</b><span>{curta ? hhmm(r.inicio) : [hhmm(r.inicio), detalhe].filter(Boolean).join(', ')}</span></>
+  const comum = { className: 'salas-reserva', style, title: [titulo, faixa, detalhe].filter(Boolean).join(', '), 'data-manutencao': manutencao || undefined, 'data-curta': curta || undefined }
+  return r.agendamento?.id ? <button type="button" {...comum} onClick={() => abrir(r)}>{texto}</button> : <div {...comum}>{texto}</div>
+}
+
+const CSS = `
+.salas { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
+.salas-dia { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .salas-dia h2 { margin: 0 6px; font-size: 15px; font-weight: 600; letter-spacing: -.011em; } .salas-dia h2::first-letter { text-transform: uppercase; }
+.salas-legenda { display: flex; gap: 16px; margin-left: auto; font-size: 13px; color: var(--texto-3); } .salas-legenda span { display: flex; align-items: center; gap: 7px; }
+.salas-legenda i { width: 14px; height: 10px; border-radius: 4px; background: var(--selecao); border: 1px solid #C9D7F6; } .salas-legenda i[data-manutencao] { background: var(--apagado); border: 1px dashed var(--texto-3); }
+.salas-grade { overflow-x: auto; } .salas-larga { min-width: calc(56px + var(--n) * 168px); padding: 8px 12px 12px 0; }
+.salas-larga .topo, .salas-larga .corpo { display: grid; grid-template-columns: 56px repeat(var(--n), minmax(0,1fr)); }
+.salas-larga .topo > div { display: grid; padding: 8px 12px 12px; min-width: 0; font-size: 13px; color: var(--texto-3); } .salas-larga .topo b { font-size: 13.5px; font-weight: 500; color: var(--texto); } .salas-larga .topo div > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.salas-larga .corpo { position: relative; height: calc(var(--horas) * 64px); border-top: 1px solid var(--linha); background: repeating-linear-gradient(to bottom, transparent 0 63px, var(--linha) 63px 64px) 56px 0 / calc(100% - 56px) 100% no-repeat; }
+.salas-larga .horas { position: relative; } .salas-larga .horas span { position: absolute; right: 12px; transform: translateY(-50%); font-size: 12.5px; color: var(--texto-3); font-variant-numeric: tabular-nums; } .salas-larga .horas span:first-child { transform: translateY(4px); }
+.salas-larga .sala { position: relative; border-left: 1px solid var(--linha); }
+.salas .agora { position: absolute; left: 56px; right: 0; height: 2px; background: var(--azul); pointer-events: none; } .salas .agora::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--azul); }
+.salas-reserva { display: block; box-sizing: border-box; min-width: 0; padding: 5px 9px; border: 1px solid #C9D7F6; border-radius: 8px; background: var(--selecao); color: var(--texto); font: inherit; font-size: 12.5px; line-height: 1.35; text-align: left; overflow: hidden; }
+.salas-reserva b, .salas-reserva span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .salas-reserva b { font-weight: 500; } .salas-reserva span { color: var(--texto-2); }
+.salas-reserva[data-manutencao] { background: var(--apagado); border: 1px dashed var(--texto-3); } button.salas-reserva { cursor: pointer; } button.salas-reserva:hover { border-color: var(--azul); }
+.sala .salas-reserva { position: absolute; left: 5px; right: 5px; }
+.sala .salas-reserva[data-curta] { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 0; } .sala .salas-reserva[data-curta] > span { flex: none; }
+.salas-lista { display: none; gap: 12px; } .salas-lista h3 { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 10px; font-size: 15px; font-weight: 600; } .salas-lista h3 span { font-size: 13px; font-weight: 400; color: var(--texto-3); }
+.salas-lista p { margin: 0; font-size: 13.5px; color: var(--texto-3); } .salas-lista .salas-reserva { width: 100%; min-height: 48px; padding: 7px 12px; font-size: 13.5px; } .salas-lista .salas-reserva + .salas-reserva { margin-top: 6px; }
+.salas-nota { margin: 0; font-size: 13px; color: var(--texto-3); }
+@media (max-width: 759px) { .salas-grade, .salas-legenda { display: none; } .salas-lista { display: grid; } }
+`

@@ -10,7 +10,7 @@ import { sairDoDemo } from '@/lib/demo'
 export function SeloDemo() {
   return (
     <div role="status" style={{ display: 'flex', alignItems: 'center', gap: '6px 10px', flexWrap: 'wrap', padding: '8px 24px', borderBottom: `1px solid ${T.border.muted}`, background: T.brand.primarySubtle, fontSize: 12.5, color: T.text.tertiary }}>
-      <Badge tone="accent" dot>Modo demonstração · nada é gravado</Badge>
+      <Badge tone="accent" dot>Modo demonstração, nada é gravado</Badge>
       <span>Dados fictícios, só para apresentação.</span>
       <button
         onClick={() => { sairDoDemo(); window.location.href = '/' }}

@@ -1,20 +1,20 @@
 'use client'
 /**
- * Central de notificações — todas as notificações, lidas e não lidas, por data.
+ * Central de notificações: lidas e não lidas, por data.
  * Carrega mais ao rolar (20 por vez) e para quando acaba; marcar como lida nunca apaga.
  * ?demo=1 mostra dados de exemplo e não grava nada.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { BellOff, CheckCheck, RotateCw } from '@/components/icones'
-import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
-import { Button, Card, EmptyState } from '@/components/ui'
+import { AcoesDoCabecalho, Button, Card, EmptyState, SegmentedControl } from '@/components/ui'
 import { ItemNotificacao, EsqueletoNotificacao } from '@/components/notificacoes/ItemNotificacao'
 import {
   listarNotificacoes, marcarNotificacao, marcarTodasLidas, destinoDaNotificacao, agruparPorData, avisarMudanca,
   type Notificacao, type FiltroNotificacoes,
 } from '@/lib/notificacoes'
+import { comDemo } from '@/lib/demo'
 
 export default function NotificacoesPage() {
   const router = useRouter()
@@ -70,7 +70,7 @@ export default function NotificacoesPage() {
 
   const abrir = (n: Notificacao) => {
     if (!n.lida) alternarLida(n, true)
-    router.push(destinoDaNotificacao(n))
+    router.push(comDemo(destinoDaNotificacao(n)))
   }
 
   const lerTodas = async () => {
@@ -85,58 +85,48 @@ export default function NotificacoesPage() {
   const vazio = !carregando && !erro && itens.length === 0
 
   return (
-    <div className="c360-pagina" style={{ maxWidth: 760, margin: '0 auto', width: '100%' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        {(['todas', 'nao_lidas'] as const).map(f => (
-          <button key={f} onClick={() => setFiltro(f)} style={{
-            height: 36, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 600,
-            border: `1px solid ${filtro === f ? 'transparent' : T.border.default}`,
-            background: filtro === f ? T.brand.primaryLight : '#fff', color: filtro === f ? T.brand.primary : T.text.secondary,
-          }}>
-            {f === 'todas' ? 'Tudo' : 'Não lidas'}
-            {f === 'nao_lidas' && naoLidas > 0 && (
-              <span style={{ marginLeft: 7, fontSize: 12, padding: '1px 7px', borderRadius: 999, background: T.brand.primary, color: '#fff' }}>{naoLidas > 99 ? '99+' : naoLidas}</span>
-            )}
-          </button>
-        ))}
-        <span style={{ flex: 1 }} />
-        {naoLidas > 0 && <Button variant="secondary" size="sm" icon={CheckCheck} onClick={lerTodas}>Marcar todas como lidas</Button>}
-      </div>
+    <div className="c360-pagina notificacoes">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      {naoLidas > 0 && (
+        <AcoesDoCabecalho>
+          <Button variant="secondary" icon={CheckCheck} onClick={lerTodas} aria-label="Marcar todas como lidas"><span className="longo">Marcar todas como lidas</span><span className="curto" aria-hidden>Ler todas</span></Button>
+        </AcoesDoCabecalho>
+      )}
+      <SegmentedControl<FiltroNotificacoes> value={filtro} onChange={setFiltro}
+        options={[{ value: 'todas', label: 'Todas' }, { value: 'nao_lidas', label: naoLidas ? `Não lidas ${naoLidas > 99 ? '99+' : naoLidas}` : 'Não lidas' }]} />
 
-      <Card padding={8}>
-        {vazio ? (
-          <EmptyState
-            icon={BellOff}
-            titulo={filtro === 'nao_lidas' ? 'Nenhuma notificação não lida' : 'Nenhuma notificação ainda'}
-            descricao={filtro === 'nao_lidas' ? 'Você está em dia. As lidas continuam na aba Tudo.' : 'Consultas, confirmações e formulários aparecem aqui.'}
-          />
-        ) : (
-          <>
-            {grupos.map(g => (
-              <section key={g.titulo}>
-                <h2 style={{ fontSize: 13, fontWeight: 600, color: T.text.secondary, margin: 0, padding: '12px 12px 6px' }}>{g.titulo}</h2>
-                {g.itens.map(n => <ItemNotificacao key={n.id} n={n} onAbrir={abrir} onAlternarLida={x => alternarLida(x)} />)}
-              </section>
-            ))}
-
-            {carregando && <><EsqueletoNotificacao /><EsqueletoNotificacao /><EsqueletoNotificacao /></>}
-
-            {erro && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 18, fontSize: 13, color: T.text.secondary }}>
-                Não foi possível carregar.
-                <Button variant="secondary" size="sm" icon={RotateCw} onClick={() => carregar(itens.length === 0)}>Tentar de novo</Button>
-              </div>
-            )}
-
-            {!temMais && !carregando && itens.length > 0 && (
-              <div style={{ textAlign: 'center', fontSize: 12.5, color: T.text.quaternary, padding: '16px 12px 12px' }}>
-                Você viu todas as notificações
-              </div>
-            )}
-          </>
-        )}
-        <div ref={fim} style={{ height: 1 }} />
-      </Card>
+      {vazio ? (
+        <Card><EmptyState icon={BellOff}
+          titulo={filtro === 'nao_lidas' ? 'Nenhuma notificação não lida' : 'Nenhuma notificação ainda'}
+          descricao={filtro === 'nao_lidas' ? 'As que você já leu continuam em Todas.' : 'Consultas, confirmações e formulários aparecem aqui.'} /></Card>
+      ) : (
+        <>
+          {grupos.map(g => (
+            <section key={g.titulo} aria-label={g.titulo}>
+              <h2>{g.titulo}</h2>
+              <Card padding={8}>{g.itens.map(n => <ItemNotificacao key={n.id} n={n} onAbrir={abrir} onAlternarLida={x => alternarLida(x)} />)}</Card>
+            </section>
+          ))}
+          {carregando && <Card padding={8} aria-label="Carregando"><EsqueletoNotificacao /><EsqueletoNotificacao /><EsqueletoNotificacao /></Card>}
+          {erro && (
+            <Card role="alert" className="notif-erro">
+              <span>As notificações não carregaram. Confira a internet e tente de novo.</span>
+              <Button variant="secondary" size="sm" icon={RotateCw} onClick={() => carregar(itens.length === 0)}>Tentar de novo</Button>
+            </Card>
+          )}
+          {!temMais && !carregando && itens.length > 0 && <p>Você chegou ao fim da lista.</p>}
+        </>
+      )}
+      <div ref={fim} style={{ height: 1 }} />
     </div>
   )
 }
+
+const CSS = `
+.notificacoes { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; max-width: 860px !important; }
+.notificacoes h2 { margin: 4px 0 8px; font-size: 13.5px; font-weight: 500; color: var(--texto-2); }
+.notificacoes > p { margin: 0; padding: 4px 0 12px; font-size: 13px; color: var(--texto-3); text-align: center; }
+.notif-erro { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13.5px; }
+.c360-acoes .curto { display: none; }
+@media (max-width: 759px) { .c360-acoes .longo { display: none; } .c360-acoes .curto { display: inline; } }
+`

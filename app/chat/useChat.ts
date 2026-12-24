@@ -4,11 +4,13 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import type { Conversa, EtapaId, Mensagem, RespostaRapida } from './tipos'
 import { faltaMigration, nomeDe } from './tipos'
-import { confirmar } from '@/components/ui/dialogos'
+import { confirmar, notificar } from '@/components/ui/dialogos'
 
 import { registrarAcesso } from '@/lib/auditoria'
 import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
 import { CLINICA_DEMO, ehDemo, MEDICO_DEMO } from '@/lib/demo'
+import { pacienteDemo } from '@/lib/demo-dados'
+
 /**
  * Estado e ações do Chat omnicanal.
  * Identificação do usuário (mesma regra do antigo /whatsapp-app):
@@ -27,25 +29,19 @@ export function useChat() {
   const [ativaId, setAtivaId] = useState<string | null>(null)
   const [mensagens, setMensagens] = useState<Mensagem[]>([])
   const [respostas, setRespostas] = useState<RespostaRapida[]>([])
-  const [toast, setToast] = useState<string | null>(null)
-  const toastTimer = useRef<any>(null)
   const ativaRef = useRef<string | null>(null)
   const conversasRef = useRef<Conversa[]>([])
   ativaRef.current = ativaId
   // Modo demonstração (/chat?demo=1): conversas de exemplo, nada é gravado no banco — para prints/apresentação
   const demo = ehDemo()
 
-  const avisar = useCallback((t: string) => {
-    clearTimeout(toastTimer.current)
-    setToast(t)
-    toastTimer.current = setTimeout(() => setToast(null), 2600)
-  }, [])
+  const avisar = useCallback((t: string, tipo: 'ok' | 'erro' | 'info' = 'ok') => notificar(t, tipo), [])
 
   const tratarErro = useCallback((erro: any, acao: string) => {
     if (!erro) return false
     avisar(faltaMigration(erro)
-      ? `${acao} · este recurso ainda não está ativo na sua conta. Fale com o suporte do Clinical 360 para liberar.`
-      : `${acao} · ${erro.message || 'erro'}`)
+      ? `${acao}: este recurso ainda não está ativo na sua conta. Fale com o suporte do Clinical 360 para liberar.`
+      : `${acao}: não deu certo. ${erro.message || 'Tente de novo.'}`, 'erro')
     return true
   }, [avisar])
 
@@ -65,7 +61,7 @@ export function useChat() {
         setAtendentes([{ nome: 'Recepção Ana', ativo: true }, { nome: 'Carla (atendimento)', ativo: true }])
         setRespostas([
           { id: 'r1', atalho: 'horarios', texto: 'Atendemos de segunda a sexta, das 8h às 18h, e aos sábados das 8h às 12h.' },
-          { id: 'r2', atalho: 'endereco', texto: 'Estamos na Av. Paulista, 1000 — conj. 52. Há estacionamento conveniado no prédio.' },
+          { id: 'r2', atalho: 'endereco', texto: 'Estamos na Av. Paulista, 1000, conjunto 52. Há estacionamento conveniado no prédio.' },
           { id: 'r3', atalho: 'valor', texto: 'A consulta particular custa R$ 350. Aceitamos Pix, cartão e os principais convênios.' },
         ])
         return
@@ -197,18 +193,18 @@ export function useChat() {
     const { data: nova, error } = await supabase.from('whatsapp_mensagens').insert({
       conversa_id: ativa.id, tipo: 'enviada', conteudo, metadata: { manual: true, remetente: nomeUsuario, canal: ativa.canal || 'whatsapp' },
     }).select().single()
-    if (error) { avisar('Não foi possível enviar'); return }
+    if (error) { avisar('A mensagem não foi enviada. Confira a internet e tente de novo.', 'erro'); return }
     setMensagens(p => [...p, nova])
     // No modo humano o nome do atendente vai em negrito no começo (igual ao app antigo)
     const entrega = ativa.modo === 'humano' && nomeUsuario ? `*${nomeUsuario}:* ${conteudo}` : conteudo
     const r = await fetch('/api/chat/enviar', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ conversa_id: ativa.id, texto: entrega }),
-    }).then(x => x.json()).catch(() => ({ error: 'Falha de rede' }))
+    }).then(x => x.json()).catch(() => ({ error: 'Sem conexão com a internet' }))
     if (r?.error) {
       await supabase.from('whatsapp_mensagens').update({ metadata: { ...nova.metadata, falhou: true, erro: r.error } }).eq('id', nova.id)
       setMensagens(p => p.map(m => m.id === nova.id ? { ...m, metadata: { ...m.metadata, falhou: true, erro: r.error } } : m))
-      avisar('Não entregue · ' + r.error)
+      avisar('Mensagem não entregue. ' + semTraco(r.error), 'erro')
     }
     await supabase.from('whatsapp_conversas').update({ ultimo_contato: new Date().toISOString() }).eq('id', ativa.id)
   }, [ativa, nomeUsuario, avisar, demo])
@@ -217,15 +213,15 @@ export function useChat() {
     if (!ativa || !texto.trim()) return
     if (demo) {
       setMensagens(p => [...p, { id: 'd' + Date.now(), conversa_id: ativa.id, tipo: 'enviada', conteudo: texto.trim(), criado_em: new Date().toISOString(), metadata: { nota: true, remetente: nomeUsuario } } as any])
-      avisar('Nota interna salva · só a equipe vê'); return
+      avisar('Nota salva. Só a equipe vê'); return
     }
     const { data: nova, error } = await supabase.from('whatsapp_mensagens').insert({
       conversa_id: ativa.id, tipo: 'enviada', conteudo: texto.trim(), lida: true,
       metadata: { nota: true, remetente: nomeUsuario },
     }).select().single()
-    if (error) { avisar('Não foi possível salvar a nota'); return }
+    if (error) { avisar('A nota não foi salva. Tente de novo.', 'erro'); return }
     setMensagens(p => [...p, nova])
-    avisar('Nota interna salva · só a equipe vê')
+    avisar('Nota salva. Só a equipe vê')
   }, [ativa, nomeUsuario, avisar, demo])
 
   const mudarEtapa = (c: Conversa, etapa: EtapaId) => {
@@ -235,7 +231,7 @@ export function useChat() {
 
   const transferir = async (c: Conversa, nome: string | null) => {
     const ok = await atualizar(c.id, nome ? { atendente_nome: nome, modo: 'humano' } : { atendente_nome: null }, 'Transferir')
-    if (ok) avisar(nome ? `Transferida · ${nome}` : 'Conversa sem atendente')
+    if (ok) avisar(nome ? `Conversa com ${nome}` : 'Conversa sem atendente')
   }
   const assumir = (c: Conversa) => transferir(c, nomeUsuario)
   const devolverIA = async (c: Conversa) => {
@@ -312,7 +308,7 @@ export function useChat() {
       medico_id: medico.id, telefone: tel, nome_contato: nome || null, modo: 'humano', atendente_nome: nomeUsuario,
       status: 'ativa', ultimo_contato: new Date().toISOString(), canal: 'whatsapp',
     }).select().single()
-    if (error || !cv) { avisar('Não foi possível criar a conversa'); return }
+    if (error || !cv) { avisar('A conversa não foi criada. Confira o telefone e tente de novo.', 'erro'); return }
     await carregarConversas()
     setAtivaId(cv.id)
     if (texto.trim()) {
@@ -321,8 +317,8 @@ export function useChat() {
       }).select().single()
       if (nova) setMensagens([nova])
       const r = await fetch('/api/chat/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversa_id: cv.id, texto: texto.trim() }) })
-        .then(x => x.json()).catch(() => ({ error: 'Falha de rede' }))
-      if (r?.error) avisar('Conversa criada · mensagem não entregue: ' + r.error)
+        .then(x => x.json()).catch(() => ({ error: 'Sem conexão com a internet' }))
+      if (r?.error) avisar('Conversa criada, mas a mensagem não foi entregue. ' + semTraco(r.error), 'erro')
       else avisar('Conversa iniciada')
     } else {
       avisar('Conversa criada')
@@ -366,12 +362,15 @@ export function useChat() {
 
   return {
     demo, medico, usuario, nomeUsuario, clinicaNome, config, atendentes, conversas, carregando,
-    ativa, ativaId, abrir, mensagens, respostas, toast, avisar,
+    ativa, ativaId, abrir, mensagens, respostas, avisar,
     enviar, anotar, mudarEtapa, transferir, assumir, devolverIA,
     marcarNaoLida, fixar, arquivar, silenciar, bloquear, exportar, limpar, apagar, novaConversa,
     salvarResposta, removerResposta,
   }
 }
+
+/** As mensagens de erro da API usam travessão; na tela viram duas frases. */
+const semTraco = (t: string) => String(t || '').split(' — ').join('. ')
 
 export type ChatApi = ReturnType<typeof useChat>
 
@@ -379,42 +378,63 @@ export type ChatApi = ReturnType<typeof useChat>
 
 const minAtras = (min: number) => new Date(Date.now() - min * 60000).toISOString()
 
+/** Os contatos são os mesmos pacientes fictícios do resto do demo (lib/demo-dados.ts). */
 function conversasDemo(medico: any): Conversa[] {
-  const base = { medico_id: medico.id }
+  const conversa = (id: string, paciente: string | null, minutos: number, x: Partial<Conversa> & { ultima: Conversa['ultima'] }) => {
+    const p = pacienteDemo(paciente)
+    return { id, medico_id: medico.id, paciente_id: paciente, nome_contato: p ? p.nome.split(' ').slice(0, 2).join(' ') : null, telefone: p ? '55' + p.telefone.replace(/\D/g, '') : '',
+      ultimo_contato: minAtras(minutos), canal: 'whatsapp', naoLidas: 0, ...x } as Conversa
+  }
+  const u = (minutos: number, tipo: 'recebida' | 'enviada', conteudo: string, metadata?: any) => ({ conteudo, criado_em: minAtras(minutos), tipo, metadata })
   return [
-    { ...base, id: 'demo-1', telefone: '5511912570058', nome_contato: 'Mariana Souza', ultimo_contato: minAtras(3), modo: 'humano', atendente_nome: medico.nome, canal: 'whatsapp', etapa: 'atendimento', naoLidas: 2, fixada: true, paciente_id: null, ultima: { conteudo: 'Consigo remarcar para quinta à tarde?', criado_em: minAtras(3), tipo: 'recebida' } },
-    { ...base, id: 'demo-2', telefone: '178445213', nome_contato: 'Carlos Lima', ultimo_contato: minAtras(40), modo: 'ia', canal: 'instagram', etapa: 'novo', naoLidas: 0, ultima: { conteudo: 'Claro! Temos horários amanhã às 9h ou 14h. Qual prefere?', criado_em: minAtras(40), tipo: 'enviada', metadata: { ia: true } } },
-    { ...base, id: 'demo-3', telefone: '99812734', nome_contato: 'Beatriz Alves', ultimo_contato: minAtras(180), modo: 'humano', atendente_nome: null, canal: 'messenger', etapa: 'aguardando', naoLidas: 1, ultima: { conteudo: 'Qual o valor da consulta particular?', criado_em: minAtras(180), tipo: 'recebida' } },
-    { ...base, id: 'demo-4', telefone: '5511988887777', nome_contato: 'João Pereira', ultimo_contato: minAtras(1500), modo: 'humano', atendente_nome: 'Recepção Ana', canal: 'whatsapp', etapa: 'agendado', naoLidas: 0, ultima: { conteudo: 'Consulta confirmada para 03/10 às 10h ✅', criado_em: minAtras(1500), tipo: 'enviada' } },
-    { ...base, id: 'demo-5', telefone: '5511966665555', nome_contato: 'Fernanda Rocha', ultimo_contato: minAtras(2200), modo: 'ia', canal: 'whatsapp', etapa: 'agendado', naoLidas: 0, ultima: { conteudo: 'Perfeito, te espero na sexta às 15h!', criado_em: minAtras(2200), tipo: 'enviada', metadata: { ia: true } } },
-    { ...base, id: 'demo-6', telefone: '5511977776666', nome_contato: 'Lúcia Martins', ultimo_contato: minAtras(4000), modo: 'ia', status: 'encerrada', canal: 'whatsapp', etapa: 'concluido', naoLidas: 0, ultima: { conteudo: 'Obrigada pelo atendimento!', criado_em: minAtras(4000), tipo: 'recebida' } },
-    { ...base, id: 'demo-7', telefone: '33221144', nome_contato: 'Rafael Mendes', ultimo_contato: minAtras(5200), modo: 'humano', atendente_nome: 'Carla (atendimento)', canal: 'instagram', etapa: 'concluido', naoLidas: 0, ultima: { conteudo: 'Recebi o pedido de exame, obrigado!', criado_em: minAtras(5200), tipo: 'recebida' } },
-  ] as Conversa[]
+    conversa('demo-1', 'demo-pac-0', 3, { modo: 'humano', atendente_nome: medico.nome, etapa: 'atendimento', naoLidas: 2, fixada: true, ultima: u(3, 'recebida', 'Consigo remarcar para quinta à tarde?') }),
+    conversa('demo-2', null, 40, { telefone: '178445213', nome_contato: 'Carlos Lima', modo: 'ia', canal: 'instagram', etapa: 'novo', ultima: u(40, 'enviada', 'Claro! Temos horários amanhã às 9h ou 14h. Qual prefere?', { ia: true }) }),
+    conversa('demo-3', 'demo-pac-9', 180, { modo: 'humano', atendente_nome: null, canal: 'messenger', etapa: 'aguardando', naoLidas: 1, ultima: u(180, 'recebida', 'Qual o valor da consulta particular?') }),
+    conversa('demo-4', 'demo-pac-1', 1500, { modo: 'humano', atendente_nome: 'Recepção Ana', etapa: 'agendado', ultima: u(1500, 'enviada', 'Consulta confirmada para sexta às 10h.', { manual: true, remetente: 'Recepção Ana' }) }),
+    conversa('demo-5', 'demo-pac-5', 2200, { modo: 'ia', etapa: 'agendado', ultima: u(2200, 'enviada', 'Perfeito, esperamos você na sexta às 15h!', { ia: true }) }),
+    conversa('demo-6', 'demo-pac-11', 4000, { modo: 'ia', status: 'encerrada', etapa: 'concluido', ultima: u(4000, 'recebida', 'Obrigada pelo atendimento!') }),
+    conversa('demo-7', 'demo-pac-10', 5200, { modo: 'humano', atendente_nome: 'Carla (atendimento)', canal: 'instagram', etapa: 'concluido', ultima: u(5200, 'recebida', 'Recebi o pedido de exame, obrigado!') }),
+  ]
 }
 
 function mensagensDemo(id: string, medicoNome?: string): Mensagem[] {
-  const m = (i: number, tipo: 'recebida' | 'enviada', conteudo: string, min: number, metadata?: any) =>
-    ({ id: id + '-' + i, conversa_id: id, tipo, conteudo, criado_em: minAtras(min), lida: true, metadata }) as Mensagem
-  if (id === 'demo-3') return [
-    m(1, 'recebida', 'Boa tarde! Vocês atendem pelo convênio Unimed?', 200),
-    m(2, 'enviada', 'Olá, Beatriz! Sou a *Sofia*, assistente da clínica 😊 Atendemos Unimed, Bradesco Saúde e SulAmérica.', 199, { ia: true }),
-    m(3, 'recebida', 'Qual o valor da consulta particular?', 180),
-    m(4, 'enviada', 'Paciente pediu valor — transferido para a recepção confirmar a tabela atual.', 179, { nota: true, remetente: 'Sofia' }),
-  ]
-  if (id === 'demo-2') return [
-    m(1, 'recebida', 'Oi! Queria marcar uma consulta com a dermatologista', 45),
-    m(2, 'enviada', 'Oi, Carlos! Claro 😊 Você prefere manhã ou tarde?', 44, { ia: true }),
-    m(3, 'recebida', 'Manhã, se possível', 42),
-    m(4, 'enviada', 'Claro! Temos horários amanhã às 9h ou 14h. Qual prefere?', 40, { ia: true, botoes: ['Amanhã 9h', 'Amanhã 14h'] }),
-  ]
-  return [
-    m(1, 'recebida', 'Oi, boa tarde! Tenho consulta marcada amanhã.', 1500),
-    m(2, 'enviada', 'Olá, Mariana! Sou a *Sofia*, assistente da clínica. Encontrei sua consulta de amanhã às 10h com a Dra. Helena Duarte. Posso ajudar em algo?', 1499, { ia: true }),
-    m(3, 'recebida', 'Preciso falar com alguém da recepção', 30),
-    m(4, 'enviada', 'Conversa transferida para atendimento humano', 29, { sistema: true }),
-    m(5, 'enviada', 'Paciente pediu remarcação — verificar agenda de quinta à tarde.', 20, { nota: true, remetente: 'Recepção Ana' }),
-    m(6, 'recebida', 'Surgiu um imprevisto no trabalho 😔', 5),
-    m(7, 'recebida', 'Consigo remarcar para quinta à tarde?', 3),
-    m(8, 'enviada', 'Consigo sim! Tenho 14h ou 16h30. Qual fica melhor para você?', 1, { manual: true, remetente: medicoNome || 'Recepção' }),
-  ]
+  let i = 0
+  const m = (tipo: 'recebida' | 'enviada', conteudo: string, min: number, metadata?: any) =>
+    ({ id: `${id}-${++i}`, conversa_id: id, tipo, conteudo, criado_em: minAtras(min), lida: true, metadata }) as Mensagem
+  const ia = { ia: true }
+  switch (id) {
+    case 'demo-1': return [
+      m('recebida', 'Oi, boa tarde! Tenho consulta marcada amanhã.', 38),
+      m('enviada', 'Olá, Mariana! Sou a *Sofia*, assistente da clínica. Encontrei sua consulta de amanhã às 10h com a Dra. Helena Duarte. Posso ajudar em algo?', 37, ia),
+      m('recebida', 'Preciso falar com alguém da recepção', 30),
+      m('enviada', 'A Sofia chamou a recepção', 29, { sistema: true }),
+      m('enviada', 'Pediu para remarcar. Ver a agenda de quinta à tarde.', 20, { nota: true, remetente: 'Recepção Ana' }),
+      m('enviada', `Oi, Mariana! Aqui é a ${(medicoNome || 'recepção').split(' ').slice(0, 2).join(' ')}. Como posso ajudar?`, 12, { manual: true, remetente: medicoNome || 'Recepção' }),
+      m('recebida', 'Surgiu um imprevisto no trabalho', 4),
+      m('recebida', 'Consigo remarcar para quinta à tarde?', 3),
+    ]
+    case 'demo-2': return [
+      m('recebida', 'Oi! Queria marcar uma consulta com a dermatologista', 45),
+      m('enviada', 'Oi, Carlos! Claro. Você prefere manhã ou tarde?', 44, ia),
+      m('recebida', 'Manhã, se possível', 42),
+      m('enviada', 'Claro! Temos horários amanhã às 9h ou 14h. Qual prefere?', 40, { ia: true, botoes: ['Amanhã 9h', 'Amanhã 14h'] }),
+    ]
+    case 'demo-3': return [
+      m('recebida', 'Boa tarde! Vocês atendem pelo convênio Unimed?', 200),
+      m('enviada', 'Olá, Beatriz! Sou a *Sofia*, assistente da clínica. Atendemos Unimed, Bradesco Saúde e SulAmérica.', 199, ia),
+      m('recebida', 'Qual o valor da consulta particular?', 180),
+      m('enviada', 'Pediu o valor. Passei para a recepção confirmar a tabela atual.', 179, { nota: true, remetente: 'Sofia' }),
+    ]
+    case 'demo-4': return [
+      m('recebida', 'Bom dia, posso ir na sexta às 10h?', 1530),
+      m('enviada', 'Consulta confirmada para sexta às 10h.', 1500, { manual: true, remetente: 'Recepção Ana' }),
+    ]
+    case 'demo-5': return [
+      m('recebida', 'Quero confirmar meu pré-natal de sexta', 2210),
+      m('enviada', 'Perfeito, esperamos você na sexta às 15h!', 2200, ia),
+    ]
+    case 'demo-6': return [m('enviada', 'Sua receita está pronta para retirada na recepção.', 4100, ia), m('recebida', 'Obrigada pelo atendimento!', 4000)]
+    case 'demo-7': return [m('enviada', 'Rafael, enviei o pedido de exame por aqui.', 5300, { manual: true, remetente: 'Carla (atendimento)' }), m('recebida', 'Recebi o pedido de exame, obrigado!', 5200)]
+    default: return []
+  }
 }
