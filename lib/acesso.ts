@@ -38,6 +38,20 @@ export async function medicoDaClinica(medicoId: string, clinicaId: string | null
   return data as { id: string; clinica_id: string; cargo: string } | null
 }
 
+/** A sessão alcança este médico? O próprio, ou qualquer um da mesma clínica (mesma regra do RLS). */
+export async function alcancaMedico(ctx: Contexto, medicoId: unknown): Promise<boolean> {
+  if (typeof medicoId !== 'string' || !medicoId) return false
+  return medicoId === ctx.medico_id || !!(await medicoDaClinica(medicoId, ctx.clinica_id))
+}
+
+/** A sessão alcança este paciente? Da clínica, ou de um médico que ela alcança (mesma regra do RLS). */
+export async function alcancaPaciente(ctx: Contexto, pacienteId: unknown): Promise<boolean> {
+  if (typeof pacienteId !== 'string' || !pacienteId) return false
+  const { data } = await db.from('pacientes').select('clinica_id, medico_id').eq('id', pacienteId).maybeSingle()
+  if (!data) return false
+  return (!!ctx.clinica_id && data.clinica_id === ctx.clinica_id) || alcancaMedico(ctx, data.medico_id)
+}
+
 export const naoAutenticado = () => NextResponse.json({ error: 'Sessão expirada. Entre novamente.' }, { status: 401 })
 export const proibido = (msg = 'Sem permissão para esta ação') => NextResponse.json({ error: msg }, { status: 403 })
 

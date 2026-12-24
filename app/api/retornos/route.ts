@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseServidor as db } from '@/lib/servidor'
+import { alcancaMedico, alcancaPaciente, contextoDaRequisicao, naoAutenticado, proibido, type Contexto } from '@/lib/acesso'
 import { conciliarRetornos, faltaMigration, lembrarRetorno } from './comum'
 
 export const dynamic = 'force-dynamic'
@@ -14,13 +15,33 @@ const erro = (e: any, status = 500) => NextResponse.json(
 )
 
 /**
+ * O banco aqui é lido com a chave de servidor, que ignora o RLS: toda ação confere antes se o
+ * médico do retorno é da clínica da sessão. Retorno de outra clínica responde 404, como se não existisse.
+ */
+async function retornoDaSessao(ctx: Contexto, id: unknown) {
+  if (typeof id !== 'string' || !id) return { retorno: null, error: null }
+  const { data, error } = await db.from('retornos').select('*').eq('id', id).maybeSingle()
+  if (error || !data) return { retorno: null, error }
+  return { retorno: (await alcancaMedico(ctx, data.medico_id)) ? data : null, error: null }
+}
+/** Consulta ou agendamento só entra no retorno se for do mesmo paciente. */
+async function ligadoAoRetorno(tabela: 'consultas' | 'agendamentos', id: unknown, pacienteId: string) {
+  const { data } = await db.from(tabela).select('paciente_id').eq('id', String(id)).maybeSingle()
+  return !!data && data.paciente_id === pacienteId
+}
+const naoEncontrado = () => NextResponse.json({ error: 'Retorno não encontrado' }, { status: 404 })
+
+/**
  * GET /api/retornos?medico_id=…[&status=pendente,lembrado][&de=YYYY-MM-DD][&ate=YYYY-MM-DD][&paciente_id=…]
  * Devolve { retornos: [...com paciente {id,nome,telefone}] }.
  */
 export async function GET(req: NextRequest) {
+  const ctx = await contextoDaRequisicao(req)
+  if (!ctx) return naoAutenticado()
   const sp = req.nextUrl.searchParams
   const medicoId = sp.get('medico_id')
   if (!medicoId) return NextResponse.json({ error: 'medico_id obrigatório' }, { status: 400 })
+  if (!(await alcancaMedico(ctx, medicoId))) return proibido()
 
   // Mantém os status em dia com a agenda (silencioso)
   if (sp.get('conciliar') !== '0') { try { await conciliarRetornos(medicoId) } catch {} }
@@ -45,10 +66,15 @@ export async function GET(req: NextRequest) {
 
 /** POST { medico_id, paciente_id, data_prevista, motivo?, origem?, consulta_id? } */
 export async function POST(req: NextRequest) {
+  const ctx = await contextoDaRequisicao(req)
+  if (!ctx) return naoAutenticado()
   const b = await req.json().catch(() => ({}))
   if (!b.medico_id || !b.paciente_id || !ehData(b.data_prevista)) {
     return NextResponse.json({ error: 'medico_id, paciente_id e data_prevista (YYYY-MM-DD) são obrigatórios' }, { status: 400 })
   }
+  const [medicoOk, pacienteOk] = await Promise.all([alcancaMedico(ctx, b.medico_id), alcancaPaciente(ctx, b.paciente_id)])
+  if (!medicoOk || !pacienteOk) return proibido()
+  if (b.consulta_id && !(await ligadoAoRetorno('consultas', b.consulta_id, b.paciente_id))) return proibido()
   const { data, error } = await db.from('retornos').insert({
     medico_id: b.medico_id, paciente_id: b.paciente_id, consulta_id: b.consulta_id || null,
     data_prevista: b.data_prevista, motivo: (b.motivo || '').toString().trim().slice(0, 200) || null,
@@ -64,11 +90,13 @@ export async function POST(req: NextRequest) {
  * Ao mudar a data, o lembrete automático volta a valer para a nova data.
  */
 export async function PATCH(req: NextRequest) {
+  const ctx = await contextoDaRequisicao(req)
+  if (!ctx) return naoAutenticado()
   const b = await req.json().catch(() => ({}))
   if (!b.id) return NextResponse.json({ error: 'id obrigatório' }, { status: 400 })
-  const { data: atual, error: e1 } = await db.from('retornos').select('*').eq('id', b.id).maybeSingle()
+  const { retorno: atual, error: e1 } = await retornoDaSessao(ctx, b.id)
   if (e1) return erro(e1)
-  if (!atual) return NextResponse.json({ error: 'Retorno não encontrado' }, { status: 404 })
+  if (!atual) return naoEncontrado()
 
   if (b.acao === 'lembrar') {
     const r = await lembrarRetorno(atual, { forcar: true })
@@ -91,6 +119,7 @@ export async function PATCH(req: NextRequest) {
     }
   }
   if (b.motivo !== undefined) upd.motivo = (b.motivo || '').toString().trim().slice(0, 200) || null
+  if (b.agendamento_id && !(await ligadoAoRetorno('agendamentos', b.agendamento_id, atual.paciente_id))) return proibido()
   if (b.agendamento_id !== undefined) upd.agendamento_id = b.agendamento_id || null
   if (!Object.keys(upd).length) return NextResponse.json({ retorno: atual })
 
@@ -101,8 +130,13 @@ export async function PATCH(req: NextRequest) {
 
 /** DELETE ?id=… */
 export async function DELETE(req: NextRequest) {
+  const ctx = await contextoDaRequisicao(req)
+  if (!ctx) return naoAutenticado()
   const id = req.nextUrl.searchParams.get('id')
   if (!id) return NextResponse.json({ error: 'id obrigatório' }, { status: 400 })
+  const { retorno, error: e1 } = await retornoDaSessao(ctx, id)
+  if (e1) return erro(e1)
+  if (!retorno) return naoEncontrado()
   const { error } = await db.from('retornos').delete().eq('id', id)
   if (error) return erro(error)
   return NextResponse.json({ ok: true })
