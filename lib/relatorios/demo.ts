@@ -93,7 +93,8 @@ export function gerarDemo(hoje: Date = new Date()): DadosRelatorio {
         if (lista.length < 12 || rnd() < 0.24) {
           pac = {
             id: `demo-p${pacientes.length + 1}`, medico_id: p.med.id, convenio: escolher(CONVENIOS_PESO),
-            criado_em: new Date(dt.getTime() - Math.floor(rnd() * 4) * 86400000).toISOString(),
+            // Quem só tem consulta futura já era da carteira: paciente novo não pode ter data de amanhã
+            criado_em: new Date(dt.getTime() - (futuro ? 200 : Math.floor(rnd() * 4)) * 86400000).toISOString(),
           }
           pacientes.push(pac); lista.push(pac)
         } else pac = lista[Math.floor(rnd() * lista.length)]

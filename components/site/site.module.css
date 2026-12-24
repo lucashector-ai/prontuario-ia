@@ -40,7 +40,7 @@
 /* Topo */
 .palco { position: relative; overflow: hidden; border-radius: 16px; background: #0A0E15; color: #fff; margin: clamp(8px, .8vw, 12px) }
 .topo { margin-top: 0; top: clamp(8px, .8vw, 12px) }
-.topo header { position: relative; z-index: 2; padding-top: 18px }
+.topo header { position: relative; z-index: 3; padding-top: 18px }
 .barra { max-width: 1120px; margin: 0 auto; box-sizing: border-box; min-height: 60px; padding: 6px 7px 6px 22px; border-radius: 20px; background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .13); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); display: flex; align-items: center; justify-content: space-between; gap: 24px; font-size: 16px; font-weight: 500 }
 .logo { display: flex; flex: none }
 .menu { display: flex; gap: 2px }
@@ -78,7 +78,7 @@
 .foto:hover { box-shadow: 0 34px 80px rgba(20, 56, 130, .26) } .foto:hover img { transform: scale(1.045) }
 .etapaTexto { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 22px }
 .lista { display: flex; flex-direction: column; gap: 14px; padding-top: 6px !important }
-.item { display: flex; gap: 14px; align-items: center } .etapaTexto .item svg { color: #4B5060 }
+.item { display: flex; gap: 14px; align-items: center } .item svg { flex: none } .etapaTexto .item svg { color: #4B5060 }
 
 /* Consulta */
 .consulta { border-radius: clamp(28px, 3vw, 42px); padding: clamp(28px, 4vw, 56px) clamp(14px, 3vw, 44px) clamp(14px, 3vw, 44px); display: flex; flex-direction: column; gap: 34px }
@@ -136,7 +136,8 @@
 .tabela td { color: #1D1D1F } .tabela .nao { color: #717176 }
 .tabela tbody tr:last-child > * { border-bottom: 0 }
 .tabelaAzul td:nth-child(2) { color: #5E5E63 }
-.tabelaAzul { background: linear-gradient(#fff, #fff) left / 60% 100% no-repeat, var(--azulado) right / 40% 100% no-repeat; table-layout: fixed }
+.tabelaAzul { background: linear-gradient(#fff, #fff) left / 60% 100% no-repeat, var(--azulado) right / 40% 100% no-repeat; table-layout: fixed; min-width: 0 }
+.tabelaPlanos { min-width: 640px }
 .tabelaAzul th:first-child { width: 24% } .tabelaAzul thead th:nth-child(2) { width: 36% }
 .tabelaAzul thead th:last-child, .tabelaAzul td:last-child { color: #fff; border-color: rgba(255, 255, 255, .17) } .tabelaAzul thead th:last-child { font-weight: 600 }
 
@@ -205,15 +206,49 @@
 .visivel .item, .visivel .fala, .visivel .soap { animation: lado .6s var(--curva) backwards; animation-delay: calc(.15s + var(--i, 0) * .12s) }
 @keyframes lado { from { opacity: 0; transform: translateY(14px) } }
 
-@media (max-width: 1080px) { .menu { display: none } }
+.menuCelular, .escolhePlano { display: none }
+@media (max-width: 1080px) {
+  .menu { display: none }
+  .menuCelular { display: block }
+  .menuCelular > button { font: inherit; color: inherit; min-height: 46px; padding: 0 16px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .13); cursor: pointer }
+  .menuCelular nav { position: absolute; z-index: 5; top: calc(100% + 8px); left: 0; right: 0; display: flex; flex-direction: column; padding: 10px; border-radius: 18px; background: #171E29; border: 1px solid rgba(255, 255, 255, .13); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); font-size: 17px }
+  .menuCelular nav > a:not(.botao) { padding: 13px 14px; border-radius: 11px } .menuCelular nav > a:not(.botao):hover { background: rgba(255, 255, 255, .1) }
+  .menuCelular nav .botao { margin-top: 8px }
+  .barra { position: relative }
+}
 @media (max-width: 700px) {
-  .invertido { flex-direction: row } .etapa .foto, .seguranca .foto { flex-basis: 100% } .foto { border-radius: 24px }
+  .invertido { flex-direction: row } .etapa .foto, .seguranca .foto { flex-basis: 100% }
+  .soLargo { display: none }
   .integracoes ul { flex-direction: column; width: fit-content; gap: 22px }
+  /* Menos vazio entre as seções */
+  .integracoes, .secao { padding-bottom: 84px } .respiro { padding-block: 84px } .jornada { gap: 72px } .etapa { gap: 28px } .escuro { padding-block: 56px }
+  /* Cantos na mesma família dos blocos grandes */
+  .etapa .foto, .seguranca .foto, .modulo, .perfil, .plano, .perguntas, .migracao, .consulta, .rolagem { border-radius: 20px } .vidro { border-radius: 16px } .folha { border-radius: 13px } .migracao li { border-radius: 14px; padding: 18px }
+  .modulo { padding: 26px 22px 12px }
+  /* Botões na largura toda, um embaixo do outro */
+  .dupla { width: 100%; flex-direction: column } .dupla .botao, .migracao > div > .botao, .duvidas .botao { width: 100% }
+  .migracao li > svg { display: none }
+  .colunas { gap: 32px 20px } .colunas > div { gap: 0 } .colunas a, .legal nav > a:not(.botao) { padding: 10px 0 } .legal nav { gap: 0 24px }
+  /* Consulta de exemplo */
+  .paciente { padding: 16px 16px 4px } .paciente > div:not(.condicoes) { flex: 1; min-width: 0 } .condicoes { width: 100% } .folhas { padding: 10px } .pe .botaoFalso { padding: 0 14px; white-space: nowrap; font-size: 15px }
+  /* Seletores em grade, sem sobra torta */
+  .trilhoClaro { display: grid; grid-template-columns: 1fr 1fr; width: 100%; box-sizing: border-box } .trilhoClaro button { justify-content: center }
+  .perfil > img { flex-basis: 100% } .perfilTexto { padding: 24px 22px 26px }
+  /* Comparativo: um cartão por tarefa, com o nosso lado sempre à vista */
+  .comparacao { overflow: visible; background: none; box-shadow: none; border-radius: 0 }
+  .tabelaAzul { display: block; min-width: 0; background: none } .tabelaAzul tbody { display: grid; gap: 12px }
+  .tabelaAzul thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .tabelaAzul tr { display: block; background: #fff; border-radius: 20px; padding: 6px; box-shadow: 0 0 0 1px rgba(20, 30, 50, .065) }
+  .tabelaAzul tbody th, .tabelaAzul tbody td { display: block; width: auto; border: 0; padding: 0 16px } .tabelaAzul tbody th:first-child { width: auto; padding-top: 14px; font-size: 18px }
+  .tabelaAzul tbody td:nth-child(2) { padding-block: 4px 16px }
+  .tabelaAzul tbody td:last-child { padding-block: 12px 14px; border-radius: 14px; background: var(--azulado) } .tabelaAzul tbody td:last-child::before { content: 'Com a Clinical 360'; display: block; font-size: 14px; font-weight: 500 }
+  /* Comparação dos planos: um plano por vez */
+  .escolhePlano { display: grid; margin: 16px 0 0 } .tabelaPlanos { min-width: 0 } .tabelaPlanos [data-visto='false'] { display: none } .tabelaPlanos th, .tabelaPlanos td { padding: 14px 16px } .tabelaPlanos tr > :last-child, .tabelaPlanos [data-visto='true'] { text-align: right; white-space: nowrap }
   .cena { margin-top: -46% } .cena img { width: 170%; margin-left: -35%; max-width: none }
-  .topo header { padding-inline: 12px; padding-top: 12px } .barra { padding-left: 14px; gap: 6px } .logo img { width: 112px; height: auto } .acoes { gap: 0; font-size: 15px } .acoes > a:first-child:not(.botao) { padding-inline: 9px } .acoes .menor { padding: 0 12px; font-size: 15px }
+  .topo header { padding-inline: 12px; padding-top: 12px } .barra { padding-left: 14px; gap: 6px } .logo img { width: 112px; height: auto } .acoes { gap: 4px; font-size: 16px } .acoes > a:first-child:not(.botao) { padding-inline: 9px } .acoes .menor { padding: 0 12px; font-size: 15px }
   .trilho button { padding: 0 11px; font-size: 15px } .consulta .trilho button svg { display: none } .condicoes { margin-left: 0 }
-  .perfil > img { height: 300px; flex-basis: 100% } .final { min-height: 560px }
-  .legal .botao { width: 100% }
+  .perfil > img { height: 280px } .final { min-height: 560px }
+  .legal nav, .legal .botao { width: 100% }
 }
 @media (max-width: 370px) { .barra .logo img { width: 27px; height: 27px; object-fit: cover; object-position: left } }
 @media (prefers-reduced-motion: reduce) { .site *, .site *::before { animation: none !important; transition: none !important } .foto, .foto img, .cena img { transform: none !important } }

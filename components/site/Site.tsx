@@ -27,6 +27,29 @@ function useDestino() {
   return { logado, comecar: logado || '/cadastro', plano: logado ? '/planos' : '/cadastro' }
 }
 
+/** Menu do celular: no computador os mesmos links já ficam na barra. */
+function MenuCelular({ comecar, textoComecar }: { comecar: string; textoComecar: string }) {
+  const [aberto, setAberto] = useState(false)
+  const botao = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!aberto) return
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAberto(false); botao.current?.focus() } }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [aberto])
+  return (
+    <div className={s.menuCelular}>
+      <button ref={botao} type="button" aria-expanded={aberto} aria-controls="menu-celular" onClick={() => setAberto(a => !a)}>{aberto ? 'Fechar' : 'Menu'}</button>
+      {aberto && (
+        <nav id="menu-celular" aria-label="Menu">
+          {MENU.map(([t, h]) => <a key={h} href={h} onClick={() => setAberto(false)}>{t}</a>)}
+          <Link href={comecar} className={`${s.botao} ${s.branco}`}>{textoComecar}</Link>
+        </nav>
+      )}
+    </div>
+  )
+}
+
 function BlocoEtapa({ e, invertido }: { e: Etapa; invertido?: boolean }) {
   return (
     <div className={`${s.entra} ${s.etapa} ${invertido ? s.invertido : ''}`}>
@@ -68,6 +91,7 @@ function Perfis() {
 }
 
 function Planos({ destino }: { destino: (id: string) => string }) {
+  const [visto, setVisto] = useState(() => Math.max(0, PLANOS.findIndex(p => p.destaque)))   // no celular a comparação mostra um plano por vez
   return (
     <section id="planos" className={`${s.secao} ${s.margem}`}>
       <div className={s.largura}>
@@ -87,10 +111,13 @@ function Planos({ destino }: { destino: (id: string) => string }) {
         </div>
         <details className={s.comparar}>
           <summary className={`${s.botao} ${s.branco} ${s.contorno}`}>Comparar todos os recursos<Plus size={18} /></summary>
+          <div role="group" aria-label="Plano da comparação" className={`${s.trilho} ${s.trilhoClaro} ${s.escolhePlano}`}>
+            {PLANOS.map((p, i) => <button key={p.id} type="button" aria-pressed={i === visto} onClick={() => setVisto(i)}>{p.nome}</button>)}
+          </div>
           <div className={s.rolagem} tabIndex={0} role="region" aria-label="Comparação dos planos">
-            <table className={s.tabela}>
-              <thead><tr><th scope="col">Recurso</th>{PLANOS.map(p => <th key={p.id} scope="col">{p.nome}</th>)}</tr></thead>
-              <tbody>{RECURSOS_POR_PLANO.map(([nome, ...v]) => <tr key={nome}><th scope="row">{nome}</th>{v.map((x, i) => <td key={i} className={x === 'Não' ? s.nao : ''}>{x}</td>)}</tr>)}</tbody>
+            <table className={`${s.tabela} ${s.tabelaPlanos}`}>
+              <thead><tr><th scope="col">Recurso</th>{PLANOS.map((p, i) => <th key={p.id} scope="col" data-visto={i === visto}>{p.nome}</th>)}</tr></thead>
+              <tbody>{RECURSOS_POR_PLANO.map(([nome, ...v]) => <tr key={nome}><th scope="row">{nome}</th>{v.map((x, i) => <td key={i} data-visto={i === visto} className={x === 'Não' ? s.nao : ''}>{x}</td>)}</tr>)}</tbody>
             </table>
           </div>
         </details>
@@ -115,7 +142,8 @@ export function Site() {
             <nav aria-label="Principal" className={s.menu}>{MENU.map(([t, h]) => <a key={h} href={h}>{t}</a>)}</nav>
             <div className={s.acoes}>
               {!logado && <Link href="/login">Entrar</Link>}
-              <Link href={comecar} className={`${s.botao} ${s.branco} ${s.menor}`}>{textoComecar}</Link>
+              <Link href={comecar} className={`${s.botao} ${s.branco} ${s.menor} ${logado ? '' : s.soLargo}`}>{textoComecar}</Link>
+              <MenuCelular comecar={comecar} textoComecar={textoComecar} />
             </div>
           </div>
         </header>
@@ -170,10 +198,11 @@ export function Site() {
       <section aria-label="Comparação" className={`${s.secao} ${s.margem}`}>
         <div className={s.largura}>
           <h2 className={s.h2}>Um sistema no lugar de cinco ferramentas</h2>
-          <div className={`${s.entra} ${s.rolagem}`} tabIndex={0} role="region" aria-label="Ferramentas separadas e Clinical 360">
-            <table className={`${s.tabela} ${s.tabelaAzul}`}>
-              <thead><tr><th scope="col">Tarefa</th><th scope="col">Ferramentas separadas</th><th scope="col">Com a Clinical 360</th></tr></thead>
-              <tbody>{COMPARACAO.map(([a, b, c], i) => <tr key={a} style={ordem(i)}><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>)}</tbody>
+          <div className={`${s.entra} ${s.rolagem} ${s.comparacao}`} tabIndex={0} role="region" aria-label="Ferramentas separadas e Clinical 360">
+            {/* No celular cada linha vira um cartão; os papéis explícitos mantêm a tabela para o leitor de tela */}
+            <table role="table" className={`${s.tabela} ${s.tabelaAzul}`}>
+              <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Tarefa</th><th role="columnheader" scope="col">Ferramentas separadas</th><th role="columnheader" scope="col">Com a Clinical 360</th></tr></thead>
+              <tbody role="rowgroup">{COMPARACAO.map(([a, b, c], i) => <tr key={a} role="row" style={ordem(i)}><th role="rowheader" scope="row">{a}</th><td role="cell">{b}</td><td role="cell">{c}</td></tr>)}</tbody>
             </table>
           </div>
         </div>
