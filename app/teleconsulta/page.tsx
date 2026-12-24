@@ -189,7 +189,8 @@ export default function Teleconsulta() {
       setSalas(l => l.map(x => x.id === id ? { ...x, status: 'encerrada', encerrada_em: new Date().toISOString() } : x))
       avisoDemo(); return
     }
-    await supabase.from('teleconsultas').update({ status: 'encerrada', encerrada_em: new Date().toISOString() }).eq('id', id)
+    const { error } = await supabase.from('teleconsultas').update({ status: 'encerrada', encerrada_em: new Date().toISOString() }).eq('id', id)
+    if (error) { notificar('A sala não foi encerrada e o link ainda funciona. Tente de novo.', 'erro'); return }
     carregar(medico.id)
     notificar('Sala encerrada')
   }

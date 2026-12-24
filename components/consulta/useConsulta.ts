@@ -283,6 +283,7 @@ export function useConsulta({ medicoId, pacienteId, especialidade, chave, modelo
   const medicoDaConsulta = dono || medicoId || null
 
   return {
+    rodada: rodada.current,   // muda só quando troca a consulta (serve de `key`; o id aparece no meio, ao salvar)
     estado, transcricao, prontuario, consultaId, assinatura, assinadoEm, segundos, gravada, erroMsg, autorizou, setAutorizou, editado, salvando, falhou, assinando, partes, prontas, etapa, medicoDaConsulta,
     escuta: { ouvindo, pausado, segundos, nivel: demo ? undefined : nivel, erro: demo ? null : g.erro, vozBaixa: g.vozBaixa, conexao: g.conexao, frase: frase.length > 180 ? '… ' + frase.slice(-180).replace(/^\S*\s/, '') : frase },
     /** Pode mexer no texto: rascunho, ou registro antigo. Assinado, não. */

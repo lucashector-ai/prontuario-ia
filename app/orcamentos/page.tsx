@@ -3,7 +3,7 @@
  * Orçamentos: a recepção monta a partir dos procedimentos, envia pelo WhatsApp com o link do portal
  * do paciente e acompanha até aprovar e agendar. O paciente responde pelo portal.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Copy, FileText, Pencil, Plus, Send, Trash2, X } from '@/components/icones'
 import { EscolherPaciente } from '@/components/pacientes/EscolherPaciente'
@@ -52,6 +52,7 @@ export default function OrcamentosPage() {
   const [lista, setLista] = useState<Orc[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState(false)
+  const carregou = useRef(false)
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [editor, setEditor] = useState<Partial<Orc> | null>(null)
   const demo = typeof window !== 'undefined' && ehDemo()
@@ -62,8 +63,8 @@ export default function OrcamentosPage() {
       const r = await fetch('/api/orcamentos')
       const j = await r.json()
       if (!r.ok) throw new Error(j.error)
-      setLista(j.orcamentos || []); setErro(false)
-    } catch { setErro(true) } finally { setCarregando(false) }
+      setLista(j.orcamentos || []); setErro(false); carregou.current = true
+    } catch { if (carregou.current) notificar('A lista não atualizou. Recarregue a página.', 'erro'); else setErro(true) } finally { setCarregando(false) }
   }, [])
   useEffect(() => { carregar() }, [carregar])
 

@@ -15,6 +15,14 @@ export async function DELETE(req: NextRequest) {
   if (!ctx) return naoAutenticado()
   if (ctx.tipo !== 'medico' || !ctx.medico_id) return proibido(`A conta da clínica guarda os dados de toda a equipe. ${FALE}`)
   const id = ctx.medico_id
+  // Com mais gente na clínica, os pacientes e as consultas são dela: sair não pode levar o histórico junto
+  if (ctx.clinica_id) {
+    const outros = await Promise.all([
+      db.from('medicos').select('id').eq('clinica_id', ctx.clinica_id).neq('id', id).limit(1),
+      db.from('clinica_admins').select('id').eq('clinica_id', ctx.clinica_id).limit(1),
+    ])
+    if (outros.some(r => r.error || r.data?.length)) return proibido(`Os pacientes e as consultas são da clínica e continuam com ela. ${ctx.gestor ? FALE : 'Peça a quem administra para desativar seu acesso em Equipe.'}`)
+  }
   const { email } = await req.json().catch(() => ({}))
   const { data: eu } = await db.from('medicos').select('id, email').eq('id', id).maybeSingle()
   if (!eu) return NextResponse.json({ error: 'Conta não encontrada.' }, { status: 404 })

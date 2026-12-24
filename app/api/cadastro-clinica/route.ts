@@ -39,9 +39,9 @@ export async function POST(req: NextRequest) {
     }
 
     // O login procura primeiro a conta da clínica: um médico com o mesmo e-mail ficaria sem entrar
-    const [{ data: adminExistente }, { data: medicoExistente }] = await Promise.all(['clinica_admins', 'medicos'].map(t =>
-      supabase.from(t).select('id').ilike('email', emailExato(admin.email)).limit(1).maybeSingle()))
-    if (adminExistente || medicoExistente) {
+    const emailEmUso = async (email: string) => (await Promise.all(['clinica_admins', 'medicos'].map(t =>
+      supabase.from(t).select('id').ilike('email', emailExato(email)).limit(1).maybeSingle()))).some(r => r.data)
+    if (await emailEmUso(admin.email)) {
       return NextResponse.json({ error: 'Email do admin já está em uso' }, { status: 400 })
     }
 
@@ -82,6 +82,8 @@ export async function POST(req: NextRequest) {
     if (medicos && Array.isArray(medicos)) {
       for (const m of medicos) {
         if (!m.nome || !m.email || !senhaEhForte(m.senha || '')) continue
+        const email = String(m.email).trim().toLowerCase()
+        if (email.includes('*') || email === String(admin.email).trim().toLowerCase() || await emailEmUso(email)) continue
         const senhaMedHash = await bcrypt.hash(m.senha, 10)
         const tokenMed = gerarToken()
         const { data: novoMedico, error: errM } = await supabase

@@ -87,7 +87,7 @@ export function GravadorConsulta({ chave, medico, paciente, pessoa, abrirLogo, o
       {c.estado === 'ouvindo' && <CartaoOuvindo c={c} onTelaCheia={() => setMinimizada(false)} />}
       {c.estado === 'erro' && <CartaoErro c={c} onGravar={() => { c.recomecar(); setTela('pronta') }} onEscrever={() => setEscrevendo(true)} />}
       {pronto && <>
-        <CartaoRevisao key={c.consultaId || 'nova'} c={c} aba={aba} onAba={setAba} medico={medico} pessoa={pessoa} pacienteId={pacienteId} avulso={receita.avulso} telefone={paciente?.telefone} onReceitar={receita.receitar} />
+        <CartaoRevisao key={c.rodada} c={c} aba={aba} onAba={setAba} medico={medico} pessoa={pessoa} pacienteId={pacienteId} avulso={receita.avulso} telefone={paciente?.telefone} onReceitar={receita.receitar} />
         {c.transcricao.trim() && (
           <Card titulo="Transcrição" acao={<Button size="sm" variant="ghost" icon={RotateCcw} onClick={gravarDeNovo}>Gravar de novo</Button>}>
             <div className="nc-conversa" tabIndex={0} aria-label="Transcrição da consulta"><ConversaConsulta texto={c.transcricao} compacto /></div>

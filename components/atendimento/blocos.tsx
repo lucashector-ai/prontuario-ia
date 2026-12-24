@@ -25,9 +25,9 @@ export function MedicosAgora({ fila, config, agora }: { fila: Fila; config: Conf
         const meus = fila.atendimentos.filter(a => a.medico_id === m.id)
         const atual = meus.find(a => a.status === 'em_atendimento') || meus.find(a => a.status === 'chamado')
         const naFila = meus.filter(a => a.status === 'aguardando').length
-        const sala = config?.consultorios.find(c => c.id === (atual?.consultorio_id || m.consultorio_id))?.nome
+        const salaDele = config?.consultorios.find(c => c.id === (atual?.consultorio_id || m.consultorio_id)), sala = salaDele?.nome
         const min = atual?.status === 'em_atendimento' && atual.inicio_em ? minutosDesde(atual.inicio_em, agora) : null
-        const [texto, tom]: [string, BadgeTone] = atual?.status === 'em_atendimento' ? ['Ocupado', 'info'] : atual ? [`Chamando ${atual.senha}`, 'info'] : config && m.consultorio_id && !sala ? ['Fechada', 'neutral'] : ['Livre', 'success']   // fechada: a sala dele foi desativada
+        const [texto, tom]: [string, BadgeTone] = atual?.status === 'em_atendimento' ? ['Ocupado', 'info'] : atual ? [`Chamando ${atual.senha}`, 'info'] : config && m.consultorio_id && !salaDele?.ativo ? ['Fechada', 'neutral'] : ['Livre', 'success']   // fechada: a sala dele foi desativada
         return (
           <div key={m.id} role="listitem" className="atd-sala">
             <div className="atd-entre"><span className="atd-nome">{sala || (config ? 'Sem sala' : '')}</span><Badge tone={tom} dot>{texto}</Badge></div>

@@ -163,7 +163,7 @@ export default function PacienteDetalhe() {
       const d = await (await fetch('/api/agendamentos', { method: 'PATCH', headers: JSON_, body: JSON.stringify({ id: agId, status }) })).json()
       if (!d.agendamento) throw new Error(d.error)
       setAgendamentos(l => l.map(a => a.id === agId ? d.agendamento : a))
-    } catch { notificar(SEM_REDE, 'erro') }
+    } catch (e: any) { notificar(e instanceof TypeError ? SEM_REDE : e.message || SEM_REDE, 'erro') }
   }
 
   async function excluirAgendamento(agId: string) {

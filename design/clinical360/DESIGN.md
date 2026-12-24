@@ -57,7 +57,7 @@ Números em tabela usam `font-variant-numeric: tabular-nums`. Rótulos nunca vã
 
 ## 6. Ícones
 
-Família **Solar** (480 Design). Os SVGs usados estão em `icones/linha` (repouso) e `icones/ativo` (item ativo, em azul). No React, `@solar-icons/react` traz a família inteira:
+Família **Solar** (480 Design). Contorno em repouso e preenchido, em azul, no item ativo. No React, `@solar-icons/react` traz a família inteira:
 
 ```tsx
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear';

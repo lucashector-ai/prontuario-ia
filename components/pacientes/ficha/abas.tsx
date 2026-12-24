@@ -130,7 +130,7 @@ export function Prescricoes({ lista }: { lista: any[] }) {
 
 const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export function AbaFinanceiro({ comandas, carregando, onNova, onAbrir }: { comandas: any[]; carregando: boolean; onNova: () => void; onAbrir: (id: string) => void }) {
-  const soma = (l: any[]) => l.reduce((t, c) => t + Number(c.valor_final || c.valor_total || 0), 0)
+  const soma = (l: any[]) => l.reduce((t, c) => t + Number(c.valor_final ?? c.valor_total ?? 0), 0)
   const fechadas = comandas.filter(c => c.status === 'fechada' || c.status === 'paga'), pago = soma(fechadas)
   return (
     <div className="gc-coluna">
@@ -141,7 +141,7 @@ export function AbaFinanceiro({ comandas, carregando, onNova, onAbrir }: { coman
           <div className="gc-rolagem"><table className="gc-tabela"><thead><tr><th>Número</th><th>Data</th><th className="so-largo">Médico</th><th className="num">Valor</th><th>Situação</th></tr></thead>
             <tbody>{comandas.map(c => {
               const paga = c.status === 'fechada' || c.status === 'paga', cancelada = c.status === 'cancelada'
-              return <tr key={c.id}><td><button type="button" className="gc-link" onClick={() => onAbrir(c.id)}>{c.id.slice(0, 8)}</button></td><td>{dataCurta(c.created_at)}</td><td className="so-largo">{[c.medicos?.nome, c.forma_pagamento].filter(Boolean).join(', ')}</td><td className="num forte">{reais(Number(c.valor_final || c.valor_total || 0))}</td><td><Badge dot tone={paga ? 'success' : cancelada ? 'neutral' : 'warning'}>{paga ? 'Pago' : cancelada ? 'Cancelado' : 'Em aberto'}</Badge></td></tr>
+              return <tr key={c.id}><td><button type="button" className="gc-link" onClick={() => onAbrir(c.id)}>{c.id.slice(0, 8)}</button></td><td>{dataCurta(c.created_at)}</td><td className="so-largo">{[c.medicos?.nome, c.forma_pagamento].filter(Boolean).join(', ')}</td><td className="num forte">{reais(Number(c.valor_final ?? c.valor_total ?? 0))}</td><td><Badge dot tone={paga ? 'success' : cancelada ? 'neutral' : 'warning'}>{paga ? 'Pago' : cancelada ? 'Cancelado' : 'Em aberto'}</Badge></td></tr>
             })}</tbody></table></div>
         )}
       </Card>

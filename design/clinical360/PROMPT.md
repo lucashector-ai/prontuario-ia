@@ -15,6 +15,8 @@ O material está em `design/clinical360`:
 - `icones/`: os SVGs, em contorno e em versão ativa.
 - `referencias/`: imagem de cada tela em 1440px.
 
+`sistema/`, `site/`, `icones/` e `referencias/` vieram no pacote do design e não estão no repositório.
+
 ## Regras
 
 1. **O HTML é referência visual, não código de produção.** Refaça em componentes React. Não copie os estilos inline, o `prototipo.js` nem as tags `sc-if` e `sc-for`.

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Check, ClipboardCheck, FileUp, Mail, MessageCircle, Play, Plus } from '@/components/icones'
+import { destinoInicial } from '@/lib/destino'
 import { Consulta } from './Consulta'
 import { useMovimento } from './useMovimento'
 import {
@@ -19,8 +20,8 @@ function useDestino() {
   const [logado, setLogado] = useState<string | null>(null)
   useEffect(() => {
     try {
-      const conta = localStorage.getItem('clinica_admin') || localStorage.getItem('medico')
-      if (conta) setLogado(JSON.parse(conta).onboarding_concluido ? '/dashboard' : '/onboarding')
+      const clinica = localStorage.getItem('clinica_admin'), conta = clinica || localStorage.getItem('medico')
+      if (conta) setLogado(destinoInicial(clinica ? 'clinica' : 'medico', JSON.parse(conta)))
     } catch { /* sem sessão: mostra o site como visitante */ }
   }, [])
   return { logado, comecar: logado || '/cadastro', plano: logado ? '/planos' : '/cadastro' }

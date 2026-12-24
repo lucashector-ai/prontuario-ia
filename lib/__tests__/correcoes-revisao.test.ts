@@ -176,12 +176,17 @@ it('conta de clínica não nasce com o e-mail de um médico', async () => {
 
 describe('excluir a própria conta', () => {
   const excluir = async (quem: any, email: string) => (await minhaConta.DELETE(await req(quem, 'DELETE', '', { email }))).status
-  const iniciar = () => { h.banco.comandas = []; h.banco.pacientes = [{ id: 'p1', medico_id: 'm1' }, { id: 'p2', medico_id: 'm2' }]; h.banco.consultas = [{ id: 'c1', medico_id: 'm1' }, { id: 'c2', medico_id: 'm2' }] }
+  const iniciar = (sozinho = true) => { if (sozinho) { h.banco.medicos.forEach(m => { if (m.id !== 'm1' && m.clinica_id === MEDICO.clinica_id) m.clinica_id = 'outra' }); h.banco.clinica_admins = [] } h.banco.comandas = []; h.banco.pacientes = [{ id: 'p1', medico_id: 'm1' }, { id: 'p2', medico_id: 'm2' }]; h.banco.consultas = [{ id: 'c1', medico_id: 'm1' }, { id: 'c2', medico_id: 'm2' }] }
   it('apaga só o que é de quem pediu', async () => {
     iniciar()
     expect(await excluir(MEDICO, 'Ana@x.com')).toBe(200)
     expect([h.banco.medicos.some(m => m.id === 'm1'), h.banco.medicos.some(m => m.id === 'm2')]).toEqual([false, true])
     expect([h.banco.pacientes.map(p => p.id), h.banco.consultas.map(c => c.id)]).toEqual([['p2'], ['c2']])
+  })
+  it('quem trabalha numa clínica com mais gente não leva os pacientes dela', async () => {
+    iniciar(false)
+    expect(await excluir(MEDICO, 'ana@x.com')).toBe(403)
+    expect([h.banco.medicos.length, h.banco.pacientes.length, h.banco.consultas.length]).toEqual([4, 2, 2])
   })
   it('recusa sem login, e-mail errado, conta da clínica e quem tem receita, sem apagar nada', async () => {
     iniciar()

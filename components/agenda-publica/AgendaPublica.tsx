@@ -16,7 +16,7 @@ import { dataLocal, gerarConvite, porPeriodo } from './convite'
 type Props = { medicoSlug: string; clinicaSlug?: string }
 type Medico = { id: string; nome: string; especialidade: string | null; crm: string | null; foto_url: string | null; agenda_publica_config?: any }
 type Clinica = { id: string; nome: string; logo_url: string | null }
-type Resultado = { status: 'confirmado' | 'aguardando_confirmacao'; urlFormulario: string | null }
+type Resultado = { status: 'confirmado' | 'aguardando_confirmacao'; urlFormulario: string | null; data: string; horario: string }
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -96,6 +96,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
   const [horario, setHorario] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [resultado, setResultado] = useState<Resultado | null>(null)
+  const [dados, setDados] = useState<DadosPaciente>({ nome: '', telefone: '', email: '', motivo: '', primeiraConsulta: true })
   const refHorarios = useRef<HTMLElement>(null)
 
   const config = medico?.agenda_publica_config
@@ -174,7 +175,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
   async function enviar(d: DadosPaciente) {
     if (!data || !horario || enviando) return
     if (ehDemo()) {
-      setResultado({ status: config?.modo_aprovacao === 'manual' ? 'aguardando_confirmacao' : 'confirmado', urlFormulario: null })
+      setResultado({ status: config?.modo_aprovacao === 'manual' ? 'aguardando_confirmacao' : 'confirmado', urlFormulario: null, data, horario })
       return
     }
     setEnviando(true)
@@ -195,7 +196,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
       })
       const j = await res.json().catch(() => ({}))
       if (j.sucesso) {
-        setResultado({ status: j.status, urlFormulario: j.urlFormulario || null })
+        setResultado({ status: j.status, urlFormulario: j.urlFormulario || null, data, horario })
       } else if (res.status === 409) {
         notificar('Esse horário acabou de ser ocupado. Escolha outro.', 'erro')
         setHorario(null)
@@ -230,10 +231,10 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
     )
   }
 
-  if (resultado && data && horario) {
+  if (resultado) {
     return (
       <Confirmacao
-        resultado={resultado} data={data} horario={horario} duracao={duracao} medico={medico} clinica={clinica}
+        resultado={resultado} data={resultado.data} horario={resultado.horario} duracao={duracao} medico={medico} clinica={clinica}
         onOutra={() => { setResultado(null); setHorario(null); setTentativa(t => t + 1) }}
       />
     )
@@ -324,7 +325,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
       </main>
 
       {horario && data && (
-        <SeusDados quando={`${porExtenso(data)}, às ${horario}`} manual={config?.modo_aprovacao === 'manual'} enviando={enviando} onEnviar={enviar} onFechar={() => setHorario(null)} />
+        <SeusDados quando={`${porExtenso(data)}, às ${horario}`} manual={config?.modo_aprovacao === 'manual'} enviando={enviando} d={dados} setD={setDados} onEnviar={enviar} onFechar={() => setHorario(null)} />
       )}
     </CascaPublica>
   )
@@ -332,10 +333,10 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
 
 type DadosPaciente = { nome: string; telefone: string; email: string; motivo: string; primeiraConsulta: boolean }
 
-function SeusDados({ quando, manual, enviando, onEnviar, onFechar }: {
+function SeusDados({ quando, manual, enviando, d, setD, onEnviar, onFechar }: {
+  d: DadosPaciente; setD: React.Dispatch<React.SetStateAction<DadosPaciente>>
   quando: string; manual: boolean; enviando: boolean; onEnviar: (d: DadosPaciente) => void; onFechar: () => void
 }) {
-  const [d, setD] = useState<DadosPaciente>({ nome: '', telefone: '', email: '', motivo: '', primeiraConsulta: true })
   const [tentou, setTentou] = useState(false)
   const mudar = (p: Partial<DadosPaciente>) => setD(v => ({ ...v, ...p }))
   const erroNome = d.nome.trim().length < 2 ? 'Escreva seu nome completo.' : null

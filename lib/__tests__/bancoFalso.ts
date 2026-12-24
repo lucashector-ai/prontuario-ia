@@ -16,6 +16,7 @@ export function criarBancoFalso(estado: { banco: Record<string, any[]> }) {
       update: (d: any) => { op = 'update'; dados = d; return q },
       delete: () => { op = 'delete'; return q },
       eq: (c: string, v: any) => { filtros.push(l => l[c] === v); return q },
+      neq: (c: string, v: any) => { filtros.push(l => l[c] !== v); return q },
       in: (c: string, v: any[]) => { filtros.push(l => v.includes(l[c])); return q },
       is: (c: string, v: any) => { filtros.push(l => (l[c] ?? null) === v); return q },
       ilike: (c: string, v: string) => {

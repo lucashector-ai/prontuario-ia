@@ -76,6 +76,8 @@ export default function FormulariosPage() {
   const visiveis = useMemo(() => templates.filter(t => (tipo === 'Todos' || tipoDoTemplate(t) === tipo) && (!q || normalizarBusca(`${t.nome} ${t.especialidade || ''}`).includes(q))), [templates, tipo, q])
   const presentes = TIPOS_FORMULARIO.filter(k => templates.some(t => tipoDoTemplate(t) === k))
   const atual = visiveis.find(t => t.id === escolhido) || visiveis[0]
+  // O último formulário do tipo escolhido saiu: as abas somem, então volta para todos
+  useEffect(() => { if (tipo !== 'Todos' && !templates.some(t => tipoDoTemplate(t) === tipo)) setTipo('Todos') }, [templates, tipo])
   const abrir = (t: Template) => { setEscolhido(t.id); if (window.innerWidth <= 1100) setGaveta(true) }
 
   const acoes = (t: Template) => <>

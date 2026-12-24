@@ -135,9 +135,9 @@ export default function Pacientes() {
     if (demo) { sairSelecao(); avisoDemo(); return }
     if (!(await confirmar({ titulo: nome ? `Excluir ${nome}?` : `Excluir ${plural(ids.length, 'paciente', 'pacientes')}?`, mensagem: 'As consultas e os agendamentos também são apagados. Não dá para desfazer.', confirmar: 'Excluir', perigo: true }))) return
     setExcluindo(true)
-    ids.forEach(id => registrarAcesso({ acao: 'excluiu', recurso: 'paciente', recursoId: id, pacienteId: id, ...(nome ? { detalhes: { nome } } : {}), forcar: true }))
     const res = await Promise.all(ids.map(id => fetch('/api/pacientes?id=' + id, { method: 'DELETE' }).then(async r => ({ id, ok: r.ok, erro: r.ok ? '' : (await r.json().catch(() => ({}))).error }), () => ({ id, ok: false, erro: '' }))))
     const foram = new Set(res.filter(r => r.ok).map(r => r.id)), falhou = res.find(r => !r.ok)
+    foram.forEach(id => registrarAcesso({ acao: 'excluiu', recurso: 'paciente', recursoId: id, pacienteId: id, ...(nome ? { detalhes: { nome } } : {}), forcar: true }))
     setPacientes(l => (l || []).filter(p => !foram.has(p.id)))
     if (foram.size) notificar(plural(foram.size, 'paciente excluído', 'pacientes excluídos'))
     if (falhou) notificar(falhou.erro || `${plural(ids.length - foram.size, 'paciente não foi excluído', 'pacientes não foram excluídos')}. Confira a conexão e tente de novo.`, 'erro')

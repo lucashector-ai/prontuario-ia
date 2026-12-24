@@ -110,11 +110,14 @@ export default function SuperAdmin() {
     notificar('Plano atualizado')
   }
 
+  const adicionando = useRef(false)
   async function adicionarCreditos(e: React.FormEvent) {
     e.preventDefault()
     const n = Number(creditos)
-    if (!creditosPara || !(n > 0)) return
+    if (!creditosPara || !(n > 0) || adicionando.current) return
+    adicionando.current = true
     const r = await chamar(token, 'add_creditos', { clinica_id: creditosPara.id, creditos: n })
+    adicionando.current = false
     if (!r.ok) return avisarErro('Os créditos não foram adicionados.', r.erro)
     setCreditosPara(null)
     notificar(`${n} créditos adicionados`)

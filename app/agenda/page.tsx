@@ -366,9 +366,15 @@ function AgendaContent() {
   const trocar = (ag: any) => setAgendamentos(l => l.map(a => (a.id === ag.id ? { ...a, ...ag } : a)))
   const concluirForm = (ag: any) => { setAberto(null); irPara(new Date(ag.data_hora)); setSelId(ag.id) }
 
+  // Trava desde o clique: a gravação só começa depois das confirmações
+  const salvandoForm = useRef(false)
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (salvando) return
+    if (salvandoForm.current) return
+    salvandoForm.current = true
+    try { await gravarForm() } finally { salvandoForm.current = false }
+  }
+  const gravarForm = async () => {
     const quando = new Date(form.data_hora)
     if (isNaN(quando.getTime())) { notificar('Escolha a data e a hora.', 'erro'); return }
     const ag = aberto?.ag
@@ -510,7 +516,9 @@ function AgendaContent() {
       const dias: number[] = Array.isArray(w.preferencia_dias) ? w.preferencia_dias : []
       return (!dias.length || dias.includes(d.getDay())) && (!w.preferencia_periodo || w.preferencia_periodo === 'qualquer' || w.preferencia_periodo === per)
     }).slice(0, 3)
-    if (sugestoes.length) setVaga({ ag, sugestoes })
+    if (!sugestoes.length) return
+    setVaga({ ag, sugestoes })
+    if (!comLateral) setSelId(null)   // a gaveta do detalhe ficaria por cima da sugestão
   }
 
   const marcarEsperaAgendada = async (id: string, agendamentoId: string) => {

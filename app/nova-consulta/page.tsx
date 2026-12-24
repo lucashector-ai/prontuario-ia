@@ -210,7 +210,7 @@ function NovaConsulta() {
 
         {c.estado === 'ouvindo' && <CartaoOuvindo c={c} onTelaCheia={() => setMinimizada(false)} />}
         {c.estado === 'erro' && <CartaoErro c={c} onGravar={() => { c.recomecar(); setTela('pronta') }} onEscrever={() => setEscrevendo(true)} />}
-        {pronto && <CartaoRevisao key={c.consultaId || 'nova'} c={c} aba={aba} onAba={setAba} medico={medico} pessoa={pessoa} pacienteId={paciente?.id || null} avulso={receita.avulso}
+        {pronto && <CartaoRevisao key={c.rodada} c={c} aba={aba} onAba={setAba} medico={medico} pessoa={pessoa} pacienteId={paciente?.id || null} avulso={receita.avulso}
           telefone={bruto?.telefone || paciente?.telefone} nomeModelo={modelo && modelo.nome !== 'SOAP' ? modelo.nome : undefined} onReceitar={receita.receitar} />}
       </div>
 

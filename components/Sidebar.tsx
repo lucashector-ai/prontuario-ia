@@ -42,6 +42,7 @@ export function Sidebar({ rail = false, onAlternar }: { rail?: boolean; onAltern
   const [ocultos, setOcultos] = useState<string[]>([])
   const [editando, setEditando] = useState(false)
   const [mac, setMac] = useState(false)
+  useEffect(() => { if (rail) setEditando(false) }, [rail])
   // O tour guiado abre a seção que está explicando, mesmo se a pessoa a deixou recolhida
   const [secaoDoTour, setSecaoDoTour] = useState<string | null>(null)
   useEffect(() => {
