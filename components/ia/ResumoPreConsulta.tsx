@@ -8,7 +8,8 @@
  *   <ResumoPreConsulta pacienteId="x" medicoId="y" demo />   // dados de exemplo, sem rede
  */
 import React, { useCallback, useEffect, useState } from 'react'
-import { Sparkles, RefreshCw, TriangleAlert, MessageCircleQuestion, Circle, CircleAlert } from '@/components/icones'
+import { RefreshCw, TriangleAlert, MessageCircleQuestion, Circle, CircleAlert } from '@/components/icones'
+import { consultasDemo, idadeDe, pacienteDemo } from '@/lib/demo-dados'
 import { tokens } from '@/lib/design-tokens'
 import { Icon, Overline, Badge } from '@/components/ui'
 import type { RespostaResumoPreConsulta } from '@/app/api/resumo-pre-consulta/tipos'
@@ -32,14 +33,14 @@ const DEMO: RespostaResumoPreConsulta = {
     pontos: [
       'Há 32 dias: enalapril aumentado para 20 mg 12/12h (PA 152/94).',
       'Pré-consulta: relata tosse seca há 3 semanas, pior à noite.',
-      'Hemograma e perfil lipídico solicitados — resultado ainda não anexado.',
+      'Hemograma e perfil lipídico solicitados, resultado ainda não anexado.',
       'Retorno de 30 dias pendente desde a última consulta.',
       'WhatsApp (ontem): perguntou se pode tomar o remédio em jejum.',
     ],
     alertas: [
       'Alergia: dipirona',
       'Tosse seca pode ser efeito adverso do IECA (enalapril).',
-      'Diabetes tipo 2 associado — atenção à função renal com IECA.',
+      'Diabetes tipo 2 associado, atenção à função renal com IECA.',
     ],
     perguntas_sugeridas: [
       'A tosse começou depois do aumento do enalapril?',
@@ -47,6 +48,22 @@ const DEMO: RespostaResumoPreConsulta = {
       'Trouxe o resultado do perfil lipídico?',
     ],
   },
+}
+
+/** No demo, o exemplo segue a ficha do paciente fictício aberto. */
+function exemplo(id: string | null | undefined): RespostaResumoPreConsulta {
+  const p = pacienteDemo(id)
+  if (!p) return DEMO
+  const c = consultasDemo(p)[0]
+  return {
+    ...DEMO, paciente: { nome: p.nome, idade: idadeDe(p.data_nascimento), sexo: p.sexo, convenio: p.convenio },
+    resumo: {
+      destaque: c ? `Última consulta há ${p.ultimaHaDias} dias. ${c.avaliacao}` : 'Primeira consulta na clínica.',
+      pontos: [p.comorbidades && `Tem ${p.comorbidades.toLowerCase()}.`, p.medicamentos_uso && `Usa ${p.medicamentos_uso}.`, c && `Conduta anterior: ${c.plano}`].filter(Boolean) as string[],
+      alertas: p.alergias ? [`Alergia: ${p.alergias.toLowerCase()}`] : [],
+      perguntas_sugeridas: c ? ['Como passou desde a última consulta?', 'Conseguiu seguir o que foi combinado?'] : ['Tem alguma doença ou cirurgia anterior?', 'Usa algum remédio todos os dias?'],
+    },
+  }
 }
 
 export function ResumoPreConsulta({ pacienteId, medicoId, demo, style }: Props) {
@@ -57,7 +74,7 @@ export function ResumoPreConsulta({ pacienteId, medicoId, demo, style }: Props) 
   const carregar = useCallback(async (forcar = false) => {
     if (demo) {
       setCarregando(true); setErro(false)
-      setTimeout(() => { setDados({ ...DEMO, gerado_em: new Date().toISOString() }); setCarregando(false) }, forcar ? 700 : 400)
+      setTimeout(() => { setDados({ ...exemplo(pacienteId), gerado_em: new Date().toISOString() }); setCarregando(false) }, forcar ? 700 : 400)
       return
     }
     if (!pacienteId) return
@@ -91,14 +108,10 @@ export function ResumoPreConsulta({ pacienteId, medicoId, demo, style }: Props) 
     }}>
       {/* Cabeçalho */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{
-          width: 30, height: 30, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center',
-          background: T.brand.primarySubtle, color: T.brand.primary, border: `1px solid ${T.brand.primaryAccentLight}`,
-        }}><Icon icon={Sparkles} size={15} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Antes da consulta</h3>
           <span style={{ fontSize: 12, color: T.text.quaternary }}>
-            {carregando ? 'Lendo o histórico…' : dados?.fonte === 'dados' ? 'Resumo dos dados (IA indisponível)' : dados?.fonte === 'primeira' ? 'Sem histórico' : hora ? 'Resumo da IA · ' + hora : 'Resumo da IA'}
+            {carregando ? 'Lendo o histórico…' : dados?.fonte === 'dados' ? 'Resumo dos dados (IA indisponível)' : dados?.fonte === 'primeira' ? 'Sem histórico' : hora ? 'Resumo da IA, ' + hora : 'Resumo da IA'}
           </span>
         </div>
         <button type="button" onClick={() => carregar(true)} disabled={carregando} title="Atualizar resumo"
@@ -125,11 +138,11 @@ export function ResumoPreConsulta({ pacienteId, medicoId, demo, style }: Props) 
 
       {/* Erro (discreto) */}
       {erro && !carregando && !r && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: T.text.secondary }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: T.text.secondary }}>
           <Icon icon={CircleAlert} size={14} color={T.text.tertiary} />
           <span style={{ flex: 1 }}>Não deu para montar o resumo agora.</span>
           <button type="button" onClick={() => carregar(true)}
-            style={{ border: 'none', background: 'none', padding: 0, color: T.brand.primary, fontWeight: 600, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>
+            style={{ border: 'none', background: 'none', padding: 0, color: T.brand.primary, fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>
             Tentar de novo
           </button>
         </div>
@@ -144,11 +157,11 @@ export function ResumoPreConsulta({ pacienteId, medicoId, demo, style }: Props) 
           {r.alertas.length > 0 && (
             <div style={{
               display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 10,
-              background: T.status.dangerBg, border: `1px solid ${T.status.dangerLight}`,
+              background: 'var(--atencao-fundo)',
             }}>
               {r.alertas.map((a, i) => (
-                <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, lineHeight: 1.45, color: T.status.dangerText }}>
-                  <TriangleAlert size={13} strokeWidth={1.8} style={{ flexShrink: 0, marginTop: 2, color: T.status.danger }} />
+                <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, lineHeight: 1.45, color: T.text.primary }}>
+                  <TriangleAlert size={13} strokeWidth={1.8} style={{ flexShrink: 0, marginTop: 2, color: 'var(--atencao)' }} />
                   <span>{a}</span>
                 </div>
               ))}
@@ -161,7 +174,7 @@ export function ResumoPreConsulta({ pacienteId, medicoId, demo, style }: Props) 
               <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 7 }}>
                 {r.pontos.map((p, i) => (
                   <li key={i} style={{ display: 'flex', gap: 9, fontSize: 13, lineHeight: 1.5, color: T.text.strong }}>
-                    <Circle size={6} fill={T.brand.primary} strokeWidth={0} style={{ flexShrink: 0, marginTop: 7 }} />
+                    <Circle size={5} fill="var(--texto-3)" strokeWidth={0} aria-hidden style={{ flexShrink: 0, marginTop: 8 }} />
                     <span style={{ minWidth: 0 }}>{p}</span>
                   </li>
                 ))}
@@ -175,11 +188,10 @@ export function ResumoPreConsulta({ pacienteId, medicoId, demo, style }: Props) 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {r.perguntas_sugeridas.map((q, i) => (
                   <div key={i} style={{
-                    display: 'flex', gap: 8, alignItems: 'flex-start', padding: '8px 10px', borderRadius: 10,
-                    background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}`,
-                    fontSize: 12.5, lineHeight: 1.45, color: T.text.strong,
+                    display: 'flex', gap: 8, alignItems: 'flex-start',
+                    fontSize: 13, lineHeight: 1.45, color: T.text.strong,
                   }}>
-                    <MessageCircleQuestion size={14} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 1, color: T.brand.primary }} />
+                    <MessageCircleQuestion size={14} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 2, color: 'var(--icone)' }} />
                     <span>{q}</span>
                   </div>
                 ))}

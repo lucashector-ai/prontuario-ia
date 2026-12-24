@@ -44,7 +44,7 @@ export const MODELOS_DEMO: ModeloProntuario[] = [
     ],
   },
   {
-    id: 'demo-2', nome: 'Primeira consulta — check-up', especialidade: 'Clínica Médica',
+    id: 'demo-2', nome: 'Primeira consulta, check-up', especialidade: 'Clínica Médica',
     criado_em: new Date(Date.now() - 40 * 864e5).toISOString(),
     secoes: [
       { id: 'motivo', titulo: 'Motivo e queixas', instrucao: 'Motivo do check-up e queixas atuais.', obrigatoria: true, soap: 'subjetivo' },

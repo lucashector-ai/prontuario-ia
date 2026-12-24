@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { UserPlus } from '@/components/icones'
+import { comDemo } from '@/lib/demo'
 import { tokens } from '@/lib/design-tokens'
 import { Avatar, Button, EmptyState, Icon, Modal, SearchInput } from '@/components/ui'
 
@@ -25,8 +26,10 @@ type Props = {
 export function ModalSelecionarPaciente({ pacientes, onSelecionar, onFechar, permitirAvulsa = true, titulo = 'Selecionar paciente' }: Props) {
   const [busca, setBusca] = useState('')
 
-  const filtrados = busca
-    ? pacientes.filter(p => p.nome.toLowerCase().includes(busca.toLowerCase()) || (p.cpf || '').replace(/\D/g, '').includes(busca.replace(/\D/g, '')))
+  const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const termo = plano(busca.trim()), digitos = busca.replace(/\D/g, '')
+  const filtrados = termo
+    ? pacientes.filter(p => plano(p.nome || '').includes(termo) || (digitos.length > 2 && (p.cpf || '').replace(/\D/g, '').includes(digitos)))
     : pacientes
 
   return (
@@ -42,10 +45,10 @@ export function ModalSelecionarPaciente({ pacientes, onSelecionar, onFechar, per
           <EmptyState
             icon={UserPlus}
             titulo="Nenhum paciente cadastrado"
-            acao={<a href="/pacientes" style={{ fontSize: 13, color: T.brand.primary, fontWeight: 600, textDecoration: 'none' }}>Cadastrar primeiro paciente</a>}
+            acao={<a href={comDemo('/pacientes')} style={{ fontSize: 13, color: 'var(--azul-texto)', fontWeight: 500, textDecoration: 'none' }}>Cadastrar primeiro paciente</a>}
           />
         ) : filtrados.length === 0 ? (
-          <p style={{ fontSize: 12.5, color: T.text.tertiary, padding: 24, textAlign: 'center', margin: 0 }}>Nenhum resultado para &quot;{busca}&quot;</p>
+          <p style={{ fontSize: 13.5, color: T.text.tertiary, padding: 24, textAlign: 'center', margin: 0 }}>Ninguém encontrado com “{busca}”. Confira o nome ou o CPF.</p>
         ) : (
           filtrados.map(p => (
             <button
@@ -55,13 +58,13 @@ export function ModalSelecionarPaciente({ pacientes, onSelecionar, onFechar, per
               onMouseEnter={e => (e.currentTarget.style.background = T.bg.hover)}
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
               style={{
-                all: 'unset', cursor: 'pointer', boxSizing: 'border-box', width: '100%',
-                display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderRadius: 10,
+                font: 'inherit', textAlign: 'left', border: 0, background: 'transparent', cursor: 'pointer', boxSizing: 'border-box', width: '100%',
+                display: 'flex', alignItems: 'center', gap: 12, padding: 8, minHeight: 46, borderRadius: 10,
               }}
             >
               <Avatar nome={p.nome} size={30} />
               <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.3, minWidth: 0 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.nome}</span>
+                <span style={{ fontSize: 13.5, fontWeight: 500, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.nome}</span>
                 {p.telefone && <span style={{ fontSize: 12, color: T.text.quaternary }}>{p.telefone}</span>}
               </span>
             </button>
@@ -70,12 +73,12 @@ export function ModalSelecionarPaciente({ pacientes, onSelecionar, onFechar, per
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${T.border.muted}` }}>
-        <a href="/pacientes" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: T.brand.primary, fontWeight: 600, textDecoration: 'none' }}>
+        <a href={comDemo('/pacientes')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--azul-texto)', fontWeight: 500, textDecoration: 'none' }}>
           <Icon icon={UserPlus} size={15} />
           Cadastrar novo paciente
         </a>
         {permitirAvulsa && (
-          <Button variant="secondary" size="sm" onClick={() => onSelecionar(null)}>Consulta avulsa</Button>
+          <Button variant="secondary" size="sm" onClick={() => onSelecionar(null)}>Sem paciente</Button>
         )}
       </div>
     </Modal>

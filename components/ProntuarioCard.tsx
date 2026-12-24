@@ -1,220 +1,107 @@
 'use client'
-import { log } from '@/lib/logger'
-
+/**
+ * O prontuário em linhas (rótulo à esquerda, texto à direita). Com `onEditar`, o texto é editável no lugar.
+ * Usado na Nova consulta, no Consultório, no Ditado e no Histórico.
+ */
 import { useLayoutEffect, useRef } from 'react'
-import { TriangleAlert, Sparkles, Tag, History } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
-import { Badge, Icon } from '@/components/ui'
+import { CircleAlert, TriangleAlert } from '@/components/icones'
+import { PARTES, temConteudo, type CampoSoap, type Prontuario } from '@/components/consulta/useConsulta'
 
-const T = tokens
-
-interface CID { codigo: string; descricao: string; justificativa: string }
-interface Hipotese { nome: string; probabilidade: string; justificativa: string }
-interface Prontuario { subjetivo: string; objetivo: string; avaliacao: string; plano: string; cids: CID[]; alertas: string[]; hipoteses?: Hipotese[]; resumo_copiloto?: string }
-interface Insight { tipo: string; texto: string }
-interface Props {
-  prontuario: Prontuario
-  onCopiar?: () => void
-  nomeMedico?: string
-  crm?: string
-  medico?: any
-  pacienteId?: string
-  insights?: Insight[]
-  padroes?: string
-  totalConsultas?: number
-  /** Quando informado, as seções SOAP viram campos editáveis. */
-  onEditarSecao?: (key: 'subjetivo' | 'objetivo' | 'avaliacao' | 'plano', valor: string) => void
-}
-
-const secoes = [
-  { key: 'subjetivo', letra: 'S', titulo: 'Subjetivo' },
-  { key: 'objetivo', letra: 'O', titulo: 'Objetivo' },
-  { key: 'avaliacao', letra: 'A', titulo: 'Avaliação' },
-  { key: 'plano', letra: 'P', titulo: 'Plano' },
-] as const
-
-/** Abre o prontuário em HTML para impressão/PDF (mesma chamada que o card fazia antes). */
-export async function exportarProntuarioPdf(prontuario: any, medico: any) {
-  try {
-    const res = await fetch('/api/pdf', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prontuario, medico }),
-    })
-    const html = await res.text()
-    const blob = new Blob([html], { type: 'text/html' })
-    const url = URL.createObjectURL(blob)
-    const win = window.open(url, '_blank')
-    if (win) {
-      win.addEventListener('load', () => {
-        setTimeout(() => { win.print() }, 500)
-      })
-    }
-  } catch (e) { log.error(e) }
-}
-
-function Rotulo({ children }: { children: React.ReactNode }) {
-  return <span style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary }}>{children}</span>
-}
-
-function TileLetra({ children }: { children: React.ReactNode }) {
-  return (
-    <span style={{
-      width: 30, height: 30, borderRadius: 10, background: T.brand.primarySubtle, color: T.brand.primary,
-      display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600, flexShrink: 0,
-    }}>{children}</span>
-  )
-}
-
-/** Textarea sem borda que cresce com o conteúdo. */
-function TextoEditavel({ valor, onChange }: { valor: string; onChange: (v: string) => void }) {
+/** Texto que cresce com o conteúdo, sem caixa. */
+function Texto({ valor, rotulo, onChange }: { valor: string; rotulo: string; onChange: (v: string) => void }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    el.style.height = 'auto'
-    el.style.height = el.scrollHeight + 'px'
+    const ajusta = () => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px' }
+    ajusta()
+    const o = new ResizeObserver(([e]) => { if (e.contentRect.width !== largura) { largura = e.contentRect.width; ajusta() } })
+    let largura = el.clientWidth
+    o.observe(el)
+    return () => o.disconnect()
   }, [valor])
-  return (
-    <textarea
-      ref={ref}
-      value={valor}
-      onChange={e => onChange(e.target.value)}
-      rows={2}
-      style={{
-        width: '100%', boxSizing: 'border-box', border: 'none', outline: 'none', resize: 'none', background: 'transparent',
-        padding: 0, margin: 0, fontSize: 13.5, lineHeight: 1.65, color: T.text.strong, fontFamily: 'inherit', minHeight: 44,
-        overflow: 'hidden',
-      }}
-    />
+  return <textarea ref={ref} className="pc-texto" aria-label={rotulo} value={valor} onChange={e => onChange(e.target.value)} rows={1} placeholder="Escreva aqui" />
+}
+
+function Linha({ titulo, children }: { titulo: React.ReactNode; children: React.ReactNode }) {
+  return <section className="pc-linha"><h3>{titulo}</h3><div className="pc-valor">{children}</div></section>
+}
+
+const CHANCE: Record<string, string> = { alta: 'mais provável', media: 'possível', 'média': 'possível', baixa: 'menos provável' }
+
+export function ProntuarioCard({ prontuario, nomeModelo, onEditar, onEditarSecao, acao }: {
+  prontuario: Prontuario
+  nomeModelo?: string
+  onEditar?: (campo: CampoSoap, valor: string) => void
+  onEditarSecao?: (i: number, conteudo: string) => void
+  /** Ação de cada parte (ex.: copiar). */
+  acao?: (titulo: string, texto: string) => React.ReactNode
+}) {
+  const secoes = Array.isArray(prontuario.secoes) ? prontuario.secoes : []
+  const linha = (k: string, titulo: string, texto: string, mudar?: (v: string) => void) => (
+    <Linha key={k} titulo={<>{titulo}{acao && temConteudo(texto) && acao(titulo, texto)}</>}>
+      {mudar ? <Texto valor={texto} rotulo={titulo} onChange={mudar} /> : <p style={temConteudo(texto) ? undefined : { color: 'var(--texto-3)' }}>{texto || 'Não mencionado na consulta'}</p>}
+    </Linha>
   )
-}
-
-const PROB: Record<string, { tone: 'danger' | 'pending' | 'success'; label: string }> = {
-  alta: { tone: 'danger', label: 'Alta' },
-  media: { tone: 'pending', label: 'Média' },
-  baixa: { tone: 'success', label: 'Baixa' },
-}
-
-export function ProntuarioCard({ prontuario, nomeMedico, crm, insights, padroes, totalConsultas, onEditarSecao }: Props) {
-  const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
-  const corInsight = (tipo: string) => tipo === 'alerta' ? T.status.danger : tipo === 'melhora' ? T.status.success : tipo === 'piora' ? T.status.warning : T.brand.primary
-  const iconeInsight = (tipo: string) => tipo === 'recorrencia' ? '↻' : tipo === 'melhora' ? '↑' : tipo === 'piora' ? '↓' : tipo === 'alerta' ? '!' : '+'
-
+  const soap = PARTES.map(({ campo, titulo }) => linha(campo, titulo, prontuario[campo] || '', onEditar && (v => onEditar(campo, v))))
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {(prontuario.alertas?.length > 0 || prontuario.resumo_copiloto) && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 12 }}>
-          {prontuario.alertas?.length > 0 && (
-            <div style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 10, background: T.status.dangerBg, color: T.status.danger }}>
-              <Icon icon={TriangleAlert} size={16} style={{ marginTop: 1 }} />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-                <span style={{ fontSize: 13, fontWeight: 600 }}>Alertas clínicos</span>
-                {prontuario.alertas.map((a, i) => (
-                  <span key={i} style={{ fontSize: 12.5, lineHeight: 1.5, color: T.status.dangerDark }}>{a}</span>
-                ))}
-              </div>
-            </div>
-          )}
-          {prontuario.resumo_copiloto && (
-            <div style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 10, background: T.brand.primarySubtle, color: T.brand.primary }}>
-              <Icon icon={Sparkles} size={16} style={{ marginTop: 1 }} />
-              <p style={{ fontSize: 12.5, color: T.brand.primaryDark, margin: 0, lineHeight: 1.5 }}>
-                <strong style={{ fontWeight: 600 }}>Copiloto:</strong> {prontuario.resumo_copiloto}
-              </p>
-            </div>
-          )}
+    <div className="pc">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      {!!prontuario.alertas?.length && (
+        <div className="pc-aviso" role="note">
+          <TriangleAlert size={18} aria-hidden />
+          <div><b>Atenção</b>{prontuario.alertas.map((a, i) => <div key={i}>{a}</div>)}</div>
         </div>
       )}
+      {prontuario.resumo_copiloto && <div className="pc-aviso pc-neutro" role="note"><CircleAlert size={18} aria-hidden /><div><b>Comparado com as consultas anteriores</b><div>{prontuario.resumo_copiloto}</div></div></div>}
 
-      {secoes.map(({ key, letra, titulo }) => (
-        <div key={key} style={{ display: 'flex', gap: 14, padding: '16px 0', borderBottom: `1px solid ${T.border.muted}` }}>
-          <TileLetra>{letra}</TileLetra>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <Rotulo>{titulo}</Rotulo>
-            {onEditarSecao ? (
-              <TextoEditavel valor={(prontuario as any)[key] || ''} onChange={v => onEditarSecao(key, v)} />
-            ) : (
-              <p style={{ fontSize: 13.5, color: T.text.strong, lineHeight: 1.65, margin: 0, whiteSpace: 'pre-line' }}>
-                {(prontuario as any)[key] || 'Não mencionado na consulta'}
-              </p>
-            )}
-          </div>
-        </div>
-      ))}
+      {secoes.length > 0 ? <>
+        {nomeModelo && <p className="pc-modelo">Modelo {nomeModelo}</p>}
+        {secoes.map((s, i) => linha('s' + i, s.titulo, s.conteudo || '', onEditarSecao && (v => onEditarSecao(i, v))))}
+        <details className="pc-resumo">
+          <summary>Resumo em quatro partes, usado no histórico e nos relatórios</summary>
+          {soap}
+        </details>
+      </> : soap}
 
-      {prontuario.cids?.length > 0 && (
-        <div style={{ display: 'flex', gap: 14, padding: '16px 0', borderBottom: `1px solid ${T.border.muted}` }}>
-          <TileLetra><Icon icon={Tag} size={15} /></TileLetra>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Rotulo>CID-10 sugeridos</Rotulo>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {prontuario.cids.map((cid, i) => (
-                <span key={i} title={cid.justificativa || undefined} style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 11px', borderRadius: 10,
-                  border: `1px solid ${T.border.default}`, fontSize: 13, color: T.text.primary,
-                }}>
-                  <span className="mono" style={{ fontSize: 12, fontWeight: 500, color: T.brand.primary }}>{cid.codigo}</span>
-                  {cid.descricao}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
+      {!!prontuario.cids?.length && (
+        <Linha titulo="CID sugerido">
+          <ul className="pc-cids">{prontuario.cids.map((c, i) => <li key={i} title={c.justificativa || undefined}><b>{c.codigo}</b>{c.descricao}</li>)}</ul>
+        </Linha>
       )}
-
-      {prontuario.hipoteses && prontuario.hipoteses.length > 0 && (
-        <div style={{ display: 'flex', gap: 14, padding: '16px 0', borderBottom: `1px solid ${T.border.muted}` }}>
-          <TileLetra>H</TileLetra>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Rotulo>Hipóteses diagnósticas</Rotulo>
-            {prontuario.hipoteses.map((h, i) => {
-              const p = PROB[(h.probabilidade || '').toLowerCase()]
-              return (
-                <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{h.nome}</span>
-                    {h.probabilidade && <Badge tone={p?.tone || 'neutral'}>{p?.label || h.probabilidade}</Badge>}
-                  </span>
-                  {h.justificativa && <span style={{ fontSize: 12.5, color: T.text.secondary, lineHeight: 1.5 }}>{h.justificativa}</span>}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {insights && insights.length > 0 && (
-        <div style={{ display: 'flex', gap: 14, padding: '16px 0', borderBottom: `1px solid ${T.border.muted}` }}>
-          <TileLetra><Icon icon={History} size={15} /></TileLetra>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Rotulo>Histórico comparativo</Rotulo>
-              {totalConsultas ? <span style={{ fontSize: 12, color: T.text.tertiary }}>{totalConsultas} consulta{totalConsultas !== 1 ? 's' : ''} anteriores</span> : null}
-            </span>
-            {padroes && <p style={{ fontSize: 12.5, color: T.text.secondary, margin: 0, lineHeight: 1.5 }}>{padroes}</p>}
-            {insights.map((ins, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: corInsight(ins.tipo), flexShrink: 0, width: 14 }}>{iconeInsight(ins.tipo)}</span>
-                <p style={{ fontSize: 12.5, color: T.text.strong, margin: 0, lineHeight: 1.5 }}>{ins.texto}</p>
-              </div>
+      {Array.isArray(prontuario.hipoteses) && prontuario.hipoteses.length > 0 && (
+        <Linha titulo="Hipóteses da IA">
+          <ul className="pc-hipoteses">
+            {prontuario.hipoteses.map((h: any, i) => (
+              <li key={i}><b>{h.nome || h.descricao || h.titulo || String(h)}</b>{h.probabilidade && <span>, {CHANCE[String(h.probabilidade).toLowerCase()] || String(h.probabilidade).toLowerCase()}</span>}{h.justificativa && <div>{h.justificativa}</div>}</li>
             ))}
-          </div>
-        </div>
-      )}
-
-      {/* Assinatura */}
-      {nomeMedico && (
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, padding: '16px 0 4px' }}>
-          <div>
-            <p style={{ fontSize: 12, color: T.text.tertiary, margin: '0 0 2px' }}>{hoje}</p>
-            <p style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary, margin: 0 }}>{nomeMedico}</p>
-            {crm && <p className="mono" style={{ fontSize: 12, color: T.text.tertiary, margin: 0 }}>{crm}</p>}
-          </div>
-          <div style={{ textAlign: 'center', borderTop: `1px solid ${T.border.strong}`, paddingTop: 6, minWidth: 120 }}>
-            <p style={{ fontSize: 12, color: T.text.tertiary, margin: 0 }}>assinatura</p>
-          </div>
-        </div>
+          </ul>
+        </Linha>
       )}
     </div>
   )
 }
+
+const CSS = `
+.pc { display: flex; flex-direction: column; min-width: 0; }
+.pc-linha { display: flex; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--linha); min-width: 0; }
+.pc > .pc-linha:last-of-type { border-bottom: 0; }
+.pc-linha h3 { margin: 0; width: 140px; flex: none; font-size: 13px; font-weight: 500; line-height: 1.7; color: var(--texto-3); }
+.pc-valor { flex: 1; min-width: 0; font-size: 14px; line-height: 1.6; color: var(--texto); }
+.pc-valor p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pc textarea.pc-texto { display: block; width: calc(100% + 16px); box-sizing: border-box; margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: 8px; outline: 0; resize: none; overflow: hidden; background: none; font: inherit; line-height: 1.6; color: inherit; transition: background-color .2s, box-shadow .2s; }
+.pc textarea.pc-texto:hover { background: var(--apagado); }
+.pc textarea.pc-texto:focus { background: #fff; box-shadow: 0 0 0 1px var(--azul); }
+.pc-cids { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-cids li { display: inline-flex; gap: 8px; padding: 4px 10px; border: 1px solid var(--contorno); border-radius: 8px; font-size: 13px; font-weight: 500; }
+.pc-cids b { font-weight: 500; color: var(--texto-3); font-variant-numeric: tabular-nums; }
+.pc-hipoteses { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pc-hipoteses b { font-weight: 500; } .pc-hipoteses span, .pc-hipoteses div { color: var(--texto-2); font-size: 13.5px; }
+.pc-aviso { display: flex; gap: 10px; margin: 12px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--atencao-fundo); font-size: 13.5px; line-height: 1.5; color: var(--texto); }
+.pc-aviso svg { flex: none; margin-top: 1px; color: var(--atencao); } .pc-aviso b { display: block; font-weight: 600; }
+.pc-neutro { background: var(--apagado); } .pc-neutro svg { color: var(--icone); }
+.pc-modelo { margin: 14px 0 0; font-size: 13px; color: var(--texto-3); }
+.pc-resumo { padding: 4px 0; border-bottom: 1px solid var(--linha); } .pc-resumo summary { padding: 12px 0; font-size: 13px; font-weight: 500; color: var(--texto-2); cursor: pointer; }
+.pc-resumo .pc-linha:last-child { border-bottom: 0; }
+@media (max-width: 760px) { .pc-linha { flex-direction: column; gap: 6px; } .pc-linha h3 { width: auto; } .pc-valor { font-size: 15px; } }
+`

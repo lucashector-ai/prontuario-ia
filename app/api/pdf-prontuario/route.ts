@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { contextoDaRequisicao, regraDoProntuario } from '@/lib/acesso'
+import { log } from '@/lib/logger'
 import { esc } from '@/lib/documentos-html'
 
 export async function GET(req: NextRequest) {
@@ -91,7 +92,7 @@ export async function GET(req: NextRequest) {
 
     const alertasHtml = (c.alertas || []).length > 0 ? `
       <div class="alertas">
-        <div class="alertas-label">⚠ Alertas clínicos</div>
+        <div class="alertas-label">Alertas clínicos</div>
         ${c.alertas.map((a: string) => `<div class="alerta-item">${esc(a)}</div>`).join('')}
       </div>` : ''
 
@@ -106,13 +107,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
   .page{max-width:none;margin:0;padding:32px 40px;box-shadow:none;border-radius:0}
   .no-print{display:none !important}
 }
-.btn{position:fixed;top:20px;right:20px;padding:10px 20px;background:#6043C1;color:#fff;border:none;border-radius:10px;font-size:13px;cursor:pointer;font-weight:600;box-shadow:0 4px 12px rgba(96,67,193,0.3);z-index:100}
-.header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:20px;border-bottom:3px solid #6043C1;margin-bottom:28px;gap:20px}
+.btn{position:fixed;top:20px;right:20px;padding:10px 20px;background:#3F6BDA;color:#fff;border:none;border-radius:10px;font-size:13px;cursor:pointer;font-weight:600;box-shadow:0 4px 12px rgba(63,107,218,0.3);z-index:100}
+.header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:20px;border-bottom:3px solid #3F6BDA;margin-bottom:28px;gap:20px}
 .clinic-block{flex:1}
 .clinic-name{font-size:22px;font-weight:800;color:#111827;margin-bottom:6px;letter-spacing:-0.3px}
 .clinic-info{font-size:11px;color:#6b7280;line-height:1.6}
 .doc-type{text-align:right;flex-shrink:0}
-.doc-type-label{font-size:10px;font-weight:700;color:#6043C1;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px}
+.doc-type-label{font-size:10px;font-weight:700;color:#3F6BDA;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:3px}
 .doc-type-title{font-size:16px;font-weight:700;color:#111827}
 .doc-type-date{font-size:11px;color:#6b7280;margin-top:2px}
 .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
@@ -121,22 +122,23 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 .info-value{font-size:14px;font-weight:700;color:#111827;margin-bottom:3px}
 .info-sub{font-size:11px;color:#6b7280;line-height:1.5}
 .section{margin-bottom:18px;page-break-inside:avoid}
-.section-label{font-size:10px;font-weight:700;color:#6043C1;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
-.section-content{font-size:13px;line-height:1.75;color:#111827;padding:14px 16px;background:#fafafa;border-left:3px solid #6043C1;border-radius:6px}
+.section-label{font-size:10px;font-weight:700;color:#3F6BDA;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
+.section-content{font-size:13px;line-height:1.75;color:#111827;padding:14px 16px;background:#fafafa;border-left:3px solid #3F6BDA;border-radius:6px}
 .cids-list{display:flex;flex-direction:column;gap:6px}
-.cid-item{display:flex;gap:12px;align-items:center;padding:8px 12px;background:#ede9fb;border-radius:8px}
-.cid-code{font-family:monospace;font-weight:700;font-size:12px;color:#6043C1;background:white;padding:3px 8px;border-radius:5px;flex-shrink:0}
+.cid-item{display:flex;gap:12px;align-items:center;padding:8px 12px;background:#F0F3FA;border-radius:8px}
+.cid-code{font-family:monospace;font-weight:700;font-size:12px;color:#3F6BDA;background:white;padding:3px 8px;border-radius:5px;flex-shrink:0}
 .cid-desc{font-size:12px;color:#374151}
 .hipoteses-list{display:flex;flex-direction:column;gap:10px}
-.hipotese-item{padding:10px 12px;background:#fafafa;border-radius:8px;border-left:3px solid #6043C1}
+.hipotese-item{padding:10px 12px;background:#fafafa;border-radius:8px;border-left:3px solid #3F6BDA}
 .hipotese-header{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
-.hipotese-num{width:20px;height:20px;border-radius:50%;background:#ede9fb;color:#6043C1;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.hipotese-num{width:20px;height:20px;border-radius:50%;background:#F0F3FA;color:#3F6BDA;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
 .hipotese-nome{font-size:13px;font-weight:700;color:#111827}
 .hipotese-prob{font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:0.04em}
 .hipotese-just{font-size:11px;color:#6b7280;margin:4px 0 0 28px;line-height:1.5}
 .alertas{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px 16px;margin-bottom:20px}
 .alertas-label{font-size:11px;font-weight:700;color:#991b1b;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px}
 .alerta-item{font-size:12px;color:#991b1b;line-height:1.6;padding:4px 0}
+.rascunho{border:1.5px solid #B45309;color:#7C3D06;background:#FFF7ED;border-radius:10px;padding:12px 16px;font-size:13px;margin-bottom:20px}
 .footer{margin-top:48px;padding-top:24px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
 .footer-left{font-size:10px;color:#9ca3af;line-height:1.6}
 .assinatura{text-align:center;flex-shrink:0}
@@ -145,7 +147,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 .assinatura-crm{font-size:11px;color:#6b7280;margin-top:2px}
 </style>
 </head><body>
-<button class="btn no-print" onclick="window.print()">📄 Imprimir / Salvar PDF</button>
+<button class="btn no-print" onclick="window.print()">Imprimir / Salvar PDF</button>
 
 <div class="page">
   <div class="header">
@@ -173,6 +175,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
     </div>
   </div>
 
+  ${c.assinatura === 'rascunho' ? '<div class="rascunho"><b>Rascunho, falta assinar.</b> Este texto ainda não foi revisado e assinado pelo profissional.</div>' : ''}
+
   ${alertasHtml}
 
   ${c.motivo_consulta ? secao('Motivo da consulta', c.motivo_consulta) : ''}
@@ -188,20 +192,22 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,san
 
   <div class="footer">
     <div class="footer-left">
+      ${c.assinatura === 'assinado' && c.assinado_em ? `Revisado e assinado no sistema em ${new Date(c.assinado_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'long', timeStyle: 'short' })}<br>` : ''}
       Documento gerado em ${hoje}<br>
       ID: ${consultaId.substring(0, 8).toUpperCase()}
     </div>
-    <div class="assinatura">
+    ${c.assinatura === 'rascunho' ? '' : `<div class="assinatura">
       <div class="assinatura-linha"></div>
       <div class="assinatura-nome">${esc(m.nome)}</div>
       <div class="assinatura-crm">${esc([m.especialidade, m.crm ? 'CRM ' + m.crm : ''].filter(Boolean).join(' · '))}</div>
-    </div>
+    </div>`}
   </div>
 </div>
 </body></html>`
 
     return new NextResponse(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 })
+    log.error('[pdf-prontuario]', err?.message)
+    return NextResponse.json({ error: 'Não foi possível gerar o documento.' }, { status: 500 })
   }
 }

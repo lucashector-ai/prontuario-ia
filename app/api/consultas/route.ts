@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { supabaseServidor as supabase } from '@/lib/servidor'
 import { contextoDaRequisicao, medicoDaClinica, naoAutenticado, proibido } from '@/lib/acesso'
 
 /**
@@ -7,6 +7,9 @@ import { contextoDaRequisicao, medicoDaClinica, naoAutenticado, proibido } from 
  * O corpo traz campos da IA que podem não existir em bancos mais antigos (ex.: `secoes`
  * antes da migration 0014). Se o banco recusar uma coluna desconhecida, ela é retirada
  * e o insert é refeito — o prontuário nunca deixa de ser salvo por isso.
+ *
+ * Toda consulta nova entra como rascunho. Quem assina é o médico, em PATCH /api/consultas/[id]:
+ * o que vier no corpo sobre assinatura é ignorado.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -14,7 +17,8 @@ export async function POST(req: NextRequest) {
     if (!ctx) return naoAutenticado()
     if (ctx.tipo === 'atendente') return proibido()
     const body: Record<string, any> = await req.json()
-    delete body.id; delete body.criado_em
+    for (const c of ['id', 'criado_em', 'assinado_em', 'assinado_por']) delete body[c]
+    body.assinatura = 'rascunho'
     // Médico: da sessão (médico) ou da clínica da sessão; paciente: da mesma clínica
     if (ctx.tipo === 'medico' && !ctx.clinica_id) body.medico_id = ctx.medico_id
     else if (!body.medico_id || !(await medicoDaClinica(body.medico_id, ctx.clinica_id))) {

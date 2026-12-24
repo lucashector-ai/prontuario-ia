@@ -47,9 +47,9 @@ export async function POST(req: NextRequest) {
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;color:#111;padding:50px;max-width:780px;margin:0 auto;background:#fff}
 @media print{.no-print{display:none!important}body{padding:30px}.bloco{break-inside:avoid}}
-.btn{position:fixed;top:20px;right:20px;padding:10px 22px;background:#6043C1;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;box-shadow:0 4px 12px rgba(96,67,193,0.25)}
-.header{border-bottom:2px solid #6043C1;padding-bottom:18px;margin-bottom:24px}
-.clinica{font-size:13px;color:#6043C1;font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.05em}
+.btn{position:fixed;top:20px;right:20px;padding:10px 22px;background:#3F6BDA;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;box-shadow:0 4px 12px rgba(63,107,218,0.25)}
+.header{border-bottom:2px solid #3F6BDA;padding-bottom:18px;margin-bottom:24px}
+.clinica{font-size:13px;color:#3F6BDA;font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.05em}
 .title{font-size:22px;font-weight:700;color:#111;margin-bottom:4px}
 .subtitle{font-size:12px;color:#666}
 .bloco{margin-bottom:22px}
@@ -57,7 +57,7 @@ body{font-family:Arial,sans-serif;color:#111;padding:50px;max-width:780px;margin
 .bloco.alerta{background:#fef2f2;border-left:4px solid #dc2626;padding:14px 18px;border-radius:6px}
 .bloco.recomendacoes{background:#f5f3ff;padding:14px 18px;border-radius:6px}
 .tabela{width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
-.contexto{background:#f9fafb;padding:12px 14px;border-radius:6px;font-size:12px;color:#4b5563;border-left:3px solid #6043C1}
+.contexto{background:#f9fafb;padding:12px 14px;border-radius:6px;font-size:12px;color:#4b5563;border-left:3px solid #3F6BDA}
 .conclusao{font-size:14px;line-height:1.7;color:#374151}
 .aviso{margin-top:36px;padding:14px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:11px;color:#92400e;line-height:1.5}
 .footer{margin-top:32px;padding-top:18px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;font-size:11px;color:#9ca3af}

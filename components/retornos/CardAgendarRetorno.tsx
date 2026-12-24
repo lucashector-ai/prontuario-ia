@@ -8,9 +8,9 @@
  * retorno em aberto, mostra-o com opção de alterar. Em ?demo=1 não grava nada.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarClock, Sparkles, CalendarCheck, Pencil, UserX, BellRing } from '@/components/icones'
+import { Sparkles, CalendarCheck, Pencil, BellRing } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
-import { Button, Chip, Input, IconTile } from '@/components/ui'
+import { Button, Chip, Input } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { ATALHOS_DIAS, diffDias, ehDemo, fmtDia, hojeISO, rotuloDias, somarDias } from './datas'
 
@@ -64,8 +64,10 @@ export default function CardAgendarRetorno({ pacienteId, pacienteNome, medicoId,
 
   // Sugestão a partir do plano/avaliação
   useEffect(() => {
-    if (!pacienteId || (!plano?.trim() && !avaliacao?.trim())) return
+    if (demo || !pacienteId || (!plano?.trim() && !avaliacao?.trim())) return
     let vivo = true
+    // Espera a pessoa parar de escrever: o texto pode estar sendo editado ao lado
+    const espera = setTimeout(() => {
     setSugerindo(true)
     fetch('/api/retornos/sugerir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plano, avaliacao }) })
       .then(r => r.json())
@@ -77,8 +79,9 @@ export default function CardAgendarRetorno({ pacienteId, pacienteNome, medicoId,
       })
       .catch(() => {})
       .finally(() => vivo && setSugerindo(false))
-    return () => { vivo = false }
-  }, [pacienteId, plano, avaliacao])
+    }, 1200)
+    return () => { vivo = false; clearTimeout(espera) }
+  }, [pacienteId, plano, avaliacao, demo])
 
   const abrirEdicao = () => {
     if (existente) {
@@ -125,10 +128,9 @@ export default function CardAgendarRetorno({ pacienteId, pacienteNome, medicoId,
   )
   const cabecalho = (sub?: React.ReactNode) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-      <IconTile icon={CalendarClock} size={36} color={T.data.purple} />
-      <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>Retorno</div>
-        <div style={{ fontSize: 12.5, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{ fontSize: 13, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {sub ?? (pacienteNome ? `Para ${pacienteNome}` : 'Lembrete automático por WhatsApp')}
         </div>
       </div>
@@ -138,11 +140,10 @@ export default function CardAgendarRetorno({ pacienteId, pacienteNome, medicoId,
   // Sem paciente vinculado
   if (!pacienteId || !medicoId) {
     return casca(
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, opacity: 0.85 }}>
-        <IconTile icon={UserX} size={36} color={T.text.tertiary} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: T.text.strong }}>Retorno indisponível</div>
-          <div style={{ fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>Vincule esta consulta a um paciente cadastrado para marcar o retorno e enviar o lembrete automático.</div>
+          <div style={{ fontSize: 13, color: T.text.quaternary, lineHeight: 1.45 }}>Vincule esta consulta a um paciente cadastrado para marcar o retorno e enviar o lembrete automático.</div>
         </div>
       </div>,
     )
@@ -160,17 +161,16 @@ export default function CardAgendarRetorno({ pacienteId, pacienteNome, medicoId,
     const lembrete = somarDias(existente.data_prevista, -DIAS_LEMBRETE)
     return casca(
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <IconTile icon={CalendarCheck} size={36} color={T.data.green} />
         <div style={{ flex: '1 1 200px', minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>
             {recemCriado ? 'Retorno marcado para ' : 'Retorno previsto para '}{fmtDia(existente.data_prevista)}
-            {existente.motivo && <span style={{ fontWeight: 500, color: T.text.secondary }}> · {existente.motivo}</span>}
+            {existente.motivo && <span style={{ fontWeight: 500, color: T.text.secondary }}>, {existente.motivo}</span>}
           </div>
-          <div style={{ fontSize: 12.5, color: T.text.quaternary, display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
+          <div style={{ fontSize: 13, color: T.text.quaternary, display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
             <BellRing size={13} strokeWidth={1.6} />
             {existente.status === 'lembrado'
               ? 'Paciente já foi lembrado por WhatsApp'
-              : lembrete <= hoje ? 'Lembrete automático no próximo envio (10h)' : `Lembrete automático ${DIAS_LEMBRETE} dias antes · ${fmtDia(lembrete)}`}
+              : lembrete <= hoje ? 'Lembrete automático no próximo envio (10h)' : `Lembrete automático ${DIAS_LEMBRETE} dias antes, em ${fmtDia(lembrete)}`}
           </div>
         </div>
         <Button variant="secondary" size="sm" icon={Pencil} onClick={abrirEdicao}>Alterar</Button>
@@ -181,15 +181,15 @@ export default function CardAgendarRetorno({ pacienteId, pacienteNome, medicoId,
   const textoSugestao = sugerindo
     ? 'Lendo o plano para sugerir o retorno…'
     : sugestao?.dias
-      ? <>A IA sugeriu retorno em <b style={{ color: T.text.primary }}>{rotuloDias(sugestao.dias)}</b>{sugestao.motivo ? ` — ${sugestao.motivo}` : ''}</>
+      ? <>A IA sugeriu retorno em <b style={{ color: T.text.primary }}>{rotuloDias(sugestao.dias)}</b>{sugestao.motivo ? `. Motivo: ${sugestao.motivo}` : ''}</>
       : null
 
   return casca(<>
     {cabecalho(existente ? `Alterando o retorno de ${fmtDia(existente.data_prevista)}` : undefined)}
 
     {textoSugestao && (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 11px', borderRadius: 10, background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}`, fontSize: 12.5, color: T.text.muted }}>
-        <Sparkles size={14} strokeWidth={1.6} color={T.brand.primary} style={{ flexShrink: 0 }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 11px', borderRadius: 10, background: 'var(--apagado)', fontSize: 13, color: T.text.muted }}>
+        <Sparkles size={14} strokeWidth={1.6} color="var(--icone)" style={{ flexShrink: 0 }} />
         <span style={{ minWidth: 0 }}>{textoSugestao}</span>
       </div>
     )}
@@ -208,11 +208,11 @@ export default function CardAgendarRetorno({ pacienteId, pacienteNome, medicoId,
     {erroMigration && <div style={{ fontSize: 12, color: T.status.warning }}>Os retornos ainda não estão ativos na sua conta. Fale com o suporte do Clinical 360 para liberar.</div>}
 
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <span style={{ flex: '1 1 180px', fontSize: 12.5, color: T.text.quaternary }}>
-        {dataEscolhida ? <>Retorno em <b className="mono" style={{ color: T.text.strong, fontWeight: 600 }}>{fmtDia(dataEscolhida, true)}</b> · lembrete {DIAS_LEMBRETE} dias antes</> : 'Escolha um prazo ou uma data'}
+      <span style={{ flex: '1 1 180px', fontSize: 13, color: T.text.quaternary }}>
+        {dataEscolhida ? <>Retorno em <b className="mono" style={{ color: T.text.strong, fontWeight: 600 }}>{fmtDia(dataEscolhida, true)}</b>, lembrete {DIAS_LEMBRETE} dias antes</> : 'Escolha um prazo ou uma data'}
       </span>
       {existente && <Button variant="ghost" size="sm" onClick={() => setEditando(false)}>Cancelar</Button>}
-      <Button size="sm" icon={CalendarCheck} disabled={!dataEscolhida || salvando || erroMigration} onClick={salvar}>
+      <Button variant="secondary" size="sm" icon={CalendarCheck} disabled={!dataEscolhida || salvando || erroMigration} onClick={salvar}>
         {salvando ? 'Salvando…' : existente ? 'Salvar alteração' : 'Agendar retorno'}
       </Button>
     </div>

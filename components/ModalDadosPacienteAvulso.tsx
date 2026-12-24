@@ -37,9 +37,9 @@ export function ModalDadosPacienteAvulso({ onConfirmar, onFechar }: Props) {
 
   const handleConfirmar = () => {
     setErro('')
-    if (!nome.trim() || nome.trim().length < 3) return setErro('Nome completo é obrigatório')
-    if (!validarCpf(cpf)) return setErro('CPF inválido')
-    if (!dataNasc) return setErro('Data de nascimento é obrigatória')
+    if (!nome.trim() || nome.trim().length < 3) return setErro('Escreva o nome completo.')
+    if (!validarCpf(cpf)) return setErro('Este CPF não é válido. Confira os números.')
+    if (!dataNasc) return setErro('Escolha a data de nascimento.')
     onConfirmar({ nome: nome.trim(), cpf: cpf.replace(/\D/g, ''), data_nascimento: dataNasc, sexo })
   }
 
@@ -54,30 +54,30 @@ export function ModalDadosPacienteAvulso({ onConfirmar, onFechar }: Props) {
       </>}
     >
       <p style={{ fontSize: 12.5, color: tokens.text.quaternary, margin: '-4px 0 16px', lineHeight: 1.5 }}>
-        Como esta consulta não está vinculada a um paciente cadastrado, precisamos dos dados básicos para a receita digital.
+        Esta consulta não está ligada a um paciente. A receita digital precisa destes dados.
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <Field label="Nome completo *">
+        <Field label="Nome completo">
           <Input value={nome} onChange={e => setNome(e.target.value)} placeholder="Ana Lima Souza" autoFocus />
         </Field>
         <div style={{ display: 'flex', gap: 12 }}>
-          <Field label="CPF *" style={{ flex: 1 }}>
-            <Input value={cpf} onChange={e => setCpf(formatarCpf(e.target.value))} placeholder="000.000.000-00" />
+          <Field label="CPF" style={{ flex: 1 }}>
+            <Input value={cpf} onChange={e => setCpf(formatarCpf(e.target.value))} placeholder="000.000.000-00" inputMode="numeric" />
           </Field>
-          <Field label="Sexo *" style={{ width: 140 }}>
+          <Field label="Sexo" style={{ width: 140 }}>
             <Select value={sexo} onChange={e => setSexo(e.target.value)}>
               <option value="M">Masculino</option>
               <option value="F">Feminino</option>
             </Select>
           </Field>
         </div>
-        <Field label="Data de nascimento *">
+        <Field label="Data de nascimento">
           <Input type="date" value={dataNasc} onChange={e => setDataNasc(e.target.value)} />
         </Field>
       </div>
 
-      {erro && <p style={{ color: tokens.status.danger, fontSize: 12.5, margin: '12px 0 0' }}>{erro}</p>}
+      {erro && <p role="alert" style={{ color: tokens.status.danger, fontSize: 12.5, margin: '12px 0 0' }}>{erro}</p>}
     </Modal>
   )
 }

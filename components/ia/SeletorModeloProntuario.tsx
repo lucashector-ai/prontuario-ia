@@ -15,7 +15,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { FileText, ChevronDown, Check, Settings2, Sparkles, MoreHorizontal } from '@/components/icones'
+import { FileText, ChevronDown, Check, Settings2, MoreHorizontal } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Icon, SegmentedControl } from '@/components/ui'
 import {
@@ -106,11 +106,11 @@ export function SeletorModeloProntuario({ value, onChange, especialidade, medico
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: on ? T.brand.primary : T.text.primary }}>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nome}</span>
-            {m.id === sugeridoId && m.id !== ID_MODELO_SOAP && <Tag cor={T.brand.primary} bg={T.brand.primaryLight}>Sugerido</Tag>}
-            {m.id === padraoId && <Tag cor={T.status.success} bg={T.status.successBg}>Padrão</Tag>}
+            {m.id === sugeridoId && m.id !== ID_MODELO_SOAP && <Tag>Sugerido</Tag>}
+            {m.id === padraoId && <Tag>Padrão</Tag>}
           </span>
           <span style={{ fontSize: 12, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {m.especialidade || 'Geral'} · {m.secoes.length} seç{m.secoes.length === 1 ? 'ão' : 'ões'}
+            {m.especialidade || 'Geral'}, {m.secoes.length} {m.secoes.length === 1 ? 'seção' : 'seções'}
           </span>
         </div>
         {on && <Check size={15} strokeWidth={2} color={T.brand.primary} />}
@@ -173,7 +173,7 @@ export function SeletorModeloProntuario({ value, onChange, especialidade, medico
           cursor: disabled ? 'default' : 'pointer', boxShadow: aberto ? T.shadow.focusRing : 'none', transition: 'border-color .15s, box-shadow .15s',
           textAlign: 'left',
         }}>
-        <Icon icon={selecionado && selecionado.id === sugeridoId && sugeridoId !== ID_MODELO_SOAP ? Sparkles : FileText} size={15} color={T.brand.primary} />
+        <Icon icon={FileText} size={16} color="var(--icone)" />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
           <span style={{ fontSize: 11.5, fontWeight: 600, color: T.text.quaternary }}>Modelo de prontuário</span>
           <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -191,8 +191,8 @@ function GrupoTitulo({ children }: { children: React.ReactNode }) {
   return <div style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, padding: '8px 10px 4px' }}>{children}</div>
 }
 
-function Tag({ children, cor, bg }: { children: React.ReactNode; cor: string; bg: string }) {
-  return <span style={{ fontSize: 11.5, fontWeight: 600, color: cor, background: bg, padding: '1px 6px', borderRadius: 6, flexShrink: 0 }}>{children}</span>
+function Tag({ children }: { children: React.ReactNode }) {
+  return <span style={{ fontSize: 12, fontWeight: 400, color: T.text.tertiary, flexShrink: 0 }}>{children}</span>
 }
 
 export default SeletorModeloProntuario

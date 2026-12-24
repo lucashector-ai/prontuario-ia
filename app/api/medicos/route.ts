@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
       if (!outra) return NextResponse.json({ error: "Email já cadastrado em outra clínica" }, { status: 400 })
       const { data: novo, error: e2 } = await supabase.from("medicos").insert({
         nome: nome || (outra as any).nome, email: emailNorm, crm: crm || null, especialidade: especialidade || null, senha_hash: (outra as any).senha_hash,
-        senha_provisoria: false, ativo: true, clinica_id, cargo: cargoFinal, verificado: true, cor: cor || '#6043C1',
+        senha_provisoria: false, ativo: true, clinica_id, cargo: cargoFinal, verificado: true, cor: cor || '#3F6BDA',
       }).select().single()
       if (e2 || !novo) return NextResponse.json({ error: e2?.message || "Não foi possível adicionar" }, { status: 500 })
       await registrarVinculo({ email: emailNorm, nome: (novo as any).nome, clinicaId: clinica_id, papel: papelDoCargo(cargoFinal), medicoId: (novo as any).id })
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
           clinica_id,
           cargo: cargoFinal,
           verificado: true,
-          cor: cor || '#6043C1',
+          cor: cor || '#3F6BDA',
           comissao_tipo: comissao_tipo || 'sem',
           comissao_valor: comissao_valor || null,
           comissao_base: comissao_base || 'receita',

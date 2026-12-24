@@ -1,306 +1,134 @@
 'use client'
-
-import { useState, useCallback, useEffect, useRef } from 'react'
+/** Ditado: falar (em tela cheia azul) ou escrever, e a IA organiza o texto. Nada é gravado em consultas. */
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useGravador } from '@/lib/useGravador'
-import { useToast } from '@/components/Toast'
-import { tokens } from '@/lib/design-tokens'
-import { tint } from '@/lib/design-tokens'
+import { ArrowRight, Copy, Mic, RotateCcw } from '@/components/icones'
+import { AcoesDoCabecalho, Button, Card, IconButton, Tabs, Textarea } from '@/components/ui'
+import { confirmar, notificar } from '@/components/ui/dialogos'
 import { usePageHeader } from '@/components/shell/header-context'
-import { Check, CircleAlert, Copy, FileText, Loader2, Mic, PenLine, RotateCcw, Square } from '@/components/icones'
-import { Badge, Button, Card, Icon, IconTile, Overline, SegmentedControl } from '@/components/ui'
-import { ehDemo, MEDICO_DEMO } from '@/lib/demo'
-import { prontuarioDemo, simularTranscricaoDemo } from '@/components/atendimento/prontuarioDemo'
+import { ProntuarioCard } from '@/components/ProntuarioCard'
+import { ConsultaAzul } from '@/components/consulta/TelasAzuis'
+import { PARTES, temConteudo, useConsulta } from '@/components/consulta/useConsulta'
+import { comDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 
-const T = tokens
+const copiar = (texto: string, aviso: string) => navigator.clipboard.writeText(texto).then(() => notificar(aviso))
+  .catch(() => notificar('O navegador não deixou copiar. Selecione o texto e copie.', 'erro'))
 
 export default function Ditado() {
-  usePageHeader('Ditado livre', 'Dite ou escreva livremente — a IA estrutura em SOAP com CIDs sugeridos')
+  usePageHeader('Ditado', 'Fale à vontade, a IA organiza o texto')
   const router = useRouter()
-  const { toast } = useToast()
   const [medico, setMedico] = useState<any>(null)
-  const [transcricao, setTranscricao] = useState('')
-  const [prontuario, setProntuario] = useState<any>(null)
-  const [processando, setProcessando] = useState(false)
-  const [copiado, setCopiado] = useState<string | null>(null)
-  const [textoDireto, setTextoDireto] = useState('')
-  const [modo, setModo] = useState<'gravar' | 'digitar'>('gravar')
+  const [aba, setAba] = useState('organizado')
+  const [texto, setTexto] = useState('')
+  const c = useConsulta({ medicoId: medico?.id, salvar: false })
 
   useEffect(() => {
-    if (ehDemo()) { setDemo(true); setMedico(MEDICO_DEMO); return }
-    const ca_ = localStorage.getItem('clinica_admin')
-    const m = ca_ || localStorage.getItem('medico')
+    if (ehDemo()) { setMedico(MEDICO_DEMO); return }
+    const m = localStorage.getItem('clinica_admin') || localStorage.getItem('medico')
     if (!m) { router.push('/login'); return }
     setMedico(JSON.parse(m))
   }, [router])
 
-  const handleNovoTexto = useCallback((t: string) => setTranscricao(t), [])
-  const grav = useGravador(handleNovoTexto)
-  // Demonstração: sem microfone — a "gravação" escreve uma conversa de exemplo
-  const [demo, setDemo] = useState(false)
-  const [gravandoDemo, setGravandoDemo] = useState(false)
-  const pararDemo = useRef<(() => void) | null>(null)
-  useEffect(() => () => pararDemo.current?.(), [])
-  const gravando = demo ? gravandoDemo : grav.gravando
-  const transcrevendo = demo ? false : grav.transcrevendo
-  const erro = demo ? null : grav.erro
-  const limpar = demo ? () => { pararDemo.current?.(); setGravandoDemo(false) } : grav.limpar
-  const iniciarGravacao = async () => {
-    if (!demo) return grav.iniciarGravacao()
-    setGravandoDemo(true)
-    pararDemo.current = simularTranscricaoDemo(setTranscricao, 1100)
+  const pronto = c.estado === 'pronto' && !!c.prontuario
+  const falado = c.transcricao.trim()
+  const partes = () => c.prontuario!.secoes?.length ? c.prontuario!.secoes.map(s => [s.titulo, s.conteudo] as const) : PARTES.map(p => [p.titulo, c.prontuario![p.campo] || ''] as const)
+  const organizado = () => [
+    ...partes().filter(([, v]) => temConteudo(v)).flatMap(([t, v]) => [t, v, '']),
+    ...(c.prontuario!.cids?.length ? ['CID', ...c.prontuario!.cids.map(x => `${x.codigo} ${x.descricao}`)] : []),
+  ].join('\n').trim()
+
+  const descartar = async () => {
+    if (c.escuta.ouvindo && c.segundos > 3 && !(await confirmar({ titulo: 'Descartar este ditado?', mensagem: 'O que foi gravado até agora será perdido.', confirmar: 'Descartar', cancelar: 'Continuar', perigo: true }))) return
+    c.desistir()
   }
-  const pararGravacao = () => {
-    if (!demo) return grav.pararGravacao()
-    pararDemo.current?.(); setGravandoDemo(false)
+  const novo = async () => {
+    if (!(await confirmar({ titulo: 'Começar outro ditado?', mensagem: 'O texto desta tela será apagado. Copie antes, se ainda precisar dele.', confirmar: 'Começar outro', cancelar: 'Voltar' }))) return
+    c.recomecar(); setTexto(''); setAba('organizado')
   }
-
-  const textoFinal = modo === 'gravar' ? transcricao : textoDireto
-
-  const handleEstruturar = async () => {
-    if (!textoFinal.trim() || textoFinal.trim().length < 20) {
-      toast('Digite ou grave pelo menos algumas frases', 'error')
-      return
-    }
-    setProcessando(true)
-    if (demo) {
-      await new Promise(r => setTimeout(r, 1800))
-      setProntuario(prontuarioDemo(textoFinal)); setProcessando(false)
-      toast('Prontuário estruturado (demonstração)')
-      return
-    }
-    try {
-      const res = await fetch('/api/estruturar', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transcricao: textoFinal, especialidade: medico?.especialidade || '', origem: 'digitado' }),
-      })
-      const data = await res.json()
-      if (data.prontuario) {
-        setProntuario(data.prontuario)
-        toast('Prontuário estruturado!')
-      } else throw new Error(data.error)
-    } catch (e: any) {
-      toast(e.message || 'Erro ao estruturar', 'error')
-    } finally {
-      setProcessando(false)
-    }
-  }
-
-  const copiar = (campo: string, valor: string) => {
-    navigator.clipboard.writeText(valor)
-    setCopiado(campo)
-    setTimeout(() => setCopiado(null), 2000)
-  }
-
-  const copiarTudo = () => {
-    if (!prontuario) return
-    const t = [
-      `PRONTUÁRIO — ${new Date().toLocaleDateString('pt-BR')}`,
-      medico ? `${medico.nome} | ${medico.crm || ''}` : '', '',
-      'SUBJETIVO', prontuario.subjetivo, '',
-      'OBJETIVO', prontuario.objetivo, '',
-      'AVALIAÇÃO', prontuario.avaliacao, '',
-      'PLANO', prontuario.plano, '',
-      ...(prontuario.cids || []).map((c: any) => `${c.codigo} — ${c.descricao}`),
-    ].join('\n')
-    navigator.clipboard.writeText(t)
-    toast('Prontuário completo copiado!')
-  }
-
-  const reiniciar = () => {
-    limpar(); setTranscricao(''); setTextoDireto(''); setProntuario(null)
-  }
-
-  if (!medico) return null
-
-  const campos = [
-    { key: 'subjetivo', label: 'Subjetivo', cor: T.data.blue },
-    { key: 'objetivo', label: 'Objetivo', cor: T.data.purple },
-    { key: 'avaliacao', label: 'Avaliação', cor: T.data.orange },
-    { key: 'plano', label: 'Plano', cor: T.data.green },
-  ]
+  if (!medico) return <div className="c360-pagina" aria-busy="true"><div className="c360-skel" style={{ height: 320, borderRadius: 16 }} /></div>
 
   return (
-    <div style={{ padding: 20 }}>
-      <style dangerouslySetInnerHTML={{ __html: `
-        .dit-grid { display: grid; grid-template-columns: 1fr; gap: 16px; width: 100%; }
-        @media (min-width: 1024px) { .dit-grid.com-prontuario { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-        @keyframes dit-spin { to { transform: rotate(360deg) } }
-        @keyframes dit-pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.4 } }
-      ` }} />
+    <div className="c360-pagina dt">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <AcoesDoCabecalho>
+        {pronto && <>
+          <Button variant="secondary" icon={RotateCcw} onClick={novo}>Novo ditado</Button>
+          <Button icon={Copy} onClick={() => aba === 'falado' ? copiar(falado, 'Texto copiado') : copiar(organizado(), 'Texto organizado copiado')}>Copiar texto</Button>
+        </>}
+      </AcoesDoCabecalho>
 
-      {/* Ações */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, gap: 10, flexWrap: 'wrap' }}>
-        <SegmentedControl
-          value={modo}
-          onChange={setModo}
-          options={[
-            { value: 'gravar', label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Icon icon={Mic} size={14} />Gravar</span> },
-            { value: 'digitar', label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Icon icon={PenLine} size={14} />Digitar</span> },
-          ]}
-        />
-
-        {prontuario && (
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Button variant="secondary" icon={RotateCcw} onClick={reiniciar}>Novo ditado</Button>
-            <Button icon={Copy} onClick={copiarTudo}>Copiar tudo</Button>
-          </div>
-        )}
-      </div>
-
-      {/* Grid — 2 colunas quando tem prontuário, 1 coluna (100%) quando não */}
-      <div className={'dit-grid' + (prontuario ? ' com-prontuario' : '')}>
-
-        {/* Coluna esquerda — entrada (gravação ou texto) */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
-          <Card padding={0} style={{ overflow: 'hidden' }}>
-            {modo === 'gravar' ? (
-              <div style={{ padding: 20 }}>
-                {/* Estado da gravação */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
-                  {!gravando ? (
-                    <Button
-                      variant="dangerSolid"
-                      size="lg"
-                      icon={Mic}
-                      onClick={async () => { limpar(); setTranscricao(''); await iniciarGravacao() }}
-                    >
-                      Iniciar gravação
-                    </Button>
-                  ) : (
-                    <Button variant="danger" size="lg" icon={Square} onClick={() => pararGravacao()}>
-                      Parar gravação
-                    </Button>
-                  )}
-                  {gravando && (
-                    <Badge tone="danger" style={{ height: 26, padding: '0 11px' }}>
-                      <span style={{ width: 7, height: 7, borderRadius: '50%', background: T.status.danger, animation: 'dit-pulse 1.2s infinite' }} />
-                      Gravando
-                    </Badge>
-                  )}
-                  {transcrevendo && (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: T.text.secondary, fontWeight: 500 }}>
-                      <Loader2 size={14} strokeWidth={1.6} style={{ animation: 'dit-spin .8s linear infinite' }} />
-                      Transcrevendo áudio…
-                    </span>
-                  )}
-                </div>
-
-                {/* Área do texto transcrito */}
-                {transcricao ? (
-                  <div style={{
-                    padding: 18, background: T.bg.cardSubtle, border: `1px solid ${T.border.muted}`, borderRadius: T.radius.input,
-                    minHeight: 200, maxHeight: 500, overflow: 'auto',
-                  }}>
-                    <p style={{ fontSize: 14, color: T.text.primary, lineHeight: 1.75, margin: 0, whiteSpace: 'pre-wrap' }}>
-                      {transcricao}
-                    </p>
-                  </div>
-                ) : (
-                  <div style={{
-                    padding: 32, background: T.bg.cardSubtle, border: `1px solid ${T.border.muted}`, borderRadius: T.radius.input,
-                    minHeight: 200, display: 'flex', flexDirection: 'column', gap: 6,
-                    alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-                  }}>
-                    <IconTile icon={Mic} size={48} radius={15} color={gravando ? T.status.danger : T.brand.primary} style={{ marginBottom: 6 }} />
-                    <p style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary, margin: 0 }}>
-                      {gravando ? 'Aguardando fala…' : 'Pronto para começar'}
-                    </p>
-                    <p style={{ fontSize: 12.5, color: T.text.quaternary, margin: 0, maxWidth: 340, lineHeight: 1.45 }}>
-                      {gravando
-                        ? 'Fale naturalmente. Sua fala aparece aqui conforme você grava.'
-                        : 'Clique em "Iniciar gravação" e dite o prontuário livremente.'}
-                    </p>
-                  </div>
-                )}
-
-                {erro && (
-                  <div role="alert" style={{
-                    marginTop: 12, padding: '10px 14px', display: 'flex', alignItems: 'flex-start', gap: 8,
-                    background: T.status.dangerBg, borderRadius: T.radius.lg, fontSize: 12.5, color: T.status.danger, fontWeight: 500,
-                  }}>
-                    <CircleAlert size={15} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 1 }} />
-                    {erro}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <textarea
-                value={textoDireto}
-                onChange={e => setTextoDireto(e.target.value)}
-                placeholder="Digite o relato da consulta livremente...&#10;&#10;A IA vai estruturar em formato SOAP (Subjetivo, Objetivo, Avaliação, Plano) e sugerir CIDs."
-                style={{
-                  display: 'block', width: '100%', minHeight: 340, padding: 20,
-                  fontSize: 14, color: T.text.primary, lineHeight: 1.75,
-                  border: 'none', outline: 'none', background: 'transparent',
-                  resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box',
-                }}
-              />
-            )}
+      <div className="dt-col">
+        {!pronto && (
+          <Card padding={24}>
+            <div className="dt-falar">
+              <button type="button" className="dt-mic" onClick={c.iniciar} aria-label="Começar a ditar"><Mic size={24} aria-hidden /></button>
+              <div><b>Toque para ditar</b><span>Fale do seu jeito, sem se preocupar com a ordem. O texto aparece organizado quando você encerrar.</span></div>
+            </div>
           </Card>
-
-          {/* Botão estruturar */}
-          {textoFinal.trim().length >= 20 && !gravando && (
-            <Button size="lg" block icon={processando ? undefined : FileText} onClick={handleEstruturar} disabled={processando}>
-              {processando && <Loader2 size={16} strokeWidth={1.6} style={{ animation: 'dit-spin .8s linear infinite' }} />}
-              {processando ? 'Estruturando prontuário…' : 'Estruturar prontuário'}
-            </Button>
-          )}
-        </div>
-
-        {/* Coluna direita — prontuário estruturado (só aparece após processar) */}
-        {prontuario && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
-            {campos.map(campo => prontuario[campo.key] && (
-              <Card key={campo.key} padding={0} style={{ overflow: 'hidden' }}>
-                <div style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-                  padding: '10px 12px 10px 18px', borderBottom: `1px solid ${T.border.muted}`,
-                }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 3, background: campo.cor, boxShadow: `0 0 0 3px ${tint(campo.cor, 0.15)}` }} />
-                    <Overline style={{ color: T.text.secondary }}>{campo.label}</Overline>
-                  </span>
-                  <Button
-                    variant={copiado === campo.key ? 'secondary' : 'ghost'}
-                    size="sm"
-                    icon={copiado === campo.key ? Check : Copy}
-                    onClick={() => copiar(campo.key, prontuario[campo.key])}
-                    style={copiado === campo.key ? { color: T.status.success } : undefined}
-                  >
-                    {copiado === campo.key ? 'Copiado' : 'Copiar'}
-                  </Button>
-                </div>
-                <p style={{ fontSize: 14, color: T.text.primary, lineHeight: 1.75, margin: 0, padding: '14px 18px 16px', whiteSpace: 'pre-wrap' }}>
-                  {prontuario[campo.key]}
-                </p>
-              </Card>
-            ))}
-
-            {prontuario.cids?.length > 0 && (
-              <Card padding={18}>
-                <Overline style={{ marginBottom: 12 }}>CID-10 sugeridos</Overline>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {prontuario.cids.map((cid: any) => (
-                    <div key={cid.codigo} style={{
-                      display: 'flex', alignItems: 'center', gap: 10,
-                      padding: '8px 12px', background: T.bg.cardSubtle, border: `1px solid ${T.border.muted}`, borderRadius: T.radius.lg,
-                    }}>
-                      <span className="mono" style={{
-                        fontSize: 12, fontWeight: 600, color: T.brand.primary, background: T.brand.primaryLight,
-                        padding: '3px 8px', borderRadius: T.radius.sm, flexShrink: 0,
-                      }}>
-                        {cid.codigo}
-                      </span>
-                      <span style={{ fontSize: 13, color: T.text.strong }}>{cid.descricao}</span>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            )}
-          </div>
+        )}
+        {c.estado === 'erro' && (
+          <Card padding={24}>
+            <h2>O texto não foi organizado</h2>
+            <p className="dt-apoio" role="alert">{c.erroMsg}</p>
+            {falado && <>
+              <p className="dt-apoio">O que você ditou está guardado aqui.</p>
+              <p className="dt-falado">{falado}</p>
+              <div className="dt-acoes"><Button variant="secondary" onClick={() => c.gerar(falado, c.gravada)}>Tentar de novo</Button><Button variant="ghost" icon={Copy} onClick={() => copiar(falado, 'Texto copiado')}>Copiar assim mesmo</Button></div>
+            </>}
+          </Card>
+        )}
+        {c.estado === 'inicio' && (
+          <Card padding={24}>
+            <h2>Ou escreva</h2>
+            <Textarea aria-label="Relato da consulta" value={texto} onChange={e => setTexto(e.target.value)} rows={8} placeholder="Escreva ou cole o relato. A IA separa a queixa, o exame, a avaliação e a conduta." style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6 }} />
+            <div className="dt-acoes"><Button variant="secondary" onClick={() => c.gerar(texto.trim())} disabled={texto.trim().length < 20}>Organizar o texto</Button>
+              {texto.trim().length > 0 && texto.trim().length < 20 && <span className="dt-apoio" style={{ margin: 0 }}>Escreva pelo menos uma frase.</span>}</div>
+          </Card>
+        )}
+        {pronto && c.prontuario && (
+          <Card padding={0}>
+            <div className="dt-abas">
+              <Tabs style={{ marginBottom: 0 }} ativa={aba} onChange={setAba} tabs={[{ id: 'organizado', label: 'Organizado' }, { id: 'falado', label: c.gravada ? 'Como falei' : 'Como escrevi' }]} />
+              <span>{falado.split(/\s+/).filter(Boolean).length} palavras</span>
+            </div>
+            <div className="dt-miolo">
+              {aba === 'organizado'
+                ? <ProntuarioCard prontuario={c.prontuario} onEditar={c.editar} onEditarSecao={c.editarSecao} acao={(t, v) => <IconButton icon={Copy} size={26} aria-label={`Copiar ${t}`} title={`Copiar ${t}`} onClick={() => copiar(v, `${t}: copiado`)} />} />
+                : <p className="dt-falado">{falado}</p>}
+            </div>
+          </Card>
         )}
       </div>
+
+      <div className="dt-col">
+        <Card titulo="Dicionário da IA">
+          <p className="dt-apoio" style={{ margin: '0 0 10px' }}>Ensine nomes de remédios, exames e termos que você usa, para a IA escrever do jeito certo.</p>
+          <Link className="dt-link" href={comDemo('/dicionario')}>Abrir o dicionário<ArrowRight size={15} aria-hidden /></Link>
+        </Card>
+        <Card titulo="Vai para a ficha de alguém?">
+          <p className="dt-apoio" style={{ margin: '0 0 10px' }}>O ditado não fica salvo. Para guardar o prontuário de um paciente, use a consulta.</p>
+          <Link className="dt-link" href={comDemo('/nova-consulta')}>Nova consulta<ArrowRight size={15} aria-hidden /></Link>
+        </Card>
+      </div>
+
+      <ConsultaAzul ditado momento={c.estado === 'ouvindo' ? 'ouvindo' : c.estado === 'escrevendo' ? 'escrevendo' : null} c={c} onFechar={() => {}} onDesistir={descartar} />
     </div>
   )
 }
+
+const CSS = `
+.dt { display: grid; grid-template-columns: minmax(0,1fr) 312px; gap: 16px; align-items: start; }
+.dt-col { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; min-width: 0; }
+.dt h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.dt-falar { display: flex; align-items: center; gap: 18px; } .dt-falar > div { min-width: 0; line-height: 1.5; } .dt-falar b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -.01em; } .dt-falar span { font-size: 14px; color: var(--texto-2); }
+.dt-mic { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--azul); color: #fff; cursor: pointer; transition: filter .2s; } .dt-mic:hover { filter: brightness(.93); }
+.dt-apoio { margin: 8px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--texto-2); }
+.dt-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
+.dt-abas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 24px 0 12px; } .dt-abas > span { font-size: 13px; color: var(--texto-3); font-variant-numeric: tabular-nums; }
+.dt-miolo { padding: 0 24px 8px; }
+.dt-falado { margin: 16px 0; font-size: 14.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dt-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500; color: var(--azul-texto); } .dt-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 900px) { .dt { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 640px) { .dt-miolo { padding-inline: 16px; } .dt-link { min-height: 40px; } }
+`
