@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   const token = guardado?.memed_token
   if (!token) return NextResponse.json({ opcoes: {} })
 
-  const lista = Array.from(new Set((Array.isArray(nomes) ? nomes : []).filter((n): n is string => typeof n === 'string' && !!n.trim()).map(n => n.slice(0, 120)))).slice(0, 10)
+  const lista = Array.from(new Set((Array.isArray(nomes) ? nomes : []).filter((n): n is string => typeof n === 'string' && !!n.trim() && n.length <= 500))).slice(0, 20)   // a tela procura pelo nome inteiro: não cortar
   const opcoes: Record<string, OpcaoMemed[]> = {}
   await Promise.all(lista.map(async nome => {
     try {

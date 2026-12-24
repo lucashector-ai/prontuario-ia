@@ -89,6 +89,10 @@ describe('/api/memed/catalogo', () => {
     // Pelo token do médico: com as chaves, o código do remédio não serve para a receita
     expect(urls.every(u => u.searchParams.get('token') === 'token-da-m1' && !u.searchParams.has('secret-key'))).toBe(true)
   })
+  it('nome comprido continua achando as opções dele', async () => {
+    const nome = 'Amoxicilina 500 mg' + ' cápsula oral'.repeat(12)
+    expect(Object.keys((await pedir('m1', [nome])).d.opcoes)).toEqual([nome])
+  })
   it('médico que ainda não abriu a Memed: segue sem opções, sem consultar', async () => {
     h.banco.memed_tokens = []
     expect((await pedir('m1', ['Amoxicilina'])).d).toEqual({ opcoes: {} })
