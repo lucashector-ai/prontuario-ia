@@ -1,20 +1,16 @@
 'use client'
 /**
- * Card compacto "Últimos acessos a este prontuário" (ficha do paciente).
+ * Card "Quem abriu esta ficha" (ficha do paciente).
  *
  *   <AcessosDoPaciente pacienteId={id} />
  *   <AcessosDoPaciente pacienteId={id} limite={8} onVerTodos={() => ...} />
  */
 import { useEffect, useState } from 'react'
-import { ShieldCheck, ChevronRight } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
 import { Avatar, Button, Card } from '@/components/ui'
 import type { RegistroAuditoria } from '@/lib/auditoria'
 import { ROTULO_USUARIO } from '@/lib/auditoria'
 import { buscarAuditoria, dadosDemoAuditoria, fmtDataHora, fmtRelativo, fraseAcesso } from './util'
 import { ehDemo as modoDemo } from '@/lib/demo'
-
-const T = tokens
 
 export default function AcessosDoPaciente({ pacienteId, limite = 5, demo, onVerTodos }: {
   pacienteId: string
@@ -46,44 +42,25 @@ export default function AcessosDoPaciente({ pacienteId, limite = 5, demo, onVerT
 
   return (
     <Card padding={0}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '16px 18px 10px' }}>
-        <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600, color: T.text.primary }}>Últimos acessos a este prontuário</h3>
-        {onVerTodos && registros.length > 0 && (
-          <Button variant="ghost" size="sm" iconRight={ChevronRight} onClick={onVerTodos}>Ver todos</Button>
-        )}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 20px 8px' }}>
+        <h2 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em' }}>Quem abriu esta ficha</h2>
+        {onVerTodos && registros.length > 0 && <Button variant="ghost" size="sm" onClick={onVerTodos}>Ver todos</Button>}
       </div>
-
       {carregando ? (
-        <div style={{ padding: '4px 18px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 30, borderRadius: 8 }} />)}
-        </div>
-      ) : registros.length === 0 ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 18px 16px' }}>
-          <ShieldCheck size={16} strokeWidth={1.6} color={T.text.tertiary} />
-          <span style={{ fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>
-            {ausente
-              ? 'O registro de acessos ainda não está ativo na sua conta.'
-              : 'Nenhum acesso registrado ainda.'}
-          </span>
-        </div>
+        <div role="status" aria-label="Carregando" style={{ padding: '4px 20px 16px', display: 'grid', gap: 8 }}>{[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 30, borderRadius: 8 }} />)}</div>
+      ) : !registros.length ? (
+        <p style={{ margin: 0, padding: '0 20px 18px', fontSize: 13.5, lineHeight: 1.5, color: 'var(--texto-2)' }}>{ausente ? 'O registro de acessos ainda não está ativo na sua conta.' : 'Nenhum acesso registrado ainda.'}</p>
       ) : (
-        <div style={{ paddingBottom: 6 }}>
+        <ul style={{ listStyle: 'none', margin: 0, padding: '0 20px 8px' }}>
           {registros.map(r => (
-            <div key={r.id} title={fmtDataHora(r.criado_em) + (r.ip ? ' · IP ' + r.ip : '')}
-              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 18px', borderTop: `1px solid ${T.border.muted}` }}>
+            <li key={r.id} title={fmtDataHora(r.criado_em) + (r.ip ? ', IP ' + r.ip : '')} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: '1px solid var(--linha)', fontSize: 13.5 }}>
               <Avatar nome={r.usuario_nome || '?'} size={28} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: 0, fontSize: 12.5, color: T.text.strong, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  <b style={{ fontWeight: 600, color: T.text.primary }}>{r.usuario_nome || 'Usuário'}</b> {fraseAcesso(r)}
-                </p>
-                <p style={{ margin: '1px 0 0', fontSize: 12, color: T.text.quaternary }}>
-                  {ROTULO_USUARIO[r.usuario_tipo] || r.usuario_tipo}{r.ip ? <> · <span className="mono">{r.ip}</span></> : null}
-                </p>
-              </div>
-              <span style={{ fontSize: 12, color: T.text.tertiary, whiteSpace: 'nowrap' }}>{fmtRelativo(r.criado_em)}</span>
-            </div>
+              <span style={{ flex: 1, minWidth: 0, color: 'var(--texto-2)' }}><b style={{ fontWeight: 500, color: 'var(--texto)' }}>{r.usuario_nome || 'Usuário'}</b> {fraseAcesso(r)}
+                <span style={{ display: 'block', fontSize: 12.5, color: 'var(--texto-3)' }}>{ROTULO_USUARIO[r.usuario_tipo] || r.usuario_tipo}{r.ip ? `, IP ${r.ip}` : ''}</span></span>
+              <span style={{ fontSize: 13, color: 'var(--texto-3)', whiteSpace: 'nowrap' }}>{fmtRelativo(r.criado_em)}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </Card>
   )

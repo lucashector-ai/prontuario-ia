@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { tokens } from '@/lib/design-tokens'
+import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2 } from '@/components/icones'
+import { Button, Card, Icon, IconButton } from '@/components/ui'
 import { gerarIdCampo, TIPOS_CAMPO_LABELS } from '@/lib/formularios/templates'
 import type { Campo, TipoCampo } from '@/lib/formularios/types'
 import EditorCampo from './EditorCampo'
@@ -41,7 +42,7 @@ export default function BuilderCampos({ campos, onChange }: Props) {
   }
 
   async function removerCampo(idx: number) {
-    if (!(await confirmar({ titulo: 'Remover esta pergunta?', confirmar: 'Remover', perigo: true }))) return
+    if (!(await confirmar({ titulo: 'Tirar esta pergunta?', mensagem: 'As respostas já recebidas continuam guardadas.', confirmar: 'Tirar', perigo: true }))) return
     onChange(campos.filter((_, i) => i !== idx))
   }
 
@@ -67,234 +68,50 @@ export default function BuilderCampos({ campos, onChange }: Props) {
   }
 
   return (
-    <div style={{
-      background: '#fff',
-      borderRadius: 16,
-      padding: 24,
-      border: `1px solid ${tokens.border.subtle}`,
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <h3 style={{ fontSize: 17, fontWeight: 600, color: tokens.text.primary, margin: 0 }}>
-          Perguntas
-        </h3>
-        <div style={{ fontSize: 13, color: tokens.text.tertiary }}>
-          {campos.length} {campos.length === 1 ? 'pergunta' : 'perguntas'}
-        </div>
-      </div>
-      <p style={{ fontSize: 13, color: tokens.text.secondary, margin: '0 0 20px' }}>
-        Adicione as perguntas que o paciente vai responder. Clique numa pergunta para editar.
-      </p>
-
-      {campos.length === 0 ? (
-        <div style={{
-          padding: 32,
-          textAlign: 'center',
-          background: tokens.bg.cardSubtle,
-          borderRadius: 10,
-          fontSize: 14,
-          color: tokens.text.tertiary,
-        }}>
-          Nenhuma pergunta ainda. Adicione a primeira abaixo.
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {campos.map((campo, idx) => (
-            <ItemCampo
-              key={campo.id}
-              campo={campo}
-              idx={idx}
-              total={campos.length}
-              expandido={expandido === campo.id}
-              onExpandir={() => setExpandido(expandido === campo.id ? null : campo.id)}
-              onAtualizar={(novo: Campo) => atualizarCampo(idx, novo)}
-              onRemover={() => removerCampo(idx)}
-              onMoverCima={() => moverCampo(idx, 'cima')}
-              onMoverBaixo={() => moverCampo(idx, 'baixo')}
-              onDuplicar={() => duplicarCampo(idx)}
-            />
-          ))}
-        </div>
+    <Card padding={0}>
+      <div className="gc-barra"><h2 className="gc-h2" style={{ flex: 1 }}>Perguntas</h2><span className="gc-apoio">{campos.length}</span></div>
+      {!campos.length ? <p className="gc-apoio" style={{ padding: '0 20px 16px' }}>Nenhuma pergunta ainda. Inclua a primeira.</p> : (
+        <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{campos.map((campo, idx) => (
+          <ItemCampo key={campo.id} campo={campo} idx={idx} total={campos.length} expandido={expandido === campo.id}
+            onExpandir={() => setExpandido(expandido === campo.id ? null : campo.id)} onAtualizar={novo => atualizarCampo(idx, novo)}
+            onRemover={() => removerCampo(idx)} onMover={d => moverCampo(idx, d)} onDuplicar={() => duplicarCampo(idx)} />
+        ))}</ol>
       )}
-
-      {/* Botão adicionar */}
-      <div style={{ marginTop: 16, position: 'relative' }}>
+      <div style={{ padding: '14px 20px 20px', borderTop: campos.length ? '1px solid var(--linha)' : undefined }}>
         {seletorAberto ? (
-          <div style={{
-            background: '#fff',
-            border: '1px solid ' + tokens.border.default,
-            borderRadius: 10,
-            padding: 8,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-          }}>
-            <div style={{ padding: '8px 8px 4px', fontSize: 12, fontWeight: 600, color: tokens.text.tertiary, }}>
-              Tipo da pergunta
+          <div role="group" aria-label="Tipo da pergunta">
+            <p className="gc-apoio" style={{ marginBottom: 8 }}>Como o paciente responde?</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 8 }}>
+              {TIPOS_CAMPO_ORDEM.map(tipo => <button key={tipo} type="button" className="gc-opcao" style={{ padding: '10px 14px' }} onClick={() => adicionarCampo(tipo)}>{TIPOS_CAMPO_LABELS[tipo]}</button>)}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 4 }}>
-              {TIPOS_CAMPO_ORDEM.map(tipo => (
-                <button
-                  key={tipo}
-                  type="button"
-                  onClick={() => adicionarCampo(tipo)}
-                  style={{
-                    textAlign: 'left',
-                    padding: '10px 12px',
-                    background: 'transparent',
-                    border: 'none',
-                    borderRadius: 8,
-                    fontSize: 13,
-                    fontWeight: 500,
-                    color: tokens.text.primary,
-                    cursor: 'pointer',
-                    transition: 'background 0.12s',
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = tokens.brand.primaryLight}
-                  onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                >
-                  {TIPOS_CAMPO_LABELS[tipo]}
-                </button>
-              ))}
-            </div>
-            <div style={{ padding: '8px 8px 4px', display: 'flex', justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                onClick={() => setSeletorAberto(false)}
-                style={{ background: 'none', border: 'none', color: tokens.text.tertiary, fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: 4 }}
-              >
-                Cancelar
-              </button>
-            </div>
+            <Button variant="ghost" size="sm" style={{ marginTop: 8 }} onClick={() => setSeletorAberto(false)}>Cancelar</Button>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setSeletorAberto(true)}
-            style={{
-              width: '100%',
-              padding: '12px',
-              background: tokens.brand.primaryLight,
-              border: '1.5px dashed ' + tokens.brand.primary,
-              borderRadius: 10,
-              color: tokens.brand.primary,
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            Adicionar pergunta
-          </button>
-        )}
+        ) : <Button variant="secondary" icon={Plus} onClick={() => setSeletorAberto(true)}>Incluir pergunta</Button>}
       </div>
-    </div>
+    </Card>
   )
 }
 
-function ItemCampo({ campo, idx, total, expandido, onExpandir, onAtualizar, onRemover, onMoverCima, onMoverBaixo, onDuplicar }: any) {
+function ItemCampo({ campo, idx, total, expandido, onExpandir, onAtualizar, onRemover, onMover, onDuplicar }: {
+  campo: Campo; idx: number; total: number; expandido: boolean; onExpandir: () => void; onAtualizar: (c: Campo) => void; onRemover: () => void; onMover: (d: 'cima' | 'baixo') => void; onDuplicar: () => void
+}) {
+  const n = idx + 1
   return (
-    <div style={{
-      background: '#fff',
-      border: '1px solid ' + (expandido ? tokens.brand.primary : tokens.border.default),
-      borderRadius: 10,
-      overflow: 'hidden',
-      transition: 'all 0.15s',
-    }}>
-      {/* Header da pergunta */}
-      <div
-        style={{
-          padding: '14px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          cursor: 'pointer',
-        }}
-        onClick={onExpandir}
-      >
-        <div style={{
-          width: 24,
-          height: 24,
-          borderRadius: 6,
-          background: tokens.brand.primary,
-          color: '#fff',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 12,
-          fontWeight: 600,
-          flexShrink: 0,
-        }}>
-          {idx + 1}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: tokens.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {campo.label || <span style={{ color: tokens.text.tertiary, fontStyle: 'italic', fontWeight: 500 }}>Pergunta sem título</span>}
-          </div>
-          <div style={{ fontSize: 12, color: tokens.text.tertiary, marginTop: 2 }}>
-            {TIPOS_CAMPO_LABELS[campo.tipo]}
-            {campo.obrigatorio && <span style={{ marginLeft: 8, color: '#EF4444', fontWeight: 600 }}>· Obrigatória</span>}
-          </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <BtnIcon onClick={(e: any) => { e.stopPropagation(); onMoverCima() }} disabled={idx === 0} title="Mover para cima">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="18 15 12 9 6 15" /></svg>
-          </BtnIcon>
-          <BtnIcon onClick={(e: any) => { e.stopPropagation(); onMoverBaixo() }} disabled={idx === total - 1} title="Mover para baixo">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9" /></svg>
-          </BtnIcon>
-          <BtnIcon onClick={(e: any) => { e.stopPropagation(); onDuplicar() }} title="Duplicar">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
-          </BtnIcon>
-          <BtnIcon onClick={(e: any) => { e.stopPropagation(); onRemover() }} title="Remover">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-          </BtnIcon>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={tokens.text.tertiary} strokeWidth="2" style={{ marginLeft: 4, transform: expandido ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
-        </div>
+    <li style={{ borderTop: '1px solid var(--linha)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0 4px', flexWrap: 'wrap', padding: '6px 12px 6px 20px' }}>
+        <button type="button" aria-expanded={expandido} onClick={onExpandir} style={{ flex: '1 1 220px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', border: 0, background: 'none', font: 'inherit', fontSize: 14, textAlign: 'left', color: 'var(--texto)', cursor: 'pointer' }}>
+          <span style={{ width: 18, color: 'var(--texto-3)', fontVariantNumeric: 'tabular-nums' }}>{n}</span>
+          <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontWeight: 500, color: campo.label ? undefined : 'var(--texto-3)' }}>{campo.label || 'Pergunta sem texto'}</b><span style={{ display: 'block', fontSize: 13, color: 'var(--texto-2)' }}>{TIPOS_CAMPO_LABELS[campo.tipo]}{campo.obrigatorio ? ', obrigatória' : ''}</span></span>
+          <Icon icon={ChevronDown} size={16} color="var(--icone)" style={{ transform: expandido ? 'rotate(180deg)' : 'none' }} />
+        </button>
+        <span style={{ display: 'flex', marginLeft: 'auto' }}>
+          <IconButton icon={ArrowUp} size={34} disabled={idx === 0} onClick={() => onMover('cima')} aria-label={`Subir pergunta ${n}`} title="Subir" style={idx === 0 ? { opacity: .35 } : undefined} />
+          <IconButton icon={ArrowDown} size={34} disabled={idx === total - 1} onClick={() => onMover('baixo')} aria-label={`Descer pergunta ${n}`} title="Descer" style={idx === total - 1 ? { opacity: .35 } : undefined} />
+          <IconButton icon={Copy} size={34} onClick={onDuplicar} aria-label={`Duplicar pergunta ${n}`} title="Duplicar" />
+          <IconButton icon={Trash2} size={34} onClick={onRemover} aria-label={`Tirar pergunta ${n}`} title="Tirar" />
+        </span>
       </div>
-
-      {/* Editor expandido */}
-      {expandido && (
-        <div style={{
-          padding: 16,
-          background: '#fff',
-          borderTop: '1px solid ' + tokens.border.subtle,
-        }}>
-          <EditorCampo campo={campo} onChange={onAtualizar} />
-        </div>
-      )}
-    </div>
-  )
-}
-
-function BtnIcon({ onClick, disabled, title, children }: any) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      style={{
-        background: 'none',
-        border: 'none',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        padding: 6,
-        borderRadius: 6,
-        color: disabled ? tokens.text.tertiary : tokens.text.secondary,
-        opacity: disabled ? 0.4 : 1,
-        display: 'flex',
-        transition: 'background 0.12s',
-      }}
-      onMouseEnter={(e) => { if (!disabled) e.currentTarget.style.background = tokens.bg.cardSubtle }}
-      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
-    >
-      {children}
-    </button>
+      {expandido && <div style={{ padding: '10px 20px 20px', background: 'var(--apagado)' }}><EditorCampo campo={campo} onChange={onAtualizar} /></div>}
+    </li>
   )
 }

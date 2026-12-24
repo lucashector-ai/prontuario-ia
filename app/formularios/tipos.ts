@@ -1,21 +1,12 @@
-import type { LucideIcon } from '@/components/icones'
-import { ClipboardList, FilePenLine, ListChecks, MessageSquareHeart, FileText } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
 import type { Template } from '@/lib/formularios/types'
 
 /**
- * Tipo visual do formulário (Anamnese, Consentimento…). O banco não guarda esse
- * campo, então é inferido do nome/especialidade só para agrupar e colorir os cards.
+ * Tipo do formulário (Anamnese, Consentimento…). O banco não guarda esse
+ * campo, então é inferido do nome/especialidade só para agrupar a lista.
  */
 export type TipoFormulario = 'Anamnese' | 'Consentimento' | 'Pré-consulta' | 'Pesquisa' | 'Outros'
 
-export const TIPOS_FORMULARIO: Record<TipoFormulario, { cor: string; icon: LucideIcon }> = {
-  Anamnese: { cor: tokens.data.purple, icon: ClipboardList },
-  Consentimento: { cor: tokens.data.blue, icon: FilePenLine },
-  'Pré-consulta': { cor: tokens.data.green, icon: ListChecks },
-  Pesquisa: { cor: tokens.data.orange, icon: MessageSquareHeart },
-  Outros: { cor: tokens.data.pink, icon: FileText },
-}
+export const TIPOS_FORMULARIO: TipoFormulario[] = ['Anamnese', 'Consentimento', 'Pré-consulta', 'Pesquisa', 'Outros']
 
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 

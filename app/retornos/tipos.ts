@@ -42,7 +42,7 @@ export type Campanha = {
 }
 
 export const MENSAGEM_PADRAO =
-  'Olá, {nome}! Aqui é da {clinica}. Faz um tempo que não nos vemos e queremos saber como você está. ' +
+  'Olá, {nome}. Aqui é da {clinica}. Faz um tempo que não nos vemos e queremos saber como você está. ' +
   'Que tal agendar uma consulta de acompanhamento com {medico}? É só responder esta mensagem que a gente encontra o melhor horário.'
 
 export const faltaMigration = (e: any) => !!e && /migration|column|relation|does not exist|schema cache/i.test(String(e?.message || e?.error || e))
@@ -66,16 +66,16 @@ export function retornosDemo(medicoId: string): Retorno[] {
     [1, -4, 'Resultado de exames laboratoriais', 'pendente', 'ia'],
     [2, -1, 'Controle de glicemia', 'lembrado', 'ia', true],
     [3, 0, 'Cefaleia tensional', 'pendente', 'consulta'],
-    [4, 2, 'Ajuste de dose — levotiroxina', 'lembrado', 'ia', true],
+    [4, 2, 'Ajuste de dose da levotiroxina', 'lembrado', 'ia', true],
     [5, 4, 'Retorno pós-procedimento', 'pendente', 'manual'],
     [6, 6, 'Avaliar resposta ao antibiótico', 'pendente', 'consulta'],
     [7, 12, 'Seguimento de dislipidemia', 'pendente', 'ia'],
     [8, 21, 'Rinite alérgica', 'pendente', 'manual'],
     [9, 33, 'Controle de asma', 'pendente', 'consulta'],
     [10, 58, 'Check-up anual', 'pendente', 'manual'],
-    [11, 8, 'Lombalgia — reavaliação', 'agendado', 'consulta'],
-    [12, 15, 'Pré-natal — 2º trimestre', 'agendado', 'manual'],
-    [13, -20, 'Gastrite — controle', 'concluido', 'ia'],
+    [11, 8, 'Reavaliar lombalgia', 'agendado', 'consulta'],
+    [12, 15, 'Pré-natal, 2º trimestre', 'agendado', 'manual'],
+    [13, -20, 'Controle de gastrite', 'concluido', 'ia'],
   ]
   return linhas.map(([p, d, motivo, status, origem, lembrado], i) => ({
     id: `ret-${i + 1}`, medico_id: medicoId, paciente_id: PACIENTES_DEMO[p].id,
@@ -113,8 +113,8 @@ export function inativosDemo(meses: number): Inativo[] {
 export function campanhasDemo(): Campanha[] {
   const dias = (n: number) => new Date(Date.now() - n * 86400000).toISOString()
   return [
-    { id: 'c1', nome: 'Reativação · pacientes de 6 meses', mensagem: MENSAGEM_PADRAO, filtro: { meses: 6 }, total_destinatarios: 48, enviados: 45, falhas: 3, respostas: 14, status: 'concluida', criado_em: dias(6), concluida_em: dias(6) },
-    { id: 'c2', nome: 'Check-up anual — 12 meses', mensagem: 'Olá, {nome}! Já faz um ano da sua última consulta com {medico}. Vamos agendar o seu check-up?', filtro: { meses: 12 }, total_destinatarios: 31, enviados: 29, falhas: 2, respostas: 9, status: 'concluida', criado_em: dias(23), concluida_em: dias(23) },
-    { id: 'c3', nome: 'Vacinação de gripe', mensagem: 'Olá, {nome}! A campanha de vacinação contra a gripe começou na {clinica}. Responda para reservar seu horário.', filtro: { meses: 3 }, total_destinatarios: 62, enviados: 51, falhas: 11, respostas: 22, status: 'concluida', criado_em: dias(58), concluida_em: dias(57) },
+    { id: 'c1', nome: 'Reativação, 6 meses', mensagem: MENSAGEM_PADRAO, filtro: { meses: 6 }, total_destinatarios: 48, enviados: 45, falhas: 3, respostas: 14, status: 'concluida', criado_em: dias(6), concluida_em: dias(6) },
+    { id: 'c2', nome: 'Check-up anual, 12 meses', mensagem: 'Olá, {nome}. Já faz um ano da sua última consulta com {medico}. Vamos agendar o seu check-up?', filtro: { meses: 12 }, total_destinatarios: 31, enviados: 29, falhas: 2, respostas: 9, status: 'concluida', criado_em: dias(23), concluida_em: dias(23) },
+    { id: 'c3', nome: 'Vacinação de gripe', mensagem: 'Olá, {nome}. A campanha de vacinação contra a gripe começou na {clinica}. Responda para reservar seu horário.', filtro: { meses: 3 }, total_destinatarios: 62, enviados: 51, falhas: 11, respostas: 22, status: 'concluida', criado_em: dias(58), concluida_em: dias(57) },
   ]
 }

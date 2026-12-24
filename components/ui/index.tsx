@@ -409,20 +409,24 @@ export function Switch({ checked, onChange, label, descricao, disabled }: {
   )
 }
 
-export function Checkbox({ checked, onChange, label, color = T.brand.primary }: {
+export function Checkbox({ checked, onChange, label, rotulo, color = T.brand.primary }: {
   checked: boolean
   onChange: (v: boolean) => void
   label?: React.ReactNode
+  /** Nome para o leitor de tela quando não há texto ao lado. */
+  rotulo?: string
   color?: string
 }) {
   return (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer', fontSize: 13, color: T.text.strong }}>
-      <span onClick={(e) => { e.preventDefault(); onChange(!checked) }} style={{
-        width: 16, height: 16, borderRadius: 5, flexShrink: 0, display: 'grid', placeItems: 'center',
-        background: checked ? color : '#fff', border: `1.5px solid ${checked ? color : '#D9DDE2'}`, color: '#fff',
+    <label style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer', fontSize: 13, color: T.text.strong }}>
+      {/* O campo de verdade fica por cima do desenho, invisível: teclado e leitor de tela usam ele */}
+      <input type="checkbox" className="c360-caixa" checked={checked} aria-label={rotulo} onChange={e => onChange(e.target.checked)} />
+      <span aria-hidden style={{
+        width: 16, height: 16, borderRadius: 5, flexShrink: 0, display: 'grid', placeItems: 'center', boxSizing: 'border-box',
+        background: checked ? color : '#fff', border: `1.5px solid ${checked ? color : '#C3C9D1'}`, color: '#fff',
         transition: 'background .15s, border-color .15s',
       }}>{checked && <Check size={11} strokeWidth={3} />}</span>
-      {label && <span onClick={(e) => { e.preventDefault(); onChange(!checked) }}>{label}</span>}
+      {label && <span>{label}</span>}
     </label>
   )
 }

@@ -1,22 +1,18 @@
 'use client'
+/** Campanhas de reativação enviadas: quantas saíram, quantas falharam e quem respondeu. */
 import { useCallback, useEffect, useState } from 'react'
-import { Megaphone, Send, CircleCheck, CircleX, MessageCircleReply, Users, TriangleAlert, Play } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
-import { Badge, Button, Drawer, EmptyState, ProgressBar, type BadgeTone } from '@/components/ui'
-import { notificar } from '@/components/ui/dialogos'
+import { Megaphone, Play } from '@/components/icones'
+import { Esqueleto, Numeros } from '@/components/pacientes/base'
 import { fmtDataHora, telefoneBonito } from '@/components/retornos/datas'
+import { Badge, Button, Card, Drawer, EmptyState, ProgressBar, type BadgeTone } from '@/components/ui'
+import { notificar } from '@/components/ui/dialogos'
 import type { MedicoCtx } from './page'
 import { campanhasDemo, type Campanha } from './tipos'
 
-const T = tokens
-const STATUS: Record<Campanha['status'], { label: string; tone: BadgeTone }> = {
-  rascunho: { label: 'Rascunho', tone: 'neutral' },
-  enviando: { label: 'Enviando', tone: 'accent' },
-  concluida: { label: 'Concluída', tone: 'success' },
-}
+const STATUS: Record<Campanha['status'], [string, BadgeTone]> = { rascunho: ['Rascunho', 'neutral'], enviando: ['Enviando', 'info'], concluida: ['Concluída', 'success'] }
 const ENVIO: Record<string, { label: string; tone: BadgeTone }> = {
   pendente: { label: 'Na fila', tone: 'neutral' },
-  processando: { label: 'Enviando', tone: 'accent' },
+  processando: { label: 'Enviando', tone: 'info' },
   enviado: { label: 'Enviada', tone: 'info' },
   falhou: { label: 'Falhou', tone: 'danger' },
   respondeu: { label: 'Respondeu', tone: 'success' },
@@ -46,90 +42,50 @@ export default function AbaCampanhas({ medico, demo, irParaReativacao }: { medic
       for (let i = 0; i < 200; i++) {
         const r = await fetch('/api/reativacao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'continuar', campanha_id: c.id }) })
         const j = await r.json()
-        if (!r.ok) { notificar(j.error || 'Não foi possível continuar', 'erro'); break }
+        if (!r.ok) { notificar(j.error || 'O envio não continuou. Tente de novo.', 'erro'); break }
         setLista(l => l.map(x => x.id === c.id ? { ...x, ...j.campanha, respostas: x.respostas, pendentes: j.restantes } : x))
-        if (j.foraHorario) { notificar('Fora do horário comercial — o envio continua amanhã às 10h', 'info'); break }
+        if (j.foraHorario) { notificar('Os envios só saem entre 8h e 20h. Continua amanhã às 10h.', 'info'); break }
         if (j.concluida) { notificar('Campanha concluída'); break }
       }
-    } finally { setContinuando(null) }
+    } catch { notificar('Sem conexão com a internet. Tente de novo.', 'erro') }
+    finally { setContinuando(null) }
   }
 
   const tot = lista.reduce((a, c) => ({ env: a.env + c.enviados, resp: a.resp + (c.respostas || 0) }), { env: 0, resp: 0 })
 
-  if (carregando) {
-    return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 132, borderRadius: 16 }} />)}</div>
-  }
+  if (carregando) return <Card padding={0}><div style={{ paddingTop: 16 }}><Esqueleto linhas={4} /></div></Card>
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
-      {aviso && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 13 }}>
-          <TriangleAlert size={16} strokeWidth={1.6} style={{ flexShrink: 0 }} />{aviso}
-        </div>
-      )}
-
-      {lista.length === 0 ? (
-        <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 16 }}>
-          <EmptyState icon={Megaphone} titulo="Nenhuma campanha ainda"
-            descricao="Encontre pacientes que não aparecem há meses e convide-os de volta com uma mensagem no WhatsApp. As respostas chegam no Chat."
-            acao={<Button icon={Megaphone} onClick={irParaReativacao}>Encontrar pacientes inativos</Button>} />
-        </div>
-      ) : (
-        <>
-          <div style={{ fontSize: 13, color: T.text.quaternary }}>
-            {lista.length} campanha{lista.length === 1 ? '' : 's'} · {tot.env} mensagens entregues · <b style={{ color: T.status.success }}>{tot.resp} respostas</b>
-            {tot.env ? ` (${Math.round((tot.resp / tot.env) * 100)}%)` : ''}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 12 }}>
-            {lista.map(c => {
-              const feitos = c.enviados + c.falhas
-              const taxa = c.enviados ? Math.round(((c.respostas || 0) / c.enviados) * 100) : 0
-              return (
-                <div key={c.id} role="button" tabIndex={0} onClick={() => setAberta(c)} onKeyDown={e => e.key === 'Enter' && setAberta(c)} className="ret-camp-card"
-                  style={{ border: `1px solid ${T.border.default}`, borderRadius: 16, padding: 16, background: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, transition: 'all .25s' }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nome}</div>
-                      <div style={{ fontSize: 12.5, color: T.text.quaternary }}>{fmtDataHora(c.criado_em)}{c.filtro?.meses ? ` · inativos há ${c.filtro.meses} meses` : ''}</div>
-                    </div>
-                    <Badge tone={STATUS[c.status].tone} dot>{STATUS[c.status].label}</Badge>
-                  </div>
-                  <div style={{ fontSize: 12.5, color: T.text.muted, lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.mensagem}</div>
-                  {c.status === 'enviando' && <ProgressBar valor={c.total_destinatarios ? (feitos / c.total_destinatarios) * 100 : 0} />}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
-                    <Numero icon={Users} label="Destinatários" valor={c.total_destinatarios} />
-                    <Numero icon={Send} label="Enviadas" valor={c.enviados} />
-                    <Numero icon={CircleX} label="Falhas" valor={c.falhas} cor={c.falhas ? T.status.danger : undefined} />
-                    <Numero icon={MessageCircleReply} label={`Respostas${c.enviados ? ` · ${taxa}%` : ''}`} valor={c.respostas || 0} cor={(c.respostas || 0) > 0 ? T.status.success : undefined} />
-                  </div>
-                  {c.status === 'enviando' && !demo && (
-                    <div onClick={e => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ flex: 1, fontSize: 12, color: T.text.quaternary }}>{c.pendentes ?? c.total_destinatarios - feitos} na fila · retoma às 10h automaticamente</span>
-                      <Button size="sm" variant="secondary" icon={Play} disabled={continuando === c.id} onClick={() => continuar(c)}>{continuando === c.id ? 'Enviando…' : 'Continuar agora'}</Button>
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </>
-      )}
-
-      <style dangerouslySetInnerHTML={{ __html: `.ret-camp-card:hover { border-color: transparent !important; box-shadow: ${T.shadow.cardHover}; transform: translateY(-2px); }` }} />
-
+    <>
+      {aviso && <div className="gc-aviso" role="alert"><span style={{ flex: 1 }}>{aviso}</span><button type="button" className="gc-link" onClick={carregar}>Tentar de novo</button></div>}
+      {!lista.length ? (!aviso && (
+        <Card><EmptyState icon={Megaphone} titulo="Nenhuma campanha ainda" descricao="Convide pelo WhatsApp quem não aparece há meses. As respostas chegam em Mensagens." acao={<Button onClick={irParaReativacao}>Ver quem convidar</Button>} /></Card>
+      )) : <>
+        <Numeros itens={[{ rotulo: 'Campanhas', valor: lista.length }, { rotulo: 'Mensagens enviadas', valor: tot.env }, { rotulo: 'Respostas', valor: tot.resp, nota: tot.env ? `${Math.round((tot.resp / tot.env) * 100)}% de quem recebeu` : undefined }]} />
+        <Card padding={0}><div className="gc-rolagem" style={{ paddingTop: 12 }}><table className="gc-tabela">
+          <thead><tr><th>Campanha</th><th className="so-largo">Enviada em</th><th className="num so-largo">Pacientes</th><th className="num so-largo">Enviadas</th><th className="num so-grande">Falhas</th><th className="num">Respostas</th><th>Situação</th></tr></thead>
+          <tbody>{lista.map(c => {
+            const feitos = c.enviados + c.falhas
+            return (
+              <tr key={c.id}>
+                <td style={{ whiteSpace: 'normal' }}>
+                  <button type="button" className="gc-pessoa" onClick={() => setAberta(c)}><span className="nome">{c.nome}</span></button>
+                  {c.status === 'enviando' && <span style={{ display: 'grid', gap: 6, padding: '4px 0 10px', maxWidth: 320 }}>
+                    <ProgressBar valor={c.total_destinatarios ? (feitos / c.total_destinatarios) * 100 : 0} />
+                    <span className="sub">{c.pendentes ?? c.total_destinatarios - feitos} na fila. Continua sozinha às 10h.</span>
+                    {!demo && <span><Button size="sm" variant="secondary" icon={Play} disabled={continuando === c.id} onClick={() => continuar(c)}>{continuando === c.id ? 'Enviando…' : 'Continuar agora'}</Button></span>}
+                  </span>}
+                </td>
+                <td className="so-largo">{fmtDataHora(c.criado_em)}</td><td className="num so-largo">{c.total_destinatarios}</td><td className="num so-largo">{c.enviados}</td>
+                <td className="num so-grande" style={c.falhas ? { color: 'var(--erro)' } : undefined}>{c.falhas}</td><td className="num forte">{c.respostas || 0}</td>
+                <td><Badge tone={STATUS[c.status][1]} dot>{STATUS[c.status][0]}</Badge></td>
+              </tr>
+            )
+          })}</tbody>
+        </table></div></Card>
+      </>}
       {aberta && <DetalheCampanha c={aberta} medico={medico} demo={demo} onFechar={() => setAberta(null)} />}
-    </div>
-  )
-}
-
-function Numero({ icon: I, label, valor, cor }: { icon: any; label: string; valor: number; cor?: string }) {
-  return (
-    <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 18, fontWeight: 600, color: cor || T.text.primary, fontVariantNumeric: 'tabular-nums', letterSpacing: '-.02em' }}>{valor}</div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: T.text.quaternary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-        <I size={12} strokeWidth={1.6} style={{ flexShrink: 0 }} />{label}
-      </div>
-    </div>
+    </>
   )
 }
 
@@ -151,35 +107,17 @@ function DetalheCampanha({ c, medico, demo, onFechar }: { c: Campanha; medico: M
   const ordem: Record<string, number> = { respondeu: 0, falhou: 1, enviado: 2, processando: 3, pendente: 4 }
   return (
     <Drawer titulo={c.nome} onClose={onFechar} largura={480}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ display: 'grid', gap: 18 }}>
+        <div><p className="gc-apoio" style={{ marginBottom: 6 }}>Mensagem{c.filtro?.meses ? ` para quem não vinha há ${c.filtro.meses} meses` : ''}</p>
+          <div style={{ fontSize: 14, lineHeight: 1.55, whiteSpace: 'pre-wrap', padding: '12px 14px', borderRadius: 12, background: 'var(--apagado)' }}>{c.mensagem}</div></div>
+        <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}><Badge tone="info" dot>{c.enviados} enviadas</Badge><Badge tone="success" dot>{c.respostas || 0} respostas</Badge><Badge tone={c.falhas ? 'danger' : 'neutral'} dot>{c.falhas} falhas</Badge></div>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary, marginBottom: 6 }}>Mensagem</div>
-          <div style={{ fontSize: 13, color: T.text.muted, lineHeight: 1.5, whiteSpace: 'pre-wrap', padding: 12, borderRadius: 10, background: T.bg.cardSubtle, border: `1px solid ${T.border.default}` }}>{c.mensagem}</div>
-        </div>
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 13 }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: T.status.success }}><CircleCheck size={15} strokeWidth={1.6} />{c.enviados} enviadas</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: c.falhas ? T.status.danger : T.text.quaternary }}><CircleX size={15} strokeWidth={1.6} />{c.falhas} falhas</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: T.brand.primary }}><MessageCircleReply size={15} strokeWidth={1.6} />{c.respostas || 0} respostas</span>
-        </div>
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary, marginBottom: 6 }}>Destinatários</div>
-          {envios === null ? (
-            [0, 1, 2, 3].map(i => <div key={i} className="c360-skel" style={{ height: 44, borderRadius: 10, marginBottom: 6 }} />)
-          ) : envios.length === 0 ? (
-            <div style={{ fontSize: 13, color: T.text.tertiary, padding: '12px 0' }}>Nenhum destinatário registrado.</div>
-          ) : (
-            <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 10, overflow: 'hidden' }}>
-              {[...envios].sort((a, b) => (ordem[a.status] ?? 9) - (ordem[b.status] ?? 9)).map((e, i) => (
-                <div key={e.id} style={{ padding: '9px 12px', borderTop: i ? `1px solid ${T.border.muted}` : 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.paciente_nome || 'Paciente'}</div>
-                    <div className="mono" style={{ fontSize: 12, color: T.text.quaternary }}>{telefoneBonito(e.telefone)}</div>
-                    {e.erro && <div style={{ fontSize: 12, color: T.status.danger, marginTop: 2 }}>{e.erro}</div>}
-                  </div>
-                  <Badge tone={(ENVIO[e.status] || ENVIO.pendente).tone}>{(ENVIO[e.status] || ENVIO.pendente).label}</Badge>
-                </div>
-              ))}
-            </div>
+          <h3 className="gc-h2" style={{ marginBottom: 4 }}>Quem recebeu</h3>
+          {!envios ? <div className="c360-skel" style={{ height: 180, borderRadius: 12 }} /> : !envios.length ? <p className="gc-apoio">Nenhum envio registrado.</p> : (
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{[...envios].sort((a, b) => (ordem[a.status] ?? 9) - (ordem[b.status] ?? 9)).map(e => {
+              const st = ENVIO[e.status] || ENVIO.pendente
+              return <li key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--linha)', fontSize: 13.5 }}><span style={{ flex: 1, minWidth: 0 }}><b style={{ fontWeight: 500 }}>{e.paciente_nome || 'Paciente'}</b><span style={{ display: 'block', fontSize: 13, color: 'var(--texto-2)' }}>{telefoneBonito(e.telefone)}</span>{e.erro && <span style={{ fontSize: 13, color: 'var(--erro)' }}>{e.erro}</span>}</span><Badge tone={st.tone} dot>{st.label}</Badge></li>
+            })}</ul>
           )}
         </div>
       </div>

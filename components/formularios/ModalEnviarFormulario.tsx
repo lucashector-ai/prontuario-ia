@@ -1,14 +1,12 @@
 'use client'
-
+/** Enviar um formulário ao paciente: escolher qual, criar o link e mandar por WhatsApp, email ou cópia. */
 import { useEffect, useState } from 'react'
-import { Copy, Globe, Link2, Mail, MessageCircle } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
-import { Modal, ModalAcoes, Button, IconButton, Icon } from '@/components/ui'
+import { Copy, Mail, MessageCircle } from '@/components/icones'
+import { Modal, ModalAcoes, Button } from '@/components/ui'
+import { notificar } from '@/components/ui/dialogos'
+import { ehDemo } from '@/lib/demo'
 import { listarTemplatesClinica } from '@/lib/formularios/templates'
 import type { Template } from '@/lib/formularios/types'
-import { useToast } from '@/components/Toast'
-
-const T = tokens
 
 type Props = {
   clinicaId: string
@@ -20,12 +18,13 @@ type Props = {
     email?: string | null
   }
   agendamentoId?: string
+  /** Formulário já escolhido na lista. */
+  templateId?: string
   onFechar: () => void
   onEnviado?: (url: string) => void
 }
 
-export default function ModalEnviarFormulario({ clinicaId, medicoId, paciente, agendamentoId, onFechar, onEnviado }: Props) {
-  const { toast } = useToast()
+export default function ModalEnviarFormulario({ clinicaId, medicoId, paciente, agendamentoId, templateId, onFechar, onEnviado }: Props) {
   const [templates, setTemplates] = useState<Template[]>([])
   const [loadingTemplates, setLoadingTemplates] = useState(true)
   const [templateSelecionado, setTemplateSelecionado] = useState<Template | null>(null)
@@ -33,14 +32,19 @@ export default function ModalEnviarFormulario({ clinicaId, medicoId, paciente, a
   const [urlGerada, setUrlGerada] = useState<string | null>(null)
 
   useEffect(() => {
-    listarTemplatesClinica(clinicaId).then(lista => {
-      setTemplates(lista)
+    (async () => {
+      try {
+        const lista = ehDemo() ? (await import('@/app/formularios/demo')).TEMPLATES_DEMO : await listarTemplatesClinica(clinicaId)
+        setTemplates(lista)
+        setTemplateSelecionado(lista.find(t => t.id === templateId) || null)
+      } catch { notificar('Os formulários não carregaram. Feche e tente de novo.', 'erro') }
       setLoadingTemplates(false)
-    })
-  }, [clinicaId])
+    })()
+  }, [clinicaId, templateId])
 
   async function gerarEnvio() {
     if (!templateSelecionado) return
+    if (ehDemo()) { setUrlGerada(window.location.origin + '/formulario/clinica-bem-viver/demo?demo=1'); return }
     setGerando(true)
     try {
       const res = await fetch('/api/formularios/enviar', {
@@ -60,151 +64,64 @@ export default function ModalEnviarFormulario({ clinicaId, medicoId, paciente, a
       })
       const data = await res.json()
       if (!data.sucesso) {
-        toast(data.erro || 'Erro ao gerar link', 'error')
+        notificar(data.erro || 'O link não foi criado. Tente de novo.', 'erro')
         return
       }
       setUrlGerada(data.url)
       if (onEnviado) onEnviado(data.url)
-    } catch (e: any) {
-      toast(e.message || 'Erro ao gerar link', 'error')
+    } catch {
+      notificar('Sem conexão com a internet. O link não foi criado.', 'erro')
     } finally {
       setGerando(false)
     }
   }
 
+  const primeiro = paciente.nome.split(' ')[0]
+  const mensagem = `Olá, ${primeiro}. Antes da sua consulta, responda este formulário. Ele ajuda no seu atendimento e leva uns 3 minutos:\n\n${urlGerada}\n\nSe tiver dúvida, é só responder esta mensagem.`
+
   function copiar() {
-    if (!urlGerada) return
-    navigator.clipboard.writeText(urlGerada)
-    toast('Link copiado!', 'success')
+    navigator.clipboard?.writeText(urlGerada!).then(() => notificar('Link copiado'), () => notificar('O navegador não deixou copiar. Selecione o link e copie.', 'erro'))
   }
-
   function enviarWhatsApp() {
-    if (!urlGerada || !paciente.telefone) {
-      toast('Paciente sem telefone cadastrado', 'error')
-      return
-    }
-    const tel = paciente.telefone.replace(/\D/g, '')
-    const telCompleto = tel.startsWith('55') ? tel : '55' + tel
-    const msg = `Olá, ${paciente.nome.split(' ')[0]}! 👋\n\nAntes da sua consulta, peço que preencha esse formulário rápido. Vai me ajudar a te atender melhor:\n\n${urlGerada}\n\nLeva uns 3 minutos. Qualquer dúvida, é só me chamar!`
-    window.open(`https://wa.me/${telCompleto}?text=${encodeURIComponent(msg)}`, '_blank')
+    if (ehDemo()) { notificar('Demonstração: nenhuma mensagem foi enviada.', 'info'); return }
+    const tel = (paciente.telefone || '').replace(/\D/g, '')
+    window.open(`https://wa.me/${tel.length <= 11 ? '55' + tel : tel}?text=${encodeURIComponent(mensagem)}`, '_blank')
+  }
+  function enviarEmail() {
+    if (ehDemo()) { notificar('Demonstração: nenhum email foi enviado.', 'info'); return }
+    window.location.href = `mailto:${paciente.email}?subject=${encodeURIComponent(`Formulário antes da consulta: ${templateSelecionado?.nome || ''}`)}&body=${encodeURIComponent(mensagem)}`
   }
 
-  function enviarEmail() {
-    if (!urlGerada || !paciente.email) {
-      toast('Paciente sem email cadastrado', 'error')
-      return
-    }
-    const assunto = `Formulário pré-consulta — ${templateSelecionado?.nome || 'consulta'}`
-    const corpo = `Olá, ${paciente.nome.split(' ')[0]}!\n\nAntes da sua consulta, peço que preencha esse formulário rápido. Vai me ajudar a te atender melhor:\n\n${urlGerada}\n\nLeva uns 3 minutos. Qualquer dúvida, é só responder esse email.\n\nAté breve!`
-    window.location.href = `mailto:${paciente.email}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`
-  }
+  if (urlGerada) return (
+    <Modal titulo="Link pronto" onClose={onFechar} largura={480}>
+      <p style={APOIO}>{templateSelecionado?.nome} para {paciente.nome}. O link vale por 30 dias, e você recebe um aviso quando chegar a resposta.</p>
+      <div style={{ margin: '14px 0', padding: '10px 12px', borderRadius: 12, border: '1px solid var(--contorno)', background: 'var(--apagado)', fontSize: 13, wordBreak: 'break-all' }}>{urlGerada}</div>
+      <div style={{ display: 'grid', gap: 8 }}>
+        {paciente.telefone && <Button size="lg" block icon={MessageCircle} onClick={enviarWhatsApp}>Enviar pelo WhatsApp</Button>}
+        <Button variant={paciente.telefone ? 'secondary' : 'primary'} size="lg" block icon={Copy} onClick={copiar}>Copiar link</Button>
+        {paciente.email && <Button variant="secondary" size="lg" block icon={Mail} onClick={enviarEmail}>Enviar por email</Button>}
+      </div>
+    </Modal>
+  )
 
   return (
-    <Modal titulo={urlGerada ? 'Link gerado' : 'Enviar formulário'} onClose={onFechar} largura={520}>
-      <p style={{ fontSize: 13, color: T.text.quaternary, margin: '-6px 0 16px', lineHeight: 1.45 }}>
-        {urlGerada
-          ? 'Copie o link ou envie direto pelo WhatsApp/email do paciente.'
-          : `Para: ${paciente.nome}`}
-      </p>
-
-      {!urlGerada ? (
-        <>
-          {/* Escolha do template */}
-          {loadingTemplates ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 58, borderRadius: 10 }} />)}
-            </div>
-          ) : templates.length === 0 ? (
-            <div style={{
-              padding: 20, background: T.bg.cardSubtle, border: `1px solid ${T.border.default}`, borderRadius: 12,
-              textAlign: 'center', color: T.text.secondary, fontSize: 13.5, lineHeight: 1.5,
-            }}>
-              Você ainda não tem nenhum formulário criado.<br />
-              Vá em <strong>Formulários</strong> no menu lateral e crie o primeiro.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {templates.map(t => {
-                const ativo = templateSelecionado?.id === t.id
-                const numCampos = Array.isArray(t.campos) ? t.campos.length : 0
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setTemplateSelecionado(t)}
-                    style={{
-                      textAlign: 'left', padding: '11px 12px', display: 'flex', alignItems: 'center', gap: 10,
-                      background: ativo ? T.brand.primarySoftBg : '#fff',
-                      border: '1.5px solid ' + (ativo ? T.brand.primary : T.border.default),
-                      borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.12s',
-                    }}
-                  >
-                    <span style={{
-                      width: 16, height: 16, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center',
-                      border: `1.5px solid ${ativo ? T.brand.primary : '#B8B8BE'}`,
-                    }}>
-                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: ativo ? T.brand.primary : 'transparent' }} />
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{t.nome}</span>
-                      <span style={{ fontSize: 12, color: T.text.quaternary }}>
-                        {t.especialidade ? t.especialidade + ' · ' : ''}{numCampos} {numCampos === 1 ? 'pergunta' : 'perguntas'}
-                      </span>
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          {/* Botão gerar */}
-          {templates.length > 0 && (
-            <ModalAcoes>
-              <Button variant="secondary" onClick={onFechar}>Cancelar</Button>
-              <Button icon={Link2} onClick={gerarEnvio} disabled={!templateSelecionado || gerando}>
-                {gerando ? 'Gerando link...' : 'Gerar link do formulário'}
-              </Button>
-            </ModalAcoes>
-          )}
-        </>
-      ) : (
-        <>
-          {/* URL gerada */}
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 8, minHeight: 40, padding: '8px 6px 8px 12px', borderRadius: 10,
-            background: T.bg.page, border: `1px solid ${T.border.default}`, marginBottom: 10,
-          }}>
-            <Icon icon={Globe} size={14} color={T.text.tertiary} />
-            <span className="mono" style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: T.text.muted, wordBreak: 'break-all' }}>{urlGerada}</span>
-            <IconButton icon={Copy} size={30} onClick={copiar} aria-label="Copiar link" title="Copiar link" />
-          </div>
-
-          <div style={{ fontSize: 12, color: T.text.quaternary, marginBottom: 16 }}>
-            Link válido por 30 dias. Quando o paciente preencher, você é notificado.
-          </div>
-
-          {/* Ações */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Button icon={Copy} size="lg" block onClick={copiar}>Copiar link</Button>
-
-            {paciente.telefone && (
-              <Button variant="secondary" size="lg" block icon={MessageCircle} onClick={enviarWhatsApp}>
-                Enviar pelo WhatsApp
-              </Button>
-            )}
-
-            {paciente.email && (
-              <Button variant="secondary" size="lg" block icon={Mail} onClick={enviarEmail}>
-                Enviar por email
-              </Button>
-            )}
-
-            <Button variant="ghost" block onClick={onFechar} style={{ color: T.text.secondary, marginTop: 4 }}>
-              Fechar
-            </Button>
-          </div>
-        </>
-      )}
+    <Modal titulo="Enviar formulário" onClose={onFechar} largura={480}>
+      <p style={{ ...APOIO, marginBottom: 14 }}>Para {paciente.nome}</p>
+      {loadingTemplates ? <div style={{ display: 'grid', gap: 8 }}>{[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 58, borderRadius: 12 }} />)}</div>
+        : !templates.length ? <p style={APOIO}>A clínica ainda não tem formulários. Crie o primeiro em Formulários, no menu.</p> : (
+          <div role="radiogroup" aria-label="Formulário" style={{ display: 'grid', gap: 8 }}>{templates.map(t => {
+            const ativo = templateSelecionado?.id === t.id, n = Array.isArray(t.campos) ? t.campos.length : 0
+            return (
+              <button key={t.id} type="button" role="radio" aria-checked={ativo} onClick={() => setTemplateSelecionado(t)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12, border: `1px solid ${ativo ? 'var(--azul)' : 'var(--contorno)'}`, background: ativo ? 'var(--azul-suave)' : '#fff', font: 'inherit', fontSize: 14, textAlign: 'left', cursor: 'pointer' }}>
+                <span aria-hidden style={{ width: 18, height: 18, boxSizing: 'border-box', borderRadius: '50%', flexShrink: 0, border: ativo ? '5px solid var(--azul)' : '1.5px solid rgba(20,30,50,.28)', background: '#fff' }} />
+                <span style={{ minWidth: 0 }}><b style={{ fontWeight: 500 }}>{t.nome}</b><span style={{ display: 'block', fontSize: 13, color: 'var(--texto-2)' }}>{n} {n === 1 ? 'pergunta' : 'perguntas'}{t.especialidade ? `, ${t.especialidade}` : ''}</span></span>
+              </button>
+            )
+          })}</div>
+        )}
+      {templates.length > 0 && <ModalAcoes><Button variant="secondary" onClick={onFechar}>Cancelar</Button><Button onClick={gerarEnvio} disabled={!templateSelecionado || gerando}>{gerando ? 'Criando link…' : 'Criar link'}</Button></ModalAcoes>}
     </Modal>
   )
 }
+
+const APOIO: React.CSSProperties = { margin: 0, fontSize: 13.5, lineHeight: 1.5, color: 'var(--texto-2)' }

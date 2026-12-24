@@ -31,7 +31,7 @@ const PESQUISA: Campo[] = [
 export const TEMPLATES_DEMO: Template[] = [
   { id: 'demo-form-1', clinica_id: CLINICA_DEMO.id, nome: 'Anamnese de primeira consulta', especialidade: 'Clínica médica', descricao: 'Histórico de saúde antes da primeira consulta', campos: ANAMNESE, publico: false, criado_em: diasAtras(120) },
   { id: 'demo-form-2', clinica_id: CLINICA_DEMO.id, nome: 'Pré-consulta de retorno', especialidade: null, descricao: 'Como o paciente está desde a última consulta', campos: ANAMNESE.slice(0, 2).concat(ANAMNESE[5]), publico: false, criado_em: diasAtras(90) },
-  { id: 'demo-form-3', clinica_id: CLINICA_DEMO.id, nome: 'Termo de consentimento — pequenos procedimentos', especialidade: null, descricao: 'Autorização antes de procedimentos no consultório', campos: CONSENTIMENTO, publico: false, criado_em: diasAtras(60) },
+  { id: 'demo-form-3', clinica_id: CLINICA_DEMO.id, nome: 'Consentimento para pequenos procedimentos', especialidade: null, descricao: 'Autorização antes de procedimentos no consultório', campos: CONSENTIMENTO, publico: false, criado_em: diasAtras(60) },
   { id: 'demo-form-4', clinica_id: CLINICA_DEMO.id, nome: 'Pesquisa de satisfação', especialidade: null, descricao: 'Enviada no dia seguinte ao atendimento', campos: PESQUISA, publico: false, criado_em: diasAtras(30) },
 ]
 
@@ -61,6 +61,9 @@ export const enviosDemo = () => ENVIOS.map(e => ({
   preenchido_em: e.preenchido_em, expira_em: e.expira_em, origem: e.origem,
   template: { nome: TEMPLATES_DEMO.find(t => t.id === e.template_id)?.nome || 'Formulário' },
 }))
+
+/** Quantas respostas cada modelo já recebeu. */
+export const respondidosDemo = () => ENVIOS.reduce<Record<string, number>>((m, e) => e.status === 'preenchido' ? { ...m, [e.template_id]: (m[e.template_id] || 0) + 1 } : m, {})
 
 /** Envio + modelo + resposta (tela /formularios/respostas/[envioId]). */
 export function respostaDemo(envioId: string) {

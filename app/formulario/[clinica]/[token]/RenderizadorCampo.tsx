@@ -1,7 +1,6 @@
 'use client'
 
 import { Check } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
 import { Input, Textarea } from '@/components/ui'
 import type { Campo } from '@/lib/formularios/types'
 
@@ -21,6 +20,7 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
           onChange={e => onChange(e.target.value)}
           placeholder={campo.placeholder}
           style={inputStyle}
+          aria-label={campo.label}
         />
       )
 
@@ -31,7 +31,8 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
           onChange={e => onChange(e.target.value)}
           placeholder={campo.placeholder}
           rows={4}
-          style={{ ...inputStyle, minHeight: 96 }}
+          style={{ ...inputStyle, minHeight: 104 }}
+          aria-label={campo.label}
         />
       )
 
@@ -45,6 +46,7 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
           min={campo.min}
           max={campo.max}
           style={inputStyle}
+          aria-label={campo.label}
         />
       )
 
@@ -55,12 +57,13 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
           value={valor || ''}
           onChange={e => onChange(e.target.value)}
           style={inputStyle}
+          aria-label={campo.label}
         />
       )
 
     case 'sim_nao':
       return (
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div role="group" aria-label={campo.label} style={{ display: 'flex', gap: 10 }}>
           <BotaoEscolha
             ativo={valor === true}
             onClick={() => onChange(true)}
@@ -77,7 +80,7 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
     case 'select': {
       const opcoes = campo.opcoes || []
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div role="group" aria-label={campo.label} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {opcoes.map((opcao, idx) => (
             <BotaoOpcao
               key={idx}
@@ -95,7 +98,7 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
       const opcoes = campo.opcoes || []
       const valoresAtuais: string[] = Array.isArray(valor) ? valor : []
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div role="group" aria-label={campo.label} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {opcoes.map((opcao, idx) => {
             const ativo = valoresAtuais.includes(opcao)
             return (
@@ -128,11 +131,7 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
 
       return (
         <div>
-          <div style={{ 
-            display: 'flex', 
-            gap: 6, 
-            flexWrap: 'wrap',
-          }}>
+          <div role="group" aria-label={campo.label} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(44px,1fr))', gap: 8 }}>
             {valoresPossiveis.map(v => {
               const ativo = valorAtual === v
               return (
@@ -142,18 +141,17 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
                   onClick={() => onChange(v)}
                   aria-pressed={ativo}
                   style={{
-                    width: 44,
-                    height: 44,
-                    border: '1.5px solid ' + (ativo ? tokens.brand.primary : tokens.border.default),
-                    borderRadius: tokens.radius.lg,
-                    background: ativo ? tokens.brand.primarySoftBg : tokens.bg.card,
-                    color: ativo ? tokens.brand.primary : tokens.text.strong,
-                    fontSize: 14,
-                    fontWeight: ativo ? 600 : 600,
+                    height: 46,
+                    border: '1px solid ' + (ativo ? 'var(--azul)' : 'var(--contorno)'),
+                    borderRadius: 12,
+                    background: ativo ? 'var(--azul-suave)' : '#fff',
+                    color: ativo ? 'var(--azul-texto)' : 'var(--texto)',
+                    fontSize: 15.5,
+                    fontWeight: ativo ? 600 : 500,
                     fontFamily: 'inherit',
                     fontVariantNumeric: 'tabular-nums',
                     cursor: 'pointer',
-                    transition: 'all .15s',
+                    transition: 'background-color .15s, border-color .15s',
                   }}
                 >
                   {v}
@@ -165,11 +163,11 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
             display: 'flex',
             justifyContent: 'space-between',
             marginTop: 8,
-            fontSize: 12,
-            color: tokens.text.quaternary,
+            fontSize: 13.5,
+            color: 'var(--texto-2)',
           }}>
-            <span>{min} = mínimo</span>
-            <span>{max} = máximo</span>
+            <span>{min} é o mínimo</span>
+            <span>{max} é o máximo</span>
           </div>
         </div>
       )
@@ -177,8 +175,8 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
 
     default:
       return (
-        <div style={{ fontSize: 13, color: tokens.text.quaternary }}>
-          Tipo não suportado: {campo.tipo}
+        <div style={{ fontSize: 13, color: 'var(--texto-2)' }}>
+          Esta pergunta não abriu aqui. Conte a resposta na consulta.
         </div>
       )
   }
@@ -192,17 +190,17 @@ function BotaoEscolha({ ativo, onClick, label }: { ativo: boolean; onClick: () =
       aria-pressed={ativo}
       style={{
         flex: 1,
-        height: 46,
+        height: 50,
         padding: '0 14px',
-        border: '1.5px solid ' + (ativo ? tokens.brand.primary : tokens.border.default),
-        borderRadius: tokens.radius.input,
-        background: ativo ? tokens.brand.primarySoftBg : tokens.bg.card,
-        color: ativo ? tokens.brand.primary : tokens.text.strong,
-        fontSize: 14,
-        fontWeight: 600,
+        border: '1px solid ' + (ativo ? 'var(--azul)' : 'var(--contorno)'),
+        borderRadius: 12,
+        background: ativo ? 'var(--azul-suave)' : '#fff',
+        color: ativo ? 'var(--azul-texto)' : 'var(--texto)',
+        fontSize: 15.5,
+        fontWeight: 500,
         fontFamily: 'inherit',
         cursor: 'pointer',
-        transition: 'all .15s',
+        transition: 'background-color .15s, border-color .15s',
       }}
     >
       {label}
@@ -219,16 +217,16 @@ function BotaoOpcao({ ativo, onClick, label, tipo }: { ativo: boolean; onClick: 
       style={{
         textAlign: 'left',
         padding: '12px 14px',
-        border: '1.5px solid ' + (ativo ? tokens.brand.primary : tokens.border.default),
-        borderRadius: tokens.radius.input,
-        background: ativo ? tokens.brand.primarySoftBg : tokens.bg.card,
-        color: ativo ? tokens.brand.primary : tokens.text.strong,
-        fontSize: 14,
-        fontWeight: ativo ? 600 : 500,
+        border: '1px solid ' + (ativo ? 'var(--azul)' : 'var(--contorno)'),
+        borderRadius: 12,
+        background: ativo ? 'var(--azul-suave)' : '#fff',
+        color: ativo ? 'var(--azul-texto)' : 'var(--texto)',
+        fontSize: 15.5,
+        fontWeight: ativo ? 500 : 400,
         fontFamily: 'inherit',
         lineHeight: 1.4,
         cursor: 'pointer',
-        transition: 'all .15s',
+        transition: 'background-color .15s, border-color .15s',
         display: 'flex',
         alignItems: 'center',
         gap: 12,
@@ -237,9 +235,9 @@ function BotaoOpcao({ ativo, onClick, label, tipo }: { ativo: boolean; onClick: 
       <div style={{
         width: 18,
         height: 18,
-        border: '1.5px solid ' + (ativo ? tokens.brand.primary : tokens.border.strong),
+        border: '1.5px solid ' + (ativo ? 'var(--azul)' : 'rgba(20,30,50,.28)'),
         borderRadius: tipo === 'radio' ? '50%' : 5,
-        background: ativo && tipo === 'checkbox' ? tokens.brand.primary : tokens.bg.card,
+        background: ativo && tipo === 'checkbox' ? 'var(--azul)' : '#fff',
         flexShrink: 0,
         position: 'relative',
         display: 'flex',
@@ -251,11 +249,11 @@ function BotaoOpcao({ ativo, onClick, label, tipo }: { ativo: boolean; onClick: 
             width: 8,
             height: 8,
             borderRadius: '50%',
-            background: tokens.brand.primary,
+            background: 'var(--azul)',
           }} />
         )}
         {ativo && tipo === 'checkbox' && (
-          <Check size={12} strokeWidth={3} color={tokens.text.inverse} />
+          <Check size={12} strokeWidth={3} color="#fff" />
         )}
       </div>
       {label}
@@ -265,6 +263,6 @@ function BotaoOpcao({ ativo, onClick, label, tipo }: { ativo: boolean; onClick: 
 
 // Campos maiores para o toque no celular (base: Input/Textarea do design system)
 const inputStyle: React.CSSProperties = {
-  minHeight: 44,
-  fontSize: 15,
+  minHeight: 50,
+  fontSize: 16,
 }

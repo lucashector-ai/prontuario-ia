@@ -398,3 +398,7 @@ textarea[style*="border:none"], textarea[style*="border: none"] {
 
 /* Antes de o JavaScript medir a tela, o celular não pode mostrar o menu de computador */
 @media (max-width: 759px) { .c360-lateral { display: none !important; } }
+
+/* Caixa de marcar (components/ui Checkbox): campo real invisível sobre o desenho */
+.c360-caixa { position: absolute; left: 0; top: 50%; width: 16px; height: 16px; margin: -8px 0 0; opacity: 0; cursor: pointer; }
+.c360-caixa:focus-visible + span { outline: 2px solid var(--azul); outline-offset: 2px; }

@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
 
     const resultado = await buscarEnvioPorToken(token)
     if (resultado.erro || !resultado.envio || !resultado.template) {
-      return NextResponse.json({ erro: resultado.erro || 'Link invalido' }, { status: 404 })
+      return NextResponse.json({ erro: resultado.erro || 'Link inválido' }, { status: 404 })
     }
 
     const campos = resultado.template.campos || []
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       if (campo.obrigatorio) {
         const val = respostas[campo.id]
         if (val === undefined || val === null || val === '' || (Array.isArray(val) && val.length === 0)) {
-          return NextResponse.json({ erro: 'Campo obrigatorio nao preenchido: ' + campo.label }, { status: 400 })
+          return NextResponse.json({ erro: 'Falta responder: ' + campo.label }, { status: 400 })
         }
       }
     }
@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ sucesso: true })
   } catch (e: any) {
-    return NextResponse.json({ erro: e.message || 'Erro interno' }, { status: 500 })
+    log.error('Resposta de formulário falhou:', e)
+    return NextResponse.json({ erro: 'Não foi possível enviar suas respostas. Tente de novo em instantes.' }, { status: 500 })
   }
 }

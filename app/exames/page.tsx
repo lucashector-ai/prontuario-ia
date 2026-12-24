@@ -1,38 +1,39 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
+/** Exames: envia o arquivo, a IA organiza a primeira leitura e o médico confere e guarda no prontuário. */
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase'
-import { tokens } from '@/lib/design-tokens'
-import {
-  Badge, Button, EmptyState, Field, Icon, IconButton, IconTile, Modal, Select, Textarea,
-  type BadgeTone,
-} from '@/components/ui'
-import {
-  AlertTriangle, Check, FileDown, FileText, FileUp, Image as ImageIcon, Paperclip,
-  Save, ScanSearch, Sparkles, Upload, Users, X,
-} from '@/components/icones'
-
+import { FileDown, FileText, Paperclip, ScanSearch, Sparkles, TriangleAlert, Upload, Users, X } from '@/components/icones'
+import { faixaDoExame } from '@/components/exames/faixa'
+import { EstiloGestao } from '@/components/pacientes/base'
+import { usePageHeader } from '@/components/shell/header-context'
+import { AcoesDoCabecalho, Badge, Button, Card, EmptyState, Field, Icon, IconButton, Modal, Select, Textarea, type BadgeTone } from '@/components/ui'
+import { notificar } from '@/components/ui/dialogos'
 import { registrarAcesso } from '@/lib/auditoria'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { PACIENTES_DEMO } from '@/lib/demo-dados'
+import { supabase } from '@/lib/supabase'
+
+const LIMITE_MB = 10
+const STATUS: Record<string, [string, BadgeTone]> = { critico: ['Crítico', 'danger'], alterado: ['Fora da faixa', 'warning'], normal: ['Na faixa', 'success'] }
 
 // Modo demonstração: análise fictícia, neutra e plausível (nada vai para a IA)
 const ANALISE_DEMO = {
   tipo: 'Hemograma completo',
   data_exame: null as string | null,
-  resumo: 'Hemograma dentro dos valores de referência, sem alterações relevantes.',
+  resumo: 'Plaquetas pouco abaixo da referência. Os demais valores estão na faixa.',
   valores: [
-    { nome: 'Hemoglobina', valor: '13,8 g/dL', referencia: '12,0 – 16,0 g/dL', status: 'normal', interpretacao: 'Dentro da referência.' },
-    { nome: 'Hematócrito', valor: '41%', referencia: '36 – 46%', status: 'normal', interpretacao: 'Dentro da referência.' },
-    { nome: 'VCM', valor: '88 fL', referencia: '80 – 100 fL', status: 'normal', interpretacao: 'Hemácias de tamanho normal.' },
-    { nome: 'Leucócitos', valor: '6.800 /mm³', referencia: '4.000 – 11.000 /mm³', status: 'normal', interpretacao: 'Sem sinais de infecção.' },
-    { nome: 'Plaquetas', valor: '245.000 /mm³', referencia: '150.000 – 450.000 /mm³', status: 'normal', interpretacao: 'Dentro da referência.' },
+    { nome: 'Hemoglobina', valor: '13,8 g/dL', referencia: '12,0 a 16,0 g/dL', status: 'normal', interpretacao: 'Dentro da referência.' },
+    { nome: 'Hematócrito', valor: '41%', referencia: '36 a 46%', status: 'normal', interpretacao: 'Dentro da referência.' },
+    { nome: 'VCM', valor: '88 fL', referencia: '80 a 100 fL', status: 'normal', interpretacao: 'Hemácias de tamanho normal.' },
+    { nome: 'Leucócitos', valor: '6.800 /mm³', referencia: '4.000 a 11.000 /mm³', status: 'normal', interpretacao: 'Sem sinais de infecção.' },
+    { nome: 'Plaquetas', valor: '138.000 /mm³', referencia: '150.000 a 450.000 /mm³', status: 'alterado', interpretacao: 'Pouco abaixo da referência.' },
   ],
-  alertas: [] as string[],
-  conclusao: 'Exame sem alterações. Correlacionar com a avaliação clínica.',
-  recomendacoes: ['Sem conduta adicional pelo exame.', 'Repetir conforme rotina de acompanhamento.'],
+  alertas: ['Plaquetas em 138.000 /mm³, abaixo do mínimo de 150.000.'] as string[],
+  conclusao: 'Redução leve das plaquetas, sem outras alterações. Correlacionar com a avaliação clínica.',
+  recomendacoes: ['Repetir o hemograma para confirmar.', 'Conferir medicamentos em uso.'],
 }
+
 export default function Exames() {
   const router = useRouter()
   const [medico, setMedico] = useState<any>(null)
@@ -44,31 +45,7 @@ export default function Exames() {
   const [analise, setAnalise] = useState<any>(null)
   const [erro, setErro] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const [loadingMsg, setLoadingMsg] = useState('Recebendo o exame...')
   const [arrastando, setArrastando] = useState(false)
-  const [hoverDrop, setHoverDrop] = useState(false)
-
-  // Mensagens rotativas durante a análise (pra parecer ativo)
-  useEffect(() => {
-    if (!analisando) return
-    const msgs = [
-      'Recebendo o exame...',
-      'Lendo valores e referências...',
-      'Identificando especialidade...',
-      'Analisando achados clínicos...',
-      'Pensando em hipóteses diagnósticas...',
-      'Consultando diretrizes médicas...',
-      'Estruturando interpretação final...',
-    ]
-    let i = 0
-    setLoadingMsg(msgs[0])
-    const t = setInterval(() => {
-      i = Math.min(i + 1, msgs.length - 1)
-      setLoadingMsg(msgs[i])
-    }, 4000)
-    return () => clearInterval(t)
-  }, [analisando])
-
   useEffect(() => {
     const ca_ = localStorage.getItem('clinica_admin')
     if (ehDemo()) { setMedico(MEDICO_DEMO); setDemo(true); return }
@@ -78,6 +55,8 @@ export default function Exames() {
   }, [router])
 
   const handleImagem = (file: File) => {
+    if (!file.type.startsWith('image/') && file.type !== 'application/pdf') { setErro('Este tipo de arquivo não abre aqui. Envie JPG, PNG ou PDF.'); return }
+    if (file.size > LIMITE_MB * 1024 * 1024) { setErro(`O arquivo passa de ${LIMITE_MB} MB. Envie uma versão menor.`); return }
     setImagem(file)
     setAnalise(null)
     setErro('')
@@ -89,7 +68,8 @@ export default function Exames() {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
     const file = e.dataTransfer.files[0]
-    if (file && (file.type.startsWith('image/') || file.type === 'application/pdf')) handleImagem(file)
+    setArrastando(false)
+    if (file) handleImagem(file)
   }
 
   const handleAnalisar = async () => {
@@ -110,8 +90,8 @@ export default function Exames() {
         setAnalise(data.analise)
         registrarAcesso({ acao: 'visualizou', recurso: 'exame', detalhes: { tipo: data.analise.tipo || data.analise.tipo_exame || null } })
       }
-      else setErro(data.error || 'Erro ao analisar')
-    } catch (e: any) { setErro(e.message) }
+      else setErro(data.error || 'A leitura não terminou. Tente de novo em instantes.')
+    } catch { setErro('A leitura não terminou. Confira a conexão e tente de novo.') }
     finally { setAnalisando(false) }
   }
 
@@ -119,7 +99,6 @@ export default function Exames() {
   const [modalPaciente, setModalPaciente] = useState(false)
   const [pacientesList, setPacientesList] = useState<any[]>([])
   const [salvandoConsulta, setSalvandoConsulta] = useState(false)
-  const [salvouMsg, setSalvouMsg] = useState('')
 
   const carregarPacientes = async () => {
     if (!medico) return
@@ -142,6 +121,7 @@ export default function Exames() {
     if (!analise) return
     if (demo) { avisoDemo('Demonstração: o PDF não é gerado.'); return }
     registrarAcesso({ acao: 'exportou', recurso: 'exame', detalhes: { tipo: analise.tipo || analise.tipo_exame || null } })
+    try {
     const res = await fetch('/api/pdf-exame', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -152,7 +132,8 @@ export default function Exames() {
     if (win) {
       win.document.write(html)
       win.document.close()
-    }
+    } else notificar('O navegador bloqueou a janela do PDF. Libere pop-ups e tente de novo.', 'erro')
+    } catch { notificar('O PDF não foi gerado. Tente de novo.', 'erro') }
   }
 
   const abrirModalPaciente = () => {
@@ -164,7 +145,7 @@ export default function Exames() {
 
   const adicionarAoPaciente = async () => {
     if (!medico || !analise || salvandoConsulta) return
-    if (!pacienteSelecionadoId) { setSalvouMsg('Erro: selecione um paciente'); setTimeout(() => setSalvouMsg(''), 3000); return }
+    if (!pacienteSelecionadoId) return
     const paciente = pacientesList.find((p: any) => p.id === pacienteSelecionadoId)
     if (!paciente) return
 
@@ -214,287 +195,135 @@ export default function Exames() {
         body: JSON.stringify(body),
       })
       const d = await r.json()
-      if (d.id) {
-        setSalvouMsg('Adicionado ao histórico de ' + paciente.nome + '!')
-        setModalPaciente(false)
-        setPacienteSelecionadoId('')
-        setTimeout(() => setSalvouMsg(''), 4000)
-      } else {
-        setSalvouMsg('Erro: ' + (d.error || 'falha ao salvar'))
-        setTimeout(() => setSalvouMsg(''), 5000)
-      }
+      if (!d.id) throw new Error(d.error)
+      notificar('Exame guardado no prontuário de ' + paciente.nome + '. Falta você assinar.')
+      setModalPaciente(false); setPacienteSelecionadoId('')
     } catch (err: any) {
-      setSalvouMsg('Erro: ' + err.message)
+      notificar(err instanceof TypeError || !err.message ? 'O exame não foi guardado. Confira a conexão e tente de novo.' : err.message, 'erro')
     }
     setSalvandoConsulta(false)
   }
 
-  // Status do parâmetro (API: critico | alterado | normal) → Badge + cor do valor
-  const statusParam = (s: string): { label: string; tone: BadgeTone; cor: string } => {
-    if (s === 'critico') return { label: 'Crítico', tone: 'danger', cor: tokens.status.danger }
-    if (s === 'alterado') return { label: 'Alterado', tone: 'warning', cor: tokens.status.warning }
-    return { label: 'Normal', tone: 'success', cor: tokens.text.primary }
-  }
-
   const ehPdf = imagem?.type === 'application/pdf'
-  const temAtencao = !!analise && ((analise.alertas?.length ?? 0) > 0 || (analise.valores || []).some((v: any) => v.status && v.status !== 'normal'))
-  const statusArquivo: { label: string; tone: BadgeTone } = analisando
-    ? { label: 'Lendo…', tone: 'pending' }
-    : analise
-      ? (temAtencao ? { label: 'Atenção', tone: 'danger' } : { label: 'Normal', tone: 'success' })
-      : { label: 'Aguardando', tone: 'neutral' }
-  const tamanhoArquivo = imagem ? (imagem.size / 1024 / 1024 >= 1 ? (imagem.size / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(imagem.size / 1024)) + ' KB') : ''
-  const tituloExame = analise?.tipo || analise?.tipo_exame || 'Resultado da análise'
-  const salvouErro = salvouMsg.startsWith('Erro')
+  const tamanho = !imagem ? '' : imagem.size >= 1048576 ? (imagem.size / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(imagem.size / 1024)) + ' KB'
+  const valores: any[] = analise?.valores || []
+  const fora = valores.filter(v => v.status && v.status !== 'normal').length
+  usePageHeader('Exames', 'A IA faz a primeira leitura, você confere')
+  const escolher = () => inputRef.current?.click()
 
   return (
-    <main style={{ minHeight: '100%', padding: 20, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {demo && !imagem && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13, color: tokens.text.tertiary }}>
-          <Button variant="secondary" size="sm" icon={FileText} onClick={() => handleImagem(new File(['Hemograma completo (exemplo)'], 'hemograma-exemplo.pdf', { type: 'application/pdf' }))}>Usar um exame de exemplo</Button>
-          Demonstração: a análise é fictícia, nenhum arquivo é enviado.
-        </div>
-      )}
-      {/* Dropzone */}
-      <div
-        onDrop={handleDrop}
-        onDragOver={e => { e.preventDefault(); if (!arrastando) setArrastando(true) }}
-        onDragLeave={() => setArrastando(false)}
-        onDropCapture={() => setArrastando(false)}
-        onClick={() => inputRef.current?.click()}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 18, padding: '22px 24px', borderRadius: 16,
-          border: `1.5px dashed ${arrastando ? tokens.brand.primary : tokens.brand.primaryAccentSoft}`,
-          background: arrastando || hoverDrop ? '#F8F6FF' : '#FCFBFF', cursor: 'pointer', flexWrap: 'wrap',
-          transition: 'background .15s, border-color .15s',
-        }}
-        onMouseEnter={() => setHoverDrop(true)}
-        onMouseLeave={() => setHoverDrop(false)}
-      >
-        <IconTile icon={FileUp} size={52} iconSize={24} radius={16} />
-        <span style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <span style={{ fontSize: 15, fontWeight: 600, color: tokens.text.primary }}>
-            {imagem ? 'Arraste outro exame aqui ou selecione um novo arquivo' : 'Arraste o exame aqui ou selecione um arquivo'}
-          </span>
-          <span style={{ fontSize: 12.5, color: tokens.text.quaternary }}>JPG, PNG ou PDF até 10 MB · a leitura leva poucos segundos</span>
-        </span>
-        <Button icon={Upload} onClick={e => { e.stopPropagation(); inputRef.current?.click() }}>
-          {imagem ? 'Trocar arquivo' : 'Selecionar arquivo'}
-        </Button>
-      </div>
-      <input ref={inputRef} type="file" accept="image/*,application/pdf" style={{ display: 'none' }}
-        onChange={e => { const f = e.target.files?.[0]; if (f) handleImagem(f); e.target.value = '' }}/>
+    <div className="c360-pagina gc exames">
+      <EstiloGestao /><style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <AcoesDoCabecalho><Button variant={imagem && !analise ? 'secondary' : 'primary'} icon={Upload} onClick={escolher}>{imagem ? 'Enviar outro exame' : 'Enviar exame'}</Button></AcoesDoCabecalho>
+      <input ref={inputRef} type="file" accept="image/*,application/pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) handleImagem(f); e.target.value = '' }} />
 
-      <div className="exames-grid">
-        {/* COLUNA ESQUERDA — arquivo + contexto + botão */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: tokens.text.secondary, padding: '0 4px' }}>Exame selecionado</span>
-
+      <div className="gc-coluna">
+        <Card>
+          <h2 className="gc-h2" style={{ marginBottom: 12 }}>Arquivo</h2>
           {imagem ? (
-            <div style={{ border: `1px solid ${tokens.brand.primary}`, background: tokens.brand.primarySoftBg, borderRadius: 12, overflow: 'hidden' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12 }}>
-                <span style={{ width: 38, height: 38, borderRadius: 10, background: tokens.bg.page, color: tokens.text.secondary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                  <Icon icon={ehPdf ? FileText : ImageIcon} size={17} />
-                </span>
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 600, color: tokens.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{imagem.name}</span>
-                  <span style={{ fontSize: 12, color: tokens.text.quaternary }}>{ehPdf ? 'PDF' : 'Imagem'} · {tamanhoArquivo}</span>
-                </span>
-                <Badge tone={statusArquivo.tone}>{statusArquivo.label}</Badge>
-                <IconButton icon={X} size={30} aria-label="Remover exame" title="Remover exame"
-                  onClick={() => { setImagem(null); setPreview(null); setAnalise(null) }} />
-              </div>
-              {preview && !ehPdf && (
-                <div style={{ borderTop: `1px solid ${tokens.border.muted}`, background: '#fff', padding: 8 }}>
-                  <img src={preview} alt="Exame" style={{ width: '100%', maxHeight: 260, objectFit: 'contain', display: 'block', borderRadius: 8 }}/>
+            <div style={{ display: 'grid', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Icon icon={FileText} size={20} color="var(--icone)" />
+                <div style={{ flex: 1, minWidth: 0, fontSize: 13.5 }}>
+                  <div style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={imagem.name}>{imagem.name}</div>
+                  <div style={{ fontSize: 13, color: 'var(--texto-3)' }}>{ehPdf ? 'PDF' : 'Imagem'}, {tamanho}</div>
                 </div>
-              )}
+                <IconButton icon={X} size={32} aria-label="Tirar este exame" title="Tirar este exame" disabled={analisando} onClick={() => { setImagem(null); setPreview(null); setAnalise(null); setErro('') }} />
+              </div>
+              {preview && !ehPdf && <img src={preview} alt="Exame enviado" style={{ width: '100%', maxHeight: 260, objectFit: 'contain', borderRadius: 10, border: '1px solid var(--linha)' }} />}
             </div>
           ) : (
-            <div style={{ border: `1px solid ${tokens.border.default}`, borderRadius: 12, padding: '18px 14px', fontSize: 12.5, color: tokens.text.quaternary, textAlign: 'center', lineHeight: 1.5 }}>
-              Nenhum arquivo selecionado ainda.
-            </div>
+            <button type="button" className="exames-soltar" data-sobre={arrastando || undefined} onClick={escolher} onDrop={handleDrop} onDragOver={e => { e.preventDefault(); setArrastando(true) }} onDragLeave={() => setArrastando(false)}>
+              <Upload size={22} color="var(--icone)" aria-hidden /><b>Arraste o exame ou escolha um arquivo</b><span>JPG, PNG ou PDF, até {LIMITE_MB} MB</span>
+            </button>
           )}
-
-          <Field label="Contexto clínico (opcional)" hint="Quanto mais contexto, melhor a análise. A IA usa para comparar valores com o histórico do paciente.">
-            <Textarea
-              value={contexto}
-              onChange={e => setContexto(e.target.value)}
-              placeholder="Ex.: paciente com diabetes e hipertensão, 58 anos, em acompanhamento por dislipidemia…"
-              style={{ minHeight: 96, fontSize: 13 }}
-            />
+          {demo && !imagem && <button type="button" className="gc-link" style={{ marginTop: 10 }} onClick={() => handleImagem(new File(['Hemograma completo (exemplo)'], 'hemograma-exemplo.pdf', { type: 'application/pdf' }))}>Usar um exame de exemplo</button>}
+        </Card>
+        <Card>
+          <Field label="Contexto clínico (opcional)" hint="Idade, doenças e motivo do exame ajudam a IA a comparar melhor.">
+            <Textarea aria-label="Contexto clínico" value={contexto} onChange={e => setContexto(e.target.value)} placeholder="Ex.: 58 anos, diabetes e hipertensão, em acompanhamento do colesterol" style={{ minHeight: 92 }} />
           </Field>
-
-          {erro && (
-            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: tokens.status.dangerBg, borderRadius: 10, padding: '10px 12px', fontSize: 13, color: tokens.status.danger, fontWeight: 500, lineHeight: 1.45 }}>
-              <Icon icon={AlertTriangle} size={15} style={{ marginTop: 1, flexShrink: 0 }} />
-              {erro}
-            </div>
-          )}
-
-          <Button block size="lg" icon={analisando ? undefined : ScanSearch} onClick={handleAnalisar} disabled={!imagem || analisando}>
-            {analisando ? (<><span className="exames-spin" />Analisando exame com IA…</>) : 'Analisar exame'}
-          </Button>
-        </div>
-
-        {/* COLUNA DIREITA — resultado */}
-        <div style={{ border: `1px solid ${tokens.border.default}`, borderRadius: 16, minWidth: 0 }}>
-          {analisando ? (
-            <div style={{ padding: '48px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
-              <IconTile icon={ScanSearch} size={52} iconSize={22} radius={16} active />
-              <span style={{ fontSize: 15, fontWeight: 600, color: tokens.text.primary }}>Lendo o exame…</span>
-              <span style={{ fontSize: 12.5, color: tokens.text.quaternary }}>{loadingMsg}</span>
-              <span style={{ fontSize: 12, color: tokens.text.tertiary, maxWidth: 380, lineHeight: 1.5 }}>
-                Pode levar até 30 segundos. Estamos identificando a especialidade, comparando valores com referências e consultando diretrizes médicas.
-              </span>
-            </div>
-          ) : !analise ? (
-            <EmptyState
-              icon={ScanSearch}
-              titulo="Nenhum exame analisado"
-              descricao="Envie um exame ou laudo e clique em “Analisar exame”. A leitura organizada aparece aqui."
-            />
-          ) : (
-            <>
-              {/* Cabeçalho do resultado */}
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '18px 20px', borderBottom: `1px solid ${tokens.border.muted}`, flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.01em', color: tokens.text.primary }}>{tituloExame}</span>
-                  <span style={{ fontSize: 12.5, color: tokens.text.quaternary }}>
-                    {[imagem?.name, analise.data_exame ? 'Data do exame: ' + analise.data_exame : null, 'Analisado pela IA'].filter(Boolean).join(' · ')}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <Button variant="secondary" icon={FileDown} onClick={exportarPDF}>Exportar PDF</Button>
-                  <Button icon={Paperclip} onClick={abrirModalPaciente}>Adicionar ao prontuário</Button>
-                </div>
-              </div>
-
-              <div style={{ padding: '18px 20px 22px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-                {salvouMsg && (
-                  <div style={{
-                    display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-                    background: salvouErro ? tokens.status.dangerBg : tokens.status.successBg,
-                    color: salvouErro ? tokens.status.danger : tokens.status.success,
-                  }}>
-                    <Icon icon={salvouErro ? AlertTriangle : Check} size={15} />
-                    {salvouMsg}
-                  </div>
-                )}
-
-                {/* Resumo IA */}
-                {analise.resumo && (
-                  <div style={{ display: 'flex', gap: 12, padding: '14px 16px', borderRadius: 12, background: tokens.brand.primarySoftBg, border: '1px solid #F0F3FA' }}>
-                    <Icon icon={Sparkles} size={17} color={tokens.brand.primary} style={{ marginTop: 2, flexShrink: 0 }} />
-                    <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: tokens.text.strong, textWrap: 'pretty' } as React.CSSProperties}>{analise.resumo}</p>
-                  </div>
-                )}
-
-                {/* Tabela de parâmetros */}
-                {analise.valores?.length > 0 && (
-                  <div style={{ border: `1px solid ${tokens.border.default}`, borderRadius: 12, overflow: 'auto' }}>
-                    <div style={{ minWidth: 560 }}>
-                      <div style={{ ...gridTabela, padding: '10px 14px', background: tokens.bg.muted, fontSize: 12, fontWeight: 600, color: '#717176' }}>
-                        <span>PARÂMETRO</span><span>RESULTADO</span><span>REFERÊNCIA</span><span>STATUS</span>
-                      </div>
-                      {analise.valores.map((v: any, i: number) => {
-                        const st = statusParam(v.status)
-                        return (
-                          <div key={i} style={{ ...gridTabela, alignItems: 'start', padding: '11px 14px', borderTop: `1px solid ${tokens.border.muted}`, fontSize: 13 }}>
-                            <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-                              <span style={{ fontWeight: 600, color: tokens.text.primary }}>{v.nome}</span>
-                              {v.interpretacao && <span style={{ fontSize: 12, color: tokens.text.quaternary, lineHeight: 1.45 }}>{v.interpretacao}</span>}
-                            </span>
-                            <span className="mono" style={{ fontSize: 12.5, fontWeight: 500, color: st.cor, wordBreak: 'break-word' }}>{v.valor}</span>
-                            <span style={{ color: tokens.text.quaternary, fontSize: 12.5, wordBreak: 'break-word' }}>{v.referencia}</span>
-                            <span><Badge tone={st.tone}>{st.label}</Badge></span>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Pontos de atenção (alertas da IA) */}
-                {analise.alertas?.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: '#717176' }}>PONTOS DE ATENÇÃO</span>
-                    {analise.alertas.map((a: string, i: number) => (
-                      <div key={i} style={{ display: 'flex', gap: 10, fontSize: 13, lineHeight: 1.5, color: tokens.text.strong }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: tokens.status.dangerStrong, marginTop: 7, flexShrink: 0 }} />
-                        {a}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Conclusão clínica */}
-                {analise.conclusao && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: '#717176' }}>CONCLUSÃO CLÍNICA</span>
-                    <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.65, color: tokens.text.strong, whiteSpace: 'pre-wrap' }}>{analise.conclusao}</p>
-                  </div>
-                )}
-
-                {/* Recomendações */}
-                {analise.recomendacoes?.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: '#717176' }}>RECOMENDAÇÕES</span>
-                    {analise.recomendacoes.map((r: string, i: number) => (
-                      <div key={i} style={{ display: 'flex', gap: 10, fontSize: 13, lineHeight: 1.5, color: tokens.text.strong }}>
-                        <span style={{ width: 18, height: 18, borderRadius: 6, background: tokens.brand.primaryLight, color: tokens.brand.primary, display: 'grid', placeItems: 'center', flexShrink: 0, marginTop: 1 }}>
-                          <Icon icon={Check} size={12} strokeWidth={2} />
-                        </span>
-                        {r}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+          {erro && <p className="gc-erro" role="alert" style={{ marginTop: 12 }}>{erro}</p>}
+          {!analise && <Button block variant={imagem ? 'primary' : 'secondary'} size="lg" icon={ScanSearch} style={{ marginTop: 14 }} onClick={handleAnalisar} disabled={!imagem || analisando}>{analisando ? 'Lendo o exame…' : 'Ler com a IA'}</Button>}
+          {analise && <Button block variant="secondary" style={{ marginTop: 14 }} onClick={handleAnalisar} disabled={analisando}>{analisando ? 'Lendo de novo…' : 'Ler de novo'}</Button>}
+        </Card>
       </div>
 
-      {/* Modal: escolher paciente para adicionar análise ao prontuário */}
+      <div className="gc-coluna" aria-live="polite" aria-busy={analisando}>
+        {analisando ? (
+          <Card><div style={{ display: 'grid', gap: 14 }}><h2 className="gc-h2">Lendo o exame</h2><p className="gc-apoio">Costuma levar até 30 segundos. O resultado abre aqui.</p>{[70, 92, 84, 60].map(w => <div key={w} className="c360-skel" style={{ height: 14, width: `${w}%`, borderRadius: 7 }} />)}</div></Card>
+        ) : !analise ? (
+          <Card><EmptyState icon={ScanSearch} titulo="Nenhum exame aberto" descricao="Envie o arquivo e peça a leitura. Você recebe um resumo e cada resultado ao lado da referência." /></Card>
+        ) : <>
+          <Card>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 220px', minWidth: 0 }}>
+                <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-.02em' }}>{analise.tipo || analise.tipo_exame || 'Resultado do exame'}</h2>
+                <p className="gc-apoio">{[analise.data_exame && `Feito em ${analise.data_exame}`, valores.length > 0 && (fora ? `${fora} de ${valores.length} fora da faixa` : 'Todos os valores na faixa')].filter(Boolean).join(', ')}</p>
+              </div>
+              <Button variant="secondary" icon={FileDown} onClick={exportarPDF}>Baixar PDF</Button>
+              <Button variant="secondary" icon={Paperclip} onClick={abrirModalPaciente}>Guardar no prontuário</Button>
+            </div>
+          </Card>
+          <Card>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}><Icon icon={Sparkles} size={18} color="var(--azul)" /><h2 className="gc-h2">Leitura da IA</h2></div>
+            {analise.resumo && <p className="exames-texto">{analise.resumo}</p>}
+            {analise.alertas?.length > 0 && <ul className="exames-lista">{analise.alertas.map((a: string, i: number) => <li key={i} style={{ color: 'var(--erro)', fontWeight: 500 }}><Icon icon={TriangleAlert} size={17} style={{ marginTop: 2, flexShrink: 0 }} />{a}</li>)}</ul>}
+            {analise.conclusao && <><h3>Conclusão</h3><p className="exames-texto">{analise.conclusao}</p></>}
+            {analise.recomendacoes?.length > 0 && <><h3>Sugestões</h3><ul className="exames-lista pontos">{analise.recomendacoes.map((r: string, i: number) => <li key={i}>{r}</li>)}</ul></>}
+            <p style={{ margin: '14px 0 0', fontSize: 13, color: 'var(--texto-3)' }}>É uma primeira leitura. Confira com o arquivo original antes de decidir.</p>
+          </Card>
+          {valores.length > 0 && (
+            <Card padding={0}>
+              <div className="gc-barra"><h2 className="gc-h2">Resultados</h2></div>
+              <div className="gc-rolagem"><table className="gc-tabela">
+                <thead><tr><th>Exame</th><th>Resultado</th><th className="so-largo">Referência</th><th className="so-grande" style={{ width: 200 }}>Posição na faixa</th><th>Situação</th></tr></thead>
+                <tbody>{valores.map((v, i) => {
+                  const [texto, tom] = STATUS[v.status] || STATUS.normal, f = faixaDoExame(v.valor, v.referencia, v.status)
+                  return (
+                    <tr key={i}>
+                      <td className="forte" style={{ whiteSpace: 'normal', paddingTop: 8, paddingBottom: 8 }}>{v.nome}{v.interpretacao && <span className="sub">{v.interpretacao}</span>}<span className="sub gc-so-celular">Referência: {v.referencia}</span></td>
+                      <td className="forte">{v.valor}</td><td className="so-largo">{v.referencia}</td>
+                      <td className="so-grande">{f && <span className="exames-faixa" aria-hidden><i style={{ left: `${f.ini}%`, width: `${f.fim - f.ini}%` }} /><b data-fora={!f.dentro || undefined} style={{ left: `${f.ponto}%` }} /></span>}</td>
+                      <td><Badge tone={tom} dot>{texto}</Badge></td>
+                    </tr>
+                  )
+                })}</tbody>
+              </table></div>
+            </Card>
+          )}
+        </>}
+      </div>
+
       {modalPaciente && (
-        <Modal
-          titulo="Adicionar ao prontuário"
-          largura={440}
-          onClose={() => setModalPaciente(false)}
-          rodape={pacientesList.length > 0 ? (
-            <>
-              <Button variant="secondary" onClick={() => setModalPaciente(false)}>Cancelar</Button>
-              <Button icon={salvandoConsulta ? undefined : Save} onClick={adicionarAoPaciente} disabled={salvandoConsulta || !pacienteSelecionadoId}>
-                {salvandoConsulta ? (<><span className="exames-spin" />Salvando…</>) : 'Salvar no histórico'}
-              </Button>
-            </>
-          ) : undefined}
-        >
-          <p style={{ fontSize: 12.5, color: tokens.text.quaternary, margin: '0 0 14px' }}>A análise será adicionada ao histórico do paciente.</p>
-          {pacientesList.length === 0 ? (
-            <EmptyState icon={Users} titulo="Nenhum paciente cadastrado" descricao="Cadastre ou importe pacientes em Pacientes." />
-          ) : (
-            <Field label="Paciente">
-              <Select value={pacienteSelecionadoId} onChange={e => setPacienteSelecionadoId(e.target.value)}>
-                <option value="">Selecionar paciente…</option>
-                {pacientesList.map((p: any) => (
-                  <option key={p.id} value={p.id}>{p.nome}</option>
-                ))}
+        <Modal titulo="Guardar no prontuário" largura={440} onClose={() => setModalPaciente(false)} rodape={pacientesList.length > 0 ? <>
+          <Button variant="secondary" onClick={() => setModalPaciente(false)}>Cancelar</Button>
+          <Button onClick={adicionarAoPaciente} disabled={salvandoConsulta || !pacienteSelecionadoId}>{salvandoConsulta ? 'Guardando…' : 'Guardar'}</Button>
+        </> : undefined}>
+          {!pacientesList.length ? <EmptyState icon={Users} titulo="Nenhum paciente ainda" descricao="Cadastre ou importe em Pacientes e volte aqui." /> : (
+            <Field label="De quem é este exame?" hint="A leitura entra no histórico como um registro novo.">
+              <Select aria-label="Paciente" value={pacienteSelecionadoId} onChange={e => setPacienteSelecionadoId(e.target.value)}>
+                <option value="">Escolher paciente</option>
+                {pacientesList.map((p: any) => <option key={p.id} value={p.id}>{p.nome}</option>)}
               </Select>
             </Field>
           )}
         </Modal>
       )}
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        .exames-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; }
-        @media (max-width: 900px) { .exames-grid { grid-template-columns: minmax(0, 1fr); } }
-        .exames-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: exames-spin .8s linear infinite; display: inline-block; }
-        @keyframes exames-spin { to { transform: rotate(360deg) } }
-      ` }} />
-    </main>
+    </div>
   )
 }
 
-const gridTabela: React.CSSProperties = { display: 'grid', gridTemplateColumns: '1.6fr 1fr 1.2fr 96px', gap: 12 }
+const CSS = `
+.exames { display: grid; grid-template-columns: 320px minmax(0,1fr); gap: 16px; align-items: start; }
+.exames h3 { margin: 16px 0 4px; font-size: 13px; font-weight: 400; color: var(--texto-2); }
+.exames-texto { margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.exames-soltar { display: grid; justify-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 26px 16px; border: 1px dashed rgba(20,30,50,.22); border-radius: 14px; background: #fff; font: inherit; font-size: 13px; line-height: 1.45; text-align: center; color: var(--texto-2); cursor: pointer; }
+.exames-soltar b { font-size: 14px; font-weight: 500; color: var(--texto); } .exames-soltar:hover, .exames-soltar[data-sobre] { background: var(--azul-suave); border-color: var(--azul); }
+.exames-lista { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; } .exames-lista li { display: flex; gap: 8px; }
+.exames-lista.pontos { margin-top: 4px; padding-left: 18px; list-style: disc; } .exames-lista.pontos li { display: list-item; }
+.exames-faixa { position: relative; display: block; width: 180px; height: 6px; border-radius: 99px; background: rgba(20,30,50,.07); }
+.exames-faixa i { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: #C9D6F7; } .exames-faixa b { position: absolute; top: -3px; width: 12px; height: 12px; margin-left: -6px; box-sizing: border-box; border-radius: 50%; border: 2px solid #fff; background: var(--azul); box-shadow: 0 0 0 1px var(--contorno); }
+.exames-faixa b[data-fora] { background: var(--atencao-ponto); }
+@media (max-width: 1000px) { .exames { grid-template-columns: minmax(0,1fr); } }
+`

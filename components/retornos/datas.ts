@@ -1,6 +1,6 @@
 import { ehDemo } from '@/lib/demo'
 export { ehDemo }
-/** Datas de retorno ('YYYY-MM-DD', sem fuso) — utilitários do cliente. */
+/** Datas de retorno ('YYYY-MM-DD', sem fuso): utilitários do cliente. */
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -40,9 +40,9 @@ export function relativo(iso: string): string {
 
 /** Data de timestamp ISO → '14 nov 2025' */
 export function fmtDataHora(ts?: string | null): string {
-  if (!ts) return '—'
+  if (!ts) return 'Sem data'
   const d = new Date(ts)
-  if (isNaN(d.getTime())) return '—'
+  if (isNaN(d.getTime())) return 'Sem data'
   return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`
 }
 

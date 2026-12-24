@@ -1,20 +1,17 @@
 'use client'
+/** Pacientes sem consulta há 3, 6 ou 12 meses: escolher quem convidar e enviar a campanha pelo WhatsApp. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { UserRoundSearch, Megaphone, TriangleAlert, PhoneOff, MessageCircle, Clock, CircleCheck, CircleX, Send, Info } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
-import {
-  Avatar, Badge, Button, Checkbox, EmptyState, Field, Input, Modal, ProgressBar, SearchInput, SegmentedControl, Textarea, Chip,
-} from '@/components/ui'
-import { confirmar, notificar } from '@/components/ui/dialogos'
+import { CircleCheck, Send } from '@/components/icones'
+import { Esqueleto } from '@/components/pacientes/base'
 import { fmtDataHora, telefoneBonito } from '@/components/retornos/datas'
+import { AcoesDoCabecalho, Badge, Button, Card, Checkbox, Chip, EmptyState, Field, Input, Modal, ProgressBar, SearchInput, SegmentedControl, Textarea } from '@/components/ui'
+import { confirmar, notificar } from '@/components/ui/dialogos'
+import { tokens as T } from '@/lib/design-tokens'
 import type { MedicoCtx } from './page'
 import { MENSAGEM_PADRAO, inativosDemo, type Inativo } from './tipos'
 
-const T = tokens
 type Meses = '3' | '6' | '12'
 const PAUSA_S = 2.5 // igual a PAUSA_MS do servidor
-const TONS = ['purple', 'pink', 'blue', 'green'] as const
-const tomDe = (s: string) => TONS[Math.abs(s.split("").reduce((h, c) => c.charCodeAt(0) + ((h << 5) - h), 0)) % 4]
 
 function tempoDesde(iso: string | null) {
   if (!iso) return 'Nunca consultou'
@@ -60,116 +57,49 @@ export default function AbaReativacao({ medico, demo, onCampanhaCriada, irParaCa
     return n
   })
 
+  const n = selecionados.length
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', borderRadius: 16, border: `1px solid ${T.border.default}`, background: T.bg.cardSubtle }}>
-        <span style={{ width: 34, height: 34, borderRadius: 10, background: T.brand.primaryLight, color: T.brand.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-          <UserRoundSearch size={17} strokeWidth={1.6} />
-        </span>
-        <div style={{ fontSize: 13, color: T.text.muted, lineHeight: 1.5, minWidth: 0 }}>
-          <b style={{ color: T.text.primary }}>Pacientes inativos</b> são os que não têm consulta nem agendamento no período e nada marcado no futuro.
-          Selecione quem convidar e crie uma campanha de WhatsApp.
+    <>
+      <AcoesDoCabecalho><Button icon={Send} disabled={!n} title={n ? undefined : 'Marque quem convidar na lista'} onClick={() => setModal(true)}>{n ? `Convidar ${n}` : 'Convidar'}</Button></AcoesDoCabecalho>
+      {aviso && <div className="gc-aviso" role="alert"><span style={{ flex: 1 }}>{aviso}</span><button type="button" className="gc-link" onClick={carregar}>Tentar de novo</button></div>}
+      <Card padding={0}>
+        <div className="gc-barra">
+          <span style={{ fontSize: 13.5, color: 'var(--texto-2)' }}>Sem consulta há</span>
+          <SegmentedControl<Meses> value={meses} onChange={setMeses} options={[{ value: '3', label: '3 meses' }, { value: '6', label: '6 meses' }, { value: '12', label: '12 meses' }]} />
+          <div className="busca"><SearchInput value={busca} onChange={setBusca} placeholder="Buscar paciente" /></div>
         </div>
-      </div>
-
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{ fontSize: 13, color: T.text.secondary, fontWeight: 600 }}>Sem consulta há</span>
-        <SegmentedControl<Meses> value={meses} onChange={setMeses} options={[
-          { value: '3', label: '3 meses' }, { value: '6', label: '6 meses' }, { value: '12', label: '12 meses' },
-        ]} />
-        <SearchInput value={busca} onChange={setBusca} placeholder="Buscar paciente" style={{ flex: '1 1 200px', minWidth: 0, maxWidth: 320 }} />
-      </div>
-
-      {aviso && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 13 }}>
-          <TriangleAlert size={16} strokeWidth={1.6} style={{ flexShrink: 0 }} />{aviso}
-        </div>
-      )}
-
-      {carregando ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="c360-skel" style={{ height: 56, borderRadius: 10 }} />)}
-        </div>
-      ) : lista.length === 0 ? (
-        <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 16 }}>
-          <EmptyState icon={CircleCheck} titulo="Nenhum paciente inativo"
-            descricao={`Todos os seus pacientes passaram por consulta nos últimos ${meses} meses ou têm algo marcado. Experimente um período maior.`}
+        {carregando ? <Esqueleto /> : !lista.length ? (
+          <EmptyState icon={CircleCheck} titulo="Ninguém nesta situação" descricao={`Todos passaram por consulta nos últimos ${meses} meses ou já têm algo marcado.`}
             acao={meses !== '12' ? <Button variant="secondary" onClick={() => setMeses(meses === '3' ? '6' : '12')}>Ver {meses === '3' ? '6' : '12'} meses</Button> : undefined} />
-        </div>
-      ) : (
-        <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 16, background: '#fff', overflow: 'hidden' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: `1px solid ${T.border.muted}`, background: T.bg.muted, flexWrap: 'wrap' }}>
-            <Checkbox checked={todosMarcados} onChange={alternarTodos} label={<span style={{ fontWeight: 600 }}>Selecionar todos</span>} />
-            <span style={{ fontSize: 12.5, color: T.text.quaternary }}>
-              {visiveis.length} paciente{visiveis.length === 1 ? '' : 's'}{visiveis.length !== comTel.length ? ` · ${visiveis.length - comTel.length} sem telefone` : ''}
-            </span>
-          </div>
-          <div style={{ maxHeight: 'min(560px, 60vh)', overflowY: 'auto' }}>
-            {visiveis.length === 0 && <div style={{ padding: 24, textAlign: 'center', fontSize: 13, color: T.text.tertiary }}>Nenhum paciente encontrado para &quot;{busca}&quot;.</div>}
-            {visiveis.map((p, i) => {
-              const marcado = sel.has(p.id)
-              const semTel = !p.telefone
-              return (
-                <div key={p.id} onClick={() => !semTel && alternar(p.id)} style={{
-                  display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', cursor: semTel ? 'default' : 'pointer',
-                  borderTop: i ? `1px solid ${T.border.muted}` : 'none', background: marcado ? T.brand.primarySoftBg : '#fff', opacity: semTel ? 0.6 : 1,
-                }}>
-                  <span onClick={e => e.stopPropagation()} style={{ display: 'inline-flex', visibility: semTel ? 'hidden' : 'visible' }}>
-                    <Checkbox checked={marcado} onChange={() => alternar(p.id)} />
-                  </span>
-                  <Avatar nome={p.nome} size={34} tom={tomDe(p.nome)} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nome}</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: T.text.quaternary, flexWrap: 'wrap' }}>
-                      {semTel
-                        ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: T.status.warning }}><PhoneOff size={12} strokeWidth={1.6} />Sem telefone</span>
-                        : <span className="mono">{telefoneBonito(p.telefone)}</span>}
-                      <span className="ret-ina-ultima" style={{ display: 'none' }}>· {tempoDesde(p.ultima_visita)}</span>
-                    </div>
-                  </div>
-                  <div className="ret-ina-coluna" style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: T.text.strong }}>{p.nunca_consultou ? 'Nunca consultou' : fmtDataHora(p.ultima_visita)}</div>
-                    <div style={{ fontSize: 12, color: T.text.quaternary }}>{p.nunca_consultou ? 'cadastro antigo' : tempoDesde(p.ultima_visita)}</div>
-                  </div>
-                  {p.janela_aberta && <span className="ret-ina-coluna"><Badge tone="success" icon={MessageCircle}>Conversa recente</Badge></span>}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Barra de ação (fixa no rodapé quando há seleção) */}
-      {selecionados.length > 0 && (
-        <div style={{
-          position: 'sticky', bottom: 12, zIndex: 5, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
-          padding: '10px 12px 10px 16px', borderRadius: 12, background: T.night[800], color: '#fff', boxShadow: T.shadow.lg,
-        }}>
-          <span style={{ flex: '1 1 160px', fontSize: 13.5, fontWeight: 600 }}>
-            {selecionados.length} selecionado{selecionados.length === 1 ? '' : 's'}
-          </span>
-          <Button size="sm" variant="ghost" onClick={() => setSel(new Set())} style={{ color: '#fff', background: 'transparent' }}>Limpar</Button>
-          <Button size="sm" icon={Megaphone} onClick={() => setModal(true)}>Criar campanha</Button>
-        </div>
-      )}
-      {selecionados.length === 0 && !carregando && lista.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Button icon={Megaphone} disabled title="Selecione pacientes na lista">Criar campanha</Button>
-        </div>
-      )}
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        @media (max-width: 640px) { .ret-ina-coluna { display: none; } .ret-ina-ultima { display: inline !important; } }
-      ` }} />
+        ) : !visiveis.length ? <EmptyState icon={CircleCheck} titulo="Nada encontrado" descricao={`Nenhum paciente com "${busca}".`} acao={<Button variant="secondary" onClick={() => setBusca('')}>Limpar busca</Button>} /> : (
+          <div className="gc-rolagem"><table className="gc-tabela">
+            <thead><tr><th style={{ width: 34 }}><Checkbox checked={todosMarcados} onChange={alternarTodos} label={<span style={LEITOR}>Marcar todos</span>} /></th><th>Paciente</th><th className="so-largo">Telefone</th><th>Última consulta</th><th className="so-grande">WhatsApp</th></tr></thead>
+            <tbody>{visiveis.map(p => (
+              <tr key={p.id} data-ativa={sel.has(p.id) || undefined} onClick={() => p.telefone && alternar(p.id)} style={{ cursor: p.telefone ? 'pointer' : 'default' }}>
+                <td onClick={e => e.stopPropagation()}>{p.telefone && <Checkbox checked={sel.has(p.id)} onChange={() => alternar(p.id)} label={<span style={LEITOR}>Marcar {p.nome}</span>} />}</td>
+                <td className="forte" style={{ whiteSpace: 'normal' }}>{p.nome}<span className="sub gc-so-celular">{telefoneBonito(p.telefone)}</span></td>
+                <td className="so-largo">{p.telefone ? telefoneBonito(p.telefone) : <Badge tone="warning" dot>Sem telefone</Badge>}</td>
+                <td>{p.nunca_consultou ? 'Nunca consultou' : <>{tempoDesde(p.ultima_visita)}<span className="sub">{fmtDataHora(p.ultima_visita)}</span></>}</td>
+                <td className="so-grande">{p.janela_aberta ? <Badge tone="success" dot>Conversou nas últimas 24h</Badge> : <span style={{ color: 'var(--texto-3)' }}>Sem conversa recente</span>}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+        {!carregando && lista.length > 0 && (
+          <div className="gc-rodape"><span aria-live="polite">{n ? `${n} de ${visiveis.length} ${n === 1 ? 'marcado' : 'marcados'}` : `${visiveis.length} ${visiveis.length === 1 ? 'paciente' : 'pacientes'}`}{visiveis.length !== comTel.length ? `, ${visiveis.length - comTel.length} sem telefone` : ''}</span>{n > 0 && <button type="button" className="gc-link" onClick={() => setSel(new Set())}>Limpar</button>}<span style={{ marginLeft: 'auto' }}>Fica de fora quem já tem consulta marcada.</span></div>
+        )}
+      </Card>
 
       {modal && (
         <ModalCampanha medico={medico} demo={demo} meses={Number(meses)} destinatarios={selecionados}
           onFechar={(concluiu) => { setModal(false); if (concluiu) { setSel(new Set()); onCampanhaCriada() } }}
           irParaCampanhas={() => { setModal(false); setSel(new Set()); onCampanhaCriada(); irParaCampanhas() }} />
       )}
-    </div>
+    </>
   )
 }
+
+const LEITOR: React.CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }
 
 // ── Modal de campanha: editar → confirmar → enviando ───────────────────────
 
@@ -180,7 +110,7 @@ function ModalCampanha({ medico, demo, meses, destinatarios, onFechar, irParaCam
   onFechar: (concluiu: boolean) => void; irParaCampanhas: () => void
 }) {
   const [etapa, setEtapa] = useState<Etapa>('editar')
-  const [nome, setNome] = useState(`Reativação · ${meses} meses`)
+  const [nome, setNome] = useState(`Reativação, ${meses} meses`)
   const [mensagem, setMensagem] = useState(MENSAGEM_PADRAO)
   const [prog, setProg] = useState({ total: destinatarios.length, enviados: 0, falhas: 0, restantes: destinatarios.length })
   const [foraHorario, setForaHorario] = useState(false)
@@ -216,7 +146,7 @@ function ModalCampanha({ medico, demo, meses, destinatarios, onFechar, irParaCam
         if (Math.random() < 0.08) fal++; else env++
         setProg({ total, enviados: env, falhas: fal, restantes: total - env - fal })
       }
-      setEtapa('fim'); notificar('Campanha enviada (demonstração — nada foi gravado)')
+      setEtapa('fim'); notificar('Demonstração: nenhuma mensagem foi enviada.')
       return
     }
     try {
@@ -225,7 +155,7 @@ function ModalCampanha({ medico, demo, meses, destinatarios, onFechar, irParaCam
         body: JSON.stringify({ medico_id: medico.id, nome, mensagem, meses, paciente_ids: destinatarios.map(d => d.id) }),
       })
       let j = await r.json()
-      if (!r.ok) { setErro(j.error || 'Não foi possível criar a campanha'); setEtapa('confirmar'); return }
+      if (!r.ok) { setErro(j.error || 'A campanha não foi criada. Tente de novo.'); setEtapa('confirmar'); return }
       const id = j.campanha.id
       const tot = j.campanha.total_destinatarios || total
       let enviados = j.enviados || 0, falhas = j.falhas || 0
@@ -260,7 +190,7 @@ function ModalCampanha({ medico, demo, meses, destinatarios, onFechar, irParaCam
   const pct = prog.total ? (feitos / prog.total) * 100 : 0
 
   return (
-    <Modal titulo={etapa === 'editar' ? 'Nova campanha de reativação' : etapa === 'confirmar' ? 'Confirmar envio' : etapa === 'enviando' ? 'Enviando campanha' : 'Campanha enviada'}
+    <Modal titulo={etapa === 'editar' ? 'Convidar pacientes' : etapa === 'confirmar' ? 'Confirmar envio' : etapa === 'enviando' ? 'Enviando campanha' : 'Campanha enviada'}
       onClose={fechar} largura={etapa === 'editar' ? 760 : 520}
       rodape={etapa === 'editar' ? <>
         <Button variant="secondary" onClick={fechar}>Cancelar</Button>
@@ -283,17 +213,17 @@ function ModalCampanha({ medico, demo, meses, destinatarios, onFechar, irParaCam
               <div ref={caixaRef} style={{ display: 'flex' }}><Textarea rows={8} value={mensagem} onChange={e => setMensagem(e.target.value)} maxLength={1000} /></div>
             </Field>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 12, color: T.text.quaternary, marginRight: 2 }}>Inserir:</span>
-              {['{nome}', '{medico}', '{clinica}'].map(v => <Chip key={v} onClick={() => inserir(v)} style={{ height: 28 }}><span className="mono" style={{ fontSize: 12 }}>{v}</span></Chip>)}
-              <span style={{ marginLeft: 'auto', fontSize: 12, color: T.text.tertiary }} className="mono">{mensagem.length}/1000</span>
+              <span style={{ fontSize: 12, color: 'var(--texto-2)', marginRight: 2 }}>Inserir:</span>
+              {['{nome}', '{medico}', '{clinica}'].map(v => <Chip key={v} onClick={() => inserir(v)} style={{ height: 28 }}>{v}</Chip>)}
+              <span style={{ marginLeft: 'auto', fontSize: 12, color: T.text.tertiary }}>{mensagem.length} de 1000</span>
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary }}>Pré-visualização · {primeiro?.nome}</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--texto-2)' }}>Como {primeiro?.nome} vai ver</span>
             <div style={{ borderRadius: 12, background: T.whatsapp.chatPattern, padding: 14, minHeight: 150 }}>
-              <div style={{ marginLeft: 'auto', maxWidth: '92%', background: T.whatsapp.bubble, borderRadius: '12px 12px 4px 12px', padding: '8px 11px 6px', fontSize: 13, lineHeight: 1.45, color: T.text.chatPrimary, whiteSpace: 'pre-wrap', wordBreak: 'break-word', boxShadow: '0 1px 1px rgba(0,0,0,.08)' }}>
+              <div style={{ marginLeft: 'auto', maxWidth: '92%', background: T.whatsapp.bubble, borderRadius: '12px 12px 4px 12px', padding: '8px 11px 6px', fontSize: 13, lineHeight: 1.45, color: T.text.chatPrimary, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {previa}
-                <div className="mono" style={{ textAlign: 'right', fontSize: 11.5, color: T.text.chatSecondary, marginTop: 3 }}>10:00</div>
+                <div style={{ textAlign: 'right', fontSize: 11.5, color: T.text.chatSecondary, marginTop: 3 }}>10:00</div>
               </div>
             </div>
             <AvisoJanela total={total} janelaAberta={janelaAberta} />
@@ -307,50 +237,49 @@ function ModalCampanha({ medico, demo, meses, destinatarios, onFechar, irParaCam
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
             {[
               { l: 'Destinatários', v: String(total) },
-              { l: 'Tempo estimado', v: `~${minutos} min` },
+              { l: 'Tempo estimado', v: `${minutos} min` },
               { l: 'Conversa recente', v: `${janelaAberta} de ${total}` },
             ].map(x => (
-              <div key={x.l} style={{ border: `1px solid ${T.border.default}`, borderRadius: 10, padding: '10px 12px', minWidth: 0 }}>
-                <div style={{ fontSize: 12, color: T.text.quaternary, fontWeight: 600 }}>{x.l}</div>
+              <div key={x.l} style={{ border: '1px solid var(--contorno)', borderRadius: 10, padding: '10px 12px', minWidth: 0 }}>
+                <div style={{ fontSize: 12, color: 'var(--texto-2)', fontWeight: 600 }}>{x.l}</div>
                 <div style={{ fontSize: 18, fontWeight: 600, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{x.v}</div>
               </div>
             ))}
           </div>
-          <div style={{ fontSize: 13, color: T.text.muted, lineHeight: 1.55 }}>
-            A campanha <b>{nome}</b> será enviada pelo WhatsApp da clínica, uma mensagem a cada {PAUSA_S}s, apenas entre 8h e 20h.
-            Mantenha esta janela aberta até o fim — se fechar, o que faltar é enviado automaticamente no próximo envio do dia, às 10h.
-            Cada mensagem aparece no Chat, e as respostas chegam lá.
+          <div style={{ fontSize: 13, color: 'var(--texto-2)', lineHeight: 1.55 }}>
+            A campanha <b>{nome}</b> será enviada pelo WhatsApp da clínica, uma mensagem a cada {String(PAUSA_S).replace('.', ',')} segundos, só entre 8h e 20h.
+            Mantenha esta janela aberta até o fim. Se fechar, o que faltar sai no próximo envio do dia, às 10h.
+            Cada mensagem aparece em Mensagens, e as respostas chegam lá.
           </div>
           <AvisoJanela total={total} janelaAberta={janelaAberta} />
-          {erro && <div style={{ fontSize: 13, color: T.status.danger }}>{erro}</div>}
+          {erro && <p className="gc-erro" role="alert">{erro}</p>}
         </div>
       )}
 
       {(etapa === 'enviando' || etapa === 'fim') && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums' }}>{feitos}</span>
-            <span style={{ fontSize: 14, color: T.text.quaternary }}>de {prog.total} processados</span>
+            <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums' }}>{feitos}</span>
+            <span style={{ fontSize: 14, color: 'var(--texto-2)' }}>de {prog.total}</span>
           </div>
-          <ProgressBar valor={pct} altura={8} cor={etapa === 'fim' ? T.status.success : T.brand.primary} />
+          <ProgressBar valor={pct} altura={8} cor={etapa === 'fim' ? 'var(--ok-ponto)' : undefined} />
           <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: T.status.success }}><CircleCheck size={15} strokeWidth={1.6} />{prog.enviados} enviadas</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: prog.falhas ? T.status.danger : T.text.quaternary }}><CircleX size={15} strokeWidth={1.6} />{prog.falhas} falhas</span>
-            {prog.restantes > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: T.text.quaternary }}><Clock size={15} strokeWidth={1.6} />{prog.restantes} na fila</span>}
+            <Badge tone="success" dot>{prog.enviados} enviadas</Badge>
+            <Badge tone={prog.falhas ? 'danger' : 'neutral'} dot>{prog.falhas} falhas</Badge>
+            {prog.restantes > 0 && <Badge dot>{prog.restantes} na fila</Badge>}
           </div>
-          {etapa === 'enviando' && <div style={{ fontSize: 12.5, color: T.text.quaternary }}>Enviando com pausa entre mensagens para proteger o número da clínica…</div>}
+          {etapa === 'enviando' && <div style={{ fontSize: 12.5, color: 'var(--texto-2)' }}>Enviando com pausa entre as mensagens, para proteger o número da clínica.</div>}
           {foraHorario && (
-            <div style={{ display: 'flex', gap: 8, padding: '10px 12px', borderRadius: 10, background: T.status.infoBg, color: T.status.infoDarker, fontSize: 13, lineHeight: 1.45 }}>
-              <Clock size={16} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 1 }} />
-              Fora do horário comercial (8h–20h). As mensagens ficaram na fila e serão enviadas automaticamente amanhã às 10h.
+            <div className="gc-aviso">
+              Os envios só saem entre 8h e 20h. O que faltou ficou na fila e sai amanhã às 10h.
             </div>
           )}
           {etapa === 'fim' && prog.falhas > 0 && (
-            <div style={{ fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>
+            <div style={{ fontSize: 12.5, color: 'var(--texto-2)', lineHeight: 1.45 }}>
               Falhas costumam ser telefones inválidos ou contatos fora da janela de 24h do WhatsApp. Veja o motivo de cada uma no histórico da campanha.
             </div>
           )}
-          {erro && <div style={{ fontSize: 13, color: T.status.danger }}>{erro}</div>}
+          {erro && <p className="gc-erro" role="alert">{erro}</p>}
         </div>
       )}
     </Modal>
@@ -361,11 +290,10 @@ function AvisoJanela({ total, janelaAberta }: { total: number; janelaAberta: num
   const fora = total - janelaAberta
   if (fora <= 0) return null
   return (
-    <div style={{ display: 'flex', gap: 9, padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warningText, fontSize: 12.5, lineHeight: 1.5 }}>
-      <Info size={16} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 1 }} />
+    <div className="gc-aviso">
       <span>
         <b>Regra do WhatsApp:</b> mensagem de texto livre só é entregue a quem falou com a clínica nas últimas 24h.
-        {' '}{fora === total ? 'Nenhum destinatário selecionado tem' : `${fora} dos ${total} destinatários não ${fora === 1 ? 'tem' : 'têm'}`} conversa recente — para eles, é preciso usar uma <b>mensagem pré-aprovada pelo WhatsApp</b>, e sem ela o envio pode falhar.
+        {' '}{fora === total ? 'Nenhum destinatário selecionado tem' : `${fora} dos ${total} destinatários não ${fora === 1 ? 'tem' : 'têm'}`} conversa recente. Para eles, é preciso usar uma <b>mensagem pré-aprovada pelo WhatsApp</b>; sem ela, o envio pode falhar.
       </span>
     </div>
   )

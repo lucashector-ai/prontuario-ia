@@ -1,16 +1,16 @@
 'use client'
-
+/** Respostas de um paciente a um formulário, com o resumo da IA em cima. */
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { ArrowLeft, CalendarCheck, Clock, FileText, FileX, Mail, Phone, Sparkles } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
-import { Button, Card, EmptyState, Icon, IconTile } from '@/components/ui'
+import Link from 'next/link'
+import { ChevronLeft, ClipboardList, Sparkles } from '@/components/icones'
+import { EstiloGestao, Pares } from '@/components/pacientes/base'
+import { formatarTelefone } from '@/components/pacientes/formatos'
 import { usePageHeader } from '@/components/shell/header-context'
-
-const T = tokens
-import { supabase } from '@/lib/supabase'
-import type { Campo } from '@/lib/formularios/types'
+import { Button, Card, EmptyState, Icon } from '@/components/ui'
 import { comDemo, ehDemo } from '@/lib/demo'
+import type { Campo } from '@/lib/formularios/types'
+import { supabase } from '@/lib/supabase'
 import { respostaDemo } from '../../demo'
 
 type DadosResposta = {
@@ -70,7 +70,7 @@ export default function VerRespostaPage() {
           .single()
 
         if (errEnvio || !envio) {
-          setErro('Envio não encontrado')
+          setErro('Este envio não existe mais ou é de outra clínica.')
           return
         }
 
@@ -89,7 +89,7 @@ export default function VerRespostaPage() {
             .single()
           resposta = r
 
-          // Se ainda não tem resumo IA, aguarda 2s e tenta de novo (resumo é gerado em background)
+          // Se ainda não tem resumo IA, aguarda 3s e tenta de novo (resumo é gerado em background)
           if (r && !r.resumo_ia) {
             setResumoGerando(true)
             setTimeout(async () => {
@@ -111,8 +111,8 @@ export default function VerRespostaPage() {
           template: template as any,
           resposta: resposta as any,
         })
-      } catch (e: any) {
-        setErro(e.message || 'Erro ao carregar')
+      } catch {
+        setErro('As respostas não carregaram. Confira a conexão e tente de novo.')
       } finally {
         setLoading(false)
       }
@@ -120,118 +120,37 @@ export default function VerRespostaPage() {
     carregar()
   }, [envioId, router])
 
-  usePageHeader(
-    dados ? dados.envio.nome_paciente : 'Resposta de formulário',
-    dados ? 'Resposta de formulário · ' + (dados.template?.nome || '') : undefined,
-  )
+  usePageHeader('Respostas do paciente', dados?.envio.nome_paciente)
+  const voltar = <Link className="gc-link" href={comDemo('/formularios')} style={{ gap: 4, justifySelf: 'start' }}><Icon icon={ChevronLeft} size={15} />Formulários</Link>
 
-  if (loading) {
-    return (
-      <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 880 }}>
-        <div className="c360-skel" style={{ height: 20, width: 140, borderRadius: 8 }} />
-        <div className="c360-skel" style={{ height: 120, borderRadius: 16 }} />
-        <div className="c360-skel" style={{ height: 280, borderRadius: 16 }} />
-      </div>
-    )
-  }
-
-  if (erro || !dados) {
-    return (
-      <div style={{ padding: 20 }}>
-        <EmptyState
-          icon={FileX}
-          titulo={erro || 'Não encontrado'}
-          acao={<Button icon={ArrowLeft} variant="secondary" onClick={() => router.push(comDemo('/formularios'))}>Voltar</Button>}
-        />
-      </div>
-    )
-  }
+  if (loading) return <div className="c360-pagina gc" role="status" aria-label="Carregando"><EstiloGestao /><div className="c360-skel" style={{ height: 120, borderRadius: 16 }} /><div className="c360-skel" style={{ height: 320, borderRadius: 16 }} /></div>
+  if (erro || !dados?.template) return <div className="c360-pagina gc"><EstiloGestao />{voltar}<Card><EmptyState icon={ClipboardList} titulo="Não dá para abrir as respostas" descricao={erro || 'O formulário deste envio foi excluído.'} acao={<Button variant="secondary" onClick={() => router.push(comDemo('/formularios'))}>Ver formulários</Button>} /></Card></div>
 
   const { envio, template, resposta } = dados
-  const preenchido = !!resposta
-
-  const meta: Array<[typeof FileText, string]> = [[FileText, template.nome]]
-  if (envio.telefone) meta.push([Phone, envio.telefone])
-  if (envio.email) meta.push([Mail, envio.email])
-  if (resposta) meta.push([CalendarCheck, 'Preenchido em ' + formatarData(resposta.preenchido_em)])
-
+  const campos = Array.isArray(template.campos) ? template.campos : []
   return (
-    <div style={{ padding: 20 }}>
-      <div style={{ maxWidth: 880, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {/* Voltar + metadados */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <Button variant="secondary" size="sm" icon={ArrowLeft} onClick={() => router.push(comDemo('/formularios'))}>Formulários</Button>
-          <span style={{ flex: 1 }} />
-          {meta.map(([I, txt], i) => (
-            <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: T.text.secondary }}>
-              <Icon icon={I} size={14} color={T.text.tertiary} />{txt}
-            </span>
-          ))}
-        </div>
-
-        {!preenchido ? (
-          <Card padding={0}>
-            <EmptyState
-              icon={Clock}
-              titulo="Paciente ainda não respondeu"
-              descricao={'Enviado em ' + formatarData(envio.enviado_em) + '.'}
-            />
-          </Card>
-        ) : (
-          <>
-            {/* Resumo IA */}
-            <div style={{
-              background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}`,
-              borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 10,
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <IconTile icon={Sparkles} size={30} radius={9} />
-                <span style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>Resumo gerado por IA</span>
-              </div>
-              {resposta?.resumo_ia ? (
-                <div style={{ fontSize: 13.5, lineHeight: 1.6, whiteSpace: 'pre-wrap', color: T.text.strong }}>
-                  {resposta.resumo_ia}
-                </div>
-              ) : resumoGerando ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <span style={{ fontSize: 13, color: T.text.quaternary }}>Gerando resumo... pode levar uns segundos.</span>
-                  <div className="c360-skel" style={{ height: 12, width: '90%', borderRadius: 6 }} />
-                  <div className="c360-skel" style={{ height: 12, width: '70%', borderRadius: 6 }} />
-                </div>
-              ) : (
-                <div style={{ fontSize: 13, color: T.text.quaternary }}>
-                  Resumo ainda não disponível. Pode estar sendo gerado em segundo plano.
-                </div>
-              )}
-            </div>
-
-            {/* Respostas detalhadas */}
-            <Card padding={0} style={{ overflow: 'hidden' }}>
-              <div style={{ padding: '16px 18px', display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>
-                  Respostas completas
-                </h3>
-                <span style={{ fontSize: 12.5, color: T.text.quaternary }}>{template.campos.length} perguntas</span>
-              </div>
-              <div>
-                {template.campos.map((campo, idx) => {
-                  const val = resposta?.respostas[campo.id]
-                  return (
-                    <div key={campo.id} style={{ padding: '14px 18px', borderTop: '1px solid ' + T.border.muted, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <span style={{ fontSize: 12.5, color: T.text.secondary }}>
-                        <span className="mono" style={{ color: T.text.tertiary, marginRight: 6 }}>{String(idx + 1).padStart(2, '0')}</span>
-                        {campo.label}
-                      </span>
-                      <span style={{ fontSize: 14, color: T.text.primary, fontWeight: 600, whiteSpace: 'pre-wrap' }}>
-                        {formatarValor(val)}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
+    <div className="c360-pagina gc">
+      <EstiloGestao />{voltar}
+      <div className="gc-duas">
+        <div className="gc-coluna">
+          {!resposta ? <Card><EmptyState icon={ClipboardList} titulo="Ainda sem resposta" descricao={`O formulário foi enviado em ${formatarData(envio.enviado_em)}.`} /></Card> : <>
+            <Card>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><Icon icon={Sparkles} size={18} color="var(--azul)" /><h2 className="gc-h2">Resumo da IA</h2></div>
+              <div aria-live="polite" style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap', color: resposta.resumo_ia ? 'var(--texto)' : 'var(--texto-2)' }}>{resposta.resumo_ia || (resumoGerando ? 'O resumo está sendo escrito. Leva alguns segundos.' : 'O resumo ainda não ficou pronto. As respostas completas estão logo abaixo.')}</div>
             </Card>
-          </>
-        )}
+            <Card padding={0}>
+              <div className="gc-barra"><h2 className="gc-h2" style={{ flex: 1 }}>{template.nome}</h2><span className="gc-apoio">{campos.length} {campos.length === 1 ? 'pergunta' : 'perguntas'}</span></div>
+              <dl style={{ margin: 0, padding: '0 20px 8px' }}>{campos.map(c => {
+                const v = formatarValor(resposta.respostas?.[c.id])
+                return <div key={c.id} style={{ padding: '12px 0', borderTop: '1px solid var(--linha)' }}><dt style={{ fontSize: 13, color: 'var(--texto-2)' }}>{c.label}</dt><dd style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: v ? 'var(--texto)' : 'var(--texto-3)' }}>{v || 'Não respondeu'}</dd></div>
+              })}</dl>
+            </Card>
+          </>}
+        </div>
+        <aside className="gc-lado"><Card>
+          <Pares itens={[['Paciente', envio.nome_paciente], ['Telefone', envio.telefone && formatarTelefone(envio.telefone)], ['Email', envio.email], ['Enviado', formatarData(envio.enviado_em)], ['Respondido', resposta && formatarData(resposta.preenchido_em)]]} />
+          {envio.paciente_id && <Button variant="secondary" block style={{ marginTop: 14 }} onClick={() => router.push(comDemo('/pacientes/' + envio.paciente_id))}>Abrir ficha</Button>}
+        </Card></aside>
       </div>
     </div>
   )
@@ -239,7 +158,7 @@ export default function VerRespostaPage() {
 
 function formatarValor(v: any): string {
   if (v === undefined || v === null || v === '') {
-    return '—'
+    return ''
   }
   if (typeof v === 'boolean') return v ? 'Sim' : 'Não'
   if (Array.isArray(v)) return v.join(', ')

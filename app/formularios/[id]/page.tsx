@@ -1,19 +1,23 @@
 'use client'
-
+/** Editor do formulário: dados, perguntas e a prévia de como o paciente vê. */
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { tokens } from '@/lib/design-tokens'
+import Link from 'next/link'
+import { ChevronLeft, ClipboardList } from '@/components/icones'
+import { PreviaFormulario } from '@/components/formularios/PreviaFormulario'
+import { EstiloGestao } from '@/components/pacientes/base'
+import { usePageHeader } from '@/components/shell/header-context'
+import { AcoesDoCabecalho, Button, Card, EmptyState, Field, Icon, Input } from '@/components/ui'
+import { notificar } from '@/components/ui/dialogos'
+import { avisoDemo, comDemo, ehDemo } from '@/lib/demo'
 import { buscarTemplate, atualizarTemplate } from '@/lib/formularios/templates'
 import type { Template, Campo } from '@/lib/formularios/types'
-import { useToast } from '@/components/Toast'
-import BuilderCampos from './BuilderCampos'
-import { avisoDemo, comDemo, ehDemo } from '@/lib/demo'
 import { TEMPLATES_DEMO } from '../demo'
+import BuilderCampos from './BuilderCampos'
 
 export default function EditarTemplatePage() {
   const router = useRouter()
   const params = useParams()
-  const { toast } = useToast()
   const id = params.id as string
 
   const [loading, setLoading] = useState(true)
@@ -46,7 +50,7 @@ export default function EditarTemplatePage() {
           return
         }
         if (t.publico) {
-          setErro('Este formulário é um modelo da biblioteca e não pode ser editado. Crie um novo a partir dele.')
+          setErro('Este é um modelo da biblioteca. Para mudar, crie um formulário a partir dele.')
           return
         }
 
@@ -55,8 +59,8 @@ export default function EditarTemplatePage() {
         setEspecialidade(t.especialidade || '')
         setDescricao(t.descricao || '')
         setCampos(Array.isArray(t.campos) ? t.campos : [])
-      } catch (e: any) {
-        setErro(e.message || 'Erro ao carregar')
+      } catch {
+        setErro('O formulário não carregou. Confira a conexão e tente de novo.')
       } finally {
         setLoading(false)
       }
@@ -66,7 +70,7 @@ export default function EditarTemplatePage() {
 
   async function salvar() {
     if (!nome.trim()) {
-      toast('Dê um nome ao formulário', 'error')
+      notificar('Dê um nome ao formulário', 'erro')
       return
     }
     if (ehDemo()) { setModificado(false); avisoDemo(); return }
@@ -79,9 +83,9 @@ export default function EditarTemplatePage() {
         campos,
       })
       if (erroSalvar) {
-        toast(erroSalvar, 'error')
+        notificar(erroSalvar, 'erro')
       } else {
-        toast('Formulário salvo', 'success')
+        notificar('Formulário salvo')
         setModificado(false)
       }
     } finally {
@@ -89,201 +93,41 @@ export default function EditarTemplatePage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div style={{ padding: 64, display: 'flex', justifyContent: 'center' }}>
-        <div style={{ width: 28, height: 28, border: '2.5px solid ' + tokens.brand.primaryLight, borderTopColor: tokens.brand.primary, borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-        <style dangerouslySetInnerHTML={{ __html: '@keyframes spin { to { transform: rotate(360deg) } }' }} />
-      </div>
-    )
-  }
+  // Fechar a aba com mudanças pendentes pede confirmação do navegador
+  useEffect(() => {
+    if (!modificado) return
+    const avisar = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', avisar)
+    return () => window.removeEventListener('beforeunload', avisar)
+  }, [modificado])
 
-  if (erro || !template) {
-    return (
-      <div style={{ padding: 32, maxWidth: 640, margin: '64px auto', textAlign: 'center' }}>
-        <h2 style={{ fontSize: 20, fontWeight: 600, color: tokens.text.primary, marginBottom: 8 }}>
-          {erro || 'Formulário não encontrado'}
-        </h2>
-        <button
-          type="button"
-          onClick={() => router.push(comDemo('/formularios'))}
-          style={{
-            marginTop: 16,
-            padding: '10px 18px',
-            background: tokens.brand.primary,
-            color: '#fff',
-            border: 'none',
-            borderRadius: 10,
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          Voltar para lista
-        </button>
-      </div>
-    )
-  }
+  usePageHeader('Editar formulário', modificado ? 'Mudanças ainda não salvas' : undefined)
+  const voltar = <Link className="gc-link" href={comDemo('/formularios')} style={{ gap: 4, justifySelf: 'start' }}><Icon icon={ChevronLeft} size={15} />Formulários</Link>
+  const muda = (f: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => { f(e.target.value); setModificado(true) }
+
+  if (loading) return <div className="c360-pagina gc" role="status" aria-label="Carregando"><EstiloGestao /><div className="c360-skel" style={{ height: 180, borderRadius: 16 }} /><div className="c360-skel" style={{ height: 320, borderRadius: 16 }} /></div>
+  if (erro || !template) return <div className="c360-pagina gc"><EstiloGestao />{voltar}<Card><EmptyState icon={ClipboardList} titulo="Não dá para abrir este formulário" descricao={erro || 'Ele pode ter sido excluído.'} acao={<Button variant="secondary" onClick={() => router.push(comDemo('/formularios'))}>Ver formulários</Button>} /></Card></div>
 
   return (
-    <div style={{ padding: '32px 32px 96px' }}>
-      <div style={{ maxWidth: 880, margin: '0 auto' }}>
-        {/* Breadcrumb */}
-        <button
-          type="button"
-          onClick={() => router.push(comDemo('/formularios'))}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            background: 'none',
-            border: 'none',
-            color: tokens.text.secondary,
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-            padding: 0,
-            marginBottom: 16,
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          Formulários
-        </button>
-
-        {/* Header */}
-        <div style={{ marginBottom: 32 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: tokens.brand.primary, marginBottom: 8 }}>
-            Editando formulário
-          </div>
-          <h1 style={{ fontSize: 32, fontWeight: 600, color: tokens.text.primary, letterSpacing: '-0.02em', margin: 0 }}>
-            {nome || 'Sem título'}
-          </h1>
-        </div>
-
-        {/* Card 1: Informações */}
-        <Card>
-          <h3 style={{ fontSize: 17, fontWeight: 600, color: tokens.text.primary, margin: 0, marginBottom: 16 }}>
-            Informações
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <Field label="Nome do formulário" required>
-              <input
-                type="text"
-                value={nome}
-                onChange={e => { setNome(e.target.value); setModificado(true) }}
-                placeholder="Ex: Triagem pré-consulta"
-                style={inputStyle}
-              />
-            </Field>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-              <Field label="Especialidade (opcional)">
-                <input
-                  type="text"
-                  value={especialidade}
-                  onChange={e => { setEspecialidade(e.target.value); setModificado(true) }}
-                  placeholder="Ex: Dermatologia"
-                  style={inputStyle}
-                />
-              </Field>
-              <Field label="Descrição interna (opcional)">
-                <input
-                  type="text"
-                  value={descricao}
-                  onChange={e => { setDescricao(e.target.value); setModificado(true) }}
-                  placeholder="Para equipe lembrar para que serve"
-                  style={inputStyle}
-                />
-              </Field>
+    <div className="c360-pagina gc">
+      <EstiloGestao />
+      <AcoesDoCabecalho><Button onClick={salvar} disabled={salvando || !modificado || !nome.trim()}>{salvando ? 'Salvando…' : 'Salvar'}</Button></AcoesDoCabecalho>
+      {voltar}
+      <div className="gc-duas">
+        <div className="gc-coluna">
+          <Card>
+            <div style={{ display: 'grid', gap: 14 }}>
+              <Field label="Nome"><Input value={nome} onChange={muda(setNome)} placeholder="Ex.: Triagem antes da consulta" aria-label="Nome" /></Field>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(220px,100%),1fr))', gap: 14 }}>
+                <Field label="Especialidade (opcional)"><Input value={especialidade} onChange={muda(setEspecialidade)} placeholder="Ex.: Dermatologia" aria-label="Especialidade" /></Field>
+                <Field label="Para que serve (opcional)"><Input value={descricao} onChange={muda(setDescricao)} placeholder="Só a equipe vê" aria-label="Para que serve" /></Field>
+              </div>
             </div>
-          </div>
-        </Card>
-
-        {/* Card 2: Builder de campos */}
-        <div style={{ marginTop: 16 }}>
-          <BuilderCampos
-            campos={campos}
-            onChange={(novos) => { setCampos(novos); setModificado(true) }}
-          />
+          </Card>
+          <BuilderCampos campos={campos} onChange={novos => { setCampos(novos); setModificado(true) }} />
         </div>
+        <aside className="gc-lado"><Card><h2 className="gc-h2" style={{ marginBottom: 12 }}>Como o paciente vê</h2><PreviaFormulario nome={nome} campos={campos} /></Card></aside>
       </div>
-
-      {/* Barra de save fixa */}
-      <div style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 240, // largura do sidebar
-        right: 0,
-        background: '#fff',
-        borderTop: '1px solid ' + tokens.border.subtle,
-        padding: '14px 32px',
-        display: 'flex',
-        justifyContent: 'flex-end',
-        alignItems: 'center',
-        gap: 12,
-        zIndex: 10,
-      }}>
-        {modificado && (
-          <span style={{ fontSize: 13, color: tokens.text.tertiary }}>
-            Alterações não salvas
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={salvar}
-          disabled={salvando || !nome.trim()}
-          style={{
-            padding: '11px 22px',
-            background: (!nome.trim() || salvando) ? tokens.text.tertiary : tokens.brand.primary,
-            color: '#fff',
-            border: 'none',
-            borderRadius: 10,
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: (!nome.trim() || salvando) ? 'not-allowed' : 'pointer',
-            boxShadow: '0 2px 8px rgba(96, 67, 193, 0.15)',
-          }}
-        >
-          {salvando ? 'Salvando...' : 'Salvar'}
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function Card({ children }: { children: React.ReactNode }) {
-  return (
-    <div style={{
-      background: '#fff',
-      borderRadius: 16,
-      padding: 24,
-      border: `1px solid ${tokens.border.subtle}`,
-    }}>
-      {children}
-    </div>
-  )
-}
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '11px 14px',
-  fontSize: 14,
-  color: tokens.text.primary,
-  border: '1px solid ' + tokens.border.default,
-  borderRadius: 10,
-  background: '#fff',
-  outline: 'none',
-  boxSizing: 'border-box',
-}
-
-function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
-  return (
-    <div>
-      <label style={{ fontSize: 13, fontWeight: 600, color: tokens.text.primary, display: 'block', marginBottom: 6 }}>
-        {label} {required && <span style={{ color: '#EF4444' }}>*</span>}
-      </label>
-      {children}
     </div>
   )
 }

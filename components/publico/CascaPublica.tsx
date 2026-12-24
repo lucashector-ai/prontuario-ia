@@ -43,7 +43,7 @@ export function CascaPublica({ clinica, largura = 880, rodape = true, children }
           </span>
           {clinica && (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              Powered by <Marca altura={14} style={{ opacity: 0.8 }} />
+              Feito com <Marca altura={14} style={{ opacity: 0.8 }} />
             </span>
           )}
         </footer>
