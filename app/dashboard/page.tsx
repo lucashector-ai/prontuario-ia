@@ -12,7 +12,7 @@ import { SegmentedControl } from '@/components/ui'
 import { MeuDia } from '@/components/inicio/MeuDia'
 import { VisaoClinica } from '@/components/inicio/VisaoClinica'
 import { supabase } from '@/lib/supabase'
-import { ehApoio } from '@/lib/cargos'
+import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
 import { comDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 
 type Vista = 'clinica' | 'meu_dia'
@@ -31,8 +31,8 @@ export default function Inicio() {
     if (!m) { router.push('/login'); return }
     if (ehApoio(m.cargo)) { router.replace(comDemo(m.cargo === 'enfermagem' ? '/atendimento/triagem' : '/atendimento/recepcao')); return }
     if (m.cargo !== 'admin' || !m.clinica_id) { setConta({ medico: { id: m.id }, clinica: false }); return }
-    // Consultório de uma pessoa só não precisa de duas visões
-    supabase.from('medicos').select('id', { count: 'exact', head: true }).eq('clinica_id', m.clinica_id).eq('ativo', true)
+    // Um profissional só, mesmo com recepção, não precisa de duas visões
+    supabase.from('medicos').select('id', { count: 'exact', head: true }).eq('clinica_id', m.clinica_id).eq('ativo', true).not('cargo', 'in', FILTRO_APOIO)
       .then(({ count }) => setConta({ medico: { id: m.id }, clinica: (count || 0) > 1 }))
   }, [router])
 

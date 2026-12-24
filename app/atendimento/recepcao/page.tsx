@@ -128,7 +128,7 @@ export default function RecepcaoPage() {
       {semSetores && !demo && (
         <Card className="rec-aviso">
           <MonitorPlay size={18} color="var(--icone)" aria-hidden />
-          <span>{gestor ? 'A TV está ligada, mas falta cadastrar a sala de espera e os consultórios.' : 'A TV está ligada, mas falta a sala de espera. Peça a quem administra a clínica para cadastrar.'}</span>
+          <span>{pecas.tv ? 'A TV está ligada' : 'O totem está ligado'}{gestor ? ', mas falta cadastrar a sala de espera e os consultórios.' : ', mas falta a sala de espera. Peça a quem administra a clínica para cadastrar.'}</span>
           {gestor && <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Configurar</Button>}
         </Card>
       )}

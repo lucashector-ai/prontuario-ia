@@ -282,6 +282,12 @@ export async function chamar(ctx: Contexto, p: {
   return at
 }
 
+/** O paciente já entrou: o aviso "Chamar Fulano" sai da tela da recepção. */
+async function limparAvisoDaChamada(at: Pick<Atendimento, 'medico_id' | 'paciente_id'>) {
+  if (at.paciente_id) await db.from('notificacoes_medico').update({ lida: true })
+    .eq('tipo', 'paciente_chamado').eq('medico_id', at.medico_id).eq('paciente_id', at.paciente_id).eq('lida', false)
+}
+
 /** Sem TV, quem chama é a recepção: ela recebe o aviso no canto da tela e no sino. */
 async function avisarRecepcaoDaChamada(ctx: Contexto, at: Atendimento, local: string | null, porQuem = at.medico?.nome || 'O médico') {
   const { error } = await db.from('notificacoes_medico').insert({
@@ -378,8 +384,7 @@ export async function mudarAtendimento(ctx: Contexto, id: string, acao: AcaoAten
   if (!data) throw new ErroAtendimento(`Não dá para ${acao.replace('_', ' ')}: o atendimento está "${atual.status}".`, 409)
 
   // O paciente já entrou, faltou ou saiu da fila: o aviso "Chamar Fulano" da recepção perde o sentido
-  if (atual.paciente_id) await db.from('notificacoes_medico').update({ lida: true })
-    .eq('tipo', 'paciente_chamado').eq('medico_id', atual.medico_id).eq('paciente_id', atual.paciente_id).eq('lida', false)
+  await limparAvisoDaChamada(atual)
 
   if (acao === 'finalizar') {
     if (atual.agendamento_id) await db.from('agendamentos').update({ status: 'realizado' }).eq('id', atual.agendamento_id)
@@ -805,6 +810,7 @@ export async function registrarTriagem(ctx: Contexto, id: string, d: Record<stri
   const { data } = await db.from('atendimentos').update({ status: 'aguardando', risco, atualizado_em: new Date().toISOString() })
     .eq('id', at.id).in('status', ['em_triagem', 'aguardando_triagem']).select('id').maybeSingle()
   if (!data) throw new ErroAtendimento('O atendimento mudou enquanto a triagem era salva. Atualize a tela.', 409)
+  await limparAvisoDaChamada(at)
   // Emergência: avisa na hora (médico e recepção)
   if (risco === 'vermelho' || risco === 'laranja') {
     await db.from('notificacoes_medico').insert({

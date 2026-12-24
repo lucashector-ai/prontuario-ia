@@ -8,7 +8,7 @@ vi.mock('@supabase/supabase-js', async () => ({ createClient: await import('./ba
 
 import { assinarToken } from '../token'
 import { SEM_PECAS, comPeca, fraseChamada, hojeSP } from '../atendimento/comum'
-import { chamar, dadosDoPainel, fazerCheckin, filaDoDia, mudarAtendimento, pecasDaClinica } from '../atendimento/servidor'
+import { chamar, dadosDoPainel, fazerCheckin, filaDoDia, mudarAtendimento, pecasDaClinica, registrarTriagem } from '../atendimento/servidor'
 import * as config from '@/app/api/atendimento/config/route'
 import * as agendaConfig from '@/app/api/agenda-publica/config/route'
 
@@ -58,6 +58,14 @@ describe('sem TV e sem senha', () => {
     await chamar(ctx, { medicoId: 'm1', consultorioId: null, atendimentoId: 'a1' })
     await mudarAtendimento(ctx, 'a1', 'iniciar')
     expect(h.banco.notificacoes_medico[0].lida).toBe(true)
+  })
+  it('e some também quando a triagem termina', async () => {
+    h.banco.atendimentos[0].status = 'em_triagem'
+    h.banco.triagens = []
+    const aviso = { medico_id: 'm1', tipo: 'paciente_chamado', lida: false }
+    h.banco.notificacoes_medico = [{ id: 'n1', paciente_id: 'p1', ...aviso }, { id: 'n2', paciente_id: 'p2', ...aviso }]
+    await registrarTriagem(ctx, 'a1', { risco: 'verde' })
+    expect(h.banco.notificacoes_medico.map(n => n.lida)).toEqual([true, false])   // o de outro paciente fica
   })
   it('a senha não aparece na fila, e o link da TV não abre', async () => {
     expect((await filaDoDia(ctx, {})).atendimentos[0].senha).toBe('')
