@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
   const rodape = <><span /><LinkAzul href="/login" forte>Voltar para o login</LinkAzul></>
   if (enviado) {
     return (
-      <TelaAzul rodape={rodape}>
+      <TelaAzul logoParaSite rodape={rodape}>
         <TituloAzul largura="7em" apoio={<>Se houver uma conta com <strong style={{ fontWeight: 600 }}>{email.trim()}</strong>, o link chega em alguns minutos e vale por 1 hora. Olhe também a caixa de spam.</>}>Olhe o seu e-mail</TituloAzul>
         <ColunaAzul>
           {erro && <AvisoAzul>{erro}</AvisoAzul>}
@@ -35,7 +35,7 @@ export default function ForgotPasswordPage() {
     )
   }
   return (
-    <TelaAzul rodape={rodape}>
+    <TelaAzul logoParaSite rodape={rodape}>
       <TituloAzul largura="7em" apoio="Enviamos um link para você criar uma senha nova.">Vamos recuperar o acesso</TituloAzul>
       <ColunaAzul onSubmit={enviar}>
         {erro && <AvisoAzul>{erro}</AvisoAzul>}

@@ -317,6 +317,7 @@ textarea[style*="border:none"], textarea[style*="border: none"] {
 .az { background: var(--tela-azul); color: #fff; min-height: 100dvh; box-sizing: border-box; padding: 40px clamp(20px, 5vw, 72px); display: flex; flex-direction: column; position: relative; font-size: 16px; line-height: 1.45; }
 .az :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .az ::selection { background: rgba(255,255,255,.3); }
+.az-logo { display: block; margin: -10px; padding: 10px; border-radius: 12px; }
 .az-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 28px; }
 .az-corpo { flex: 1; display: flex; padding: 40px 0; min-width: 0; }
 .az-dividida .az-corpo { align-items: center; flex-wrap: wrap; align-content: center; gap: 48px clamp(40px, 8vw, 120px); }

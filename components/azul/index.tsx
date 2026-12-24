@@ -12,9 +12,10 @@ import { ArrowRight, ChevronRight, CircleAlert, CircleCheck, Eye, EyeOff } from 
 type Comp = 'dividida' | 'aovivo' | 'vertical' | 'livre'
 
 /** Fundo, margens, topo e rodapé. `dividida`: título à esquerda e ação à direita. `aovivo`: tudo em uma coluna larga. `vertical`: totem e celular. */
-export function TelaAzul({ children, topo, direita, rodape, composicao = 'dividida', style }: {
+export function TelaAzul({ children, topo, logoParaSite, direita, rodape, composicao = 'dividida', style }: {
   children: React.ReactNode
   topo?: React.ReactNode          // no lugar do logo (ex.: paciente em atendimento)
+  logoParaSite?: boolean          // telas de entrada: o logo leva ao site. Nunca em totem, TV ou tela de paciente
   direita?: React.ReactNode       // canto superior direito
   rodape?: React.ReactNode
   composicao?: Comp
@@ -22,7 +23,7 @@ export function TelaAzul({ children, topo, direita, rodape, composicao = 'dividi
 }) {
   return (
     <div className={`az az-${composicao}`} style={style}>
-      <header className="az-topo">{topo ?? <LogoAzul />}{direita}</header>
+      <header className="az-topo">{topo ?? (logoParaSite ? <Link href="/" className="az-logo" aria-label="Clinical 360, ir para o site"><LogoAzul /></Link> : <LogoAzul />)}{direita}</header>
       <main className="az-corpo">{children}</main>
       {rodape && <footer className="az-rodape">{rodape}</footer>}
     </div>

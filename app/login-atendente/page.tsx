@@ -30,7 +30,7 @@ export default function LoginAtendente() {
   }
 
   return (
-    <TelaAzul rodape={<><span>Acesso de quem atende só as mensagens da clínica</span><LinkAzul href="/login" forte>Entrar no sistema completo</LinkAzul></>}>
+    <TelaAzul logoParaSite rodape={<><span>Acesso de quem atende só as mensagens da clínica</span><LinkAzul href="/login" forte>Entrar no sistema completo</LinkAzul></>}>
       <TituloAzul destaque largura="7em">Vamos responder os pacientes?</TituloAzul>
       <ColunaAzul onSubmit={entrar}>
         {erro && <AvisoAzul>{erro}</AvisoAzul>}

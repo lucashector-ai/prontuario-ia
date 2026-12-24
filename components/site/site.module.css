@@ -38,7 +38,7 @@
 .dupla { display: flex; flex-wrap: wrap; gap: 12px }
 
 /* Topo */
-.palco { position: relative; overflow: hidden; border-radius: clamp(26px, 2.8vw, 40px); background: #0A0E15; color: #fff; margin: clamp(8px, .8vw, 12px) }
+.palco { position: relative; overflow: hidden; border-radius: 16px; background: #0A0E15; color: #fff; margin: clamp(8px, .8vw, 12px) }
 .topo { margin-top: 0; top: clamp(8px, .8vw, 12px) }
 .topo header { position: relative; z-index: 2; padding-top: 18px }
 .barra { max-width: 1120px; margin: 0 auto; box-sizing: border-box; min-height: 60px; padding: 6px 7px 6px 22px; border-radius: 20px; background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .13); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); display: flex; align-items: center; justify-content: space-between; gap: 24px; font-size: 16px; font-weight: 500 }
@@ -65,7 +65,7 @@
 .palco:hover .luz { opacity: 1 }
 
 .integracoes { padding-top: clamp(56px, 5.4vw, 80px); padding-bottom: clamp(110px, 14vw, 208px) }
-.integracoes ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 26px 20px }
+.integracoes ul { margin-inline: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 26px clamp(32px, 4.4vw, 64px) }
 .integracoes li { display: flex; align-items: center; gap: 13px } .integracoes svg { color: #4B5060 }
 .integracoes p { color: #5E5E63; font-size: 15px }
 
@@ -149,7 +149,7 @@
 .site .indicado a { color: #1D1D1F; font-weight: 500; text-decoration: underline; text-underline-offset: 4px }
 
 /* Segurança */
-.escuro { background: #0E141D; color: #fff; border-radius: clamp(26px, 2.8vw, 40px); margin-inline: clamp(8px, .8vw, 12px); padding-block: clamp(80px, 11vw, 160px); overflow: hidden }
+.escuro { background: #0E141D; color: #fff; border-radius: 16px; margin-inline: clamp(8px, .8vw, 12px); padding-block: clamp(80px, 11vw, 160px); overflow: hidden }
 .seguranca { display: flex; flex-wrap: wrap; align-items: center; gap: 48px clamp(40px, 6vw, 96px) }
 .seguranca .foto { flex: 1 1 400px } .seguranca > div:last-child { flex: 1.15 1 420px; min-width: 0 }
 .seguranca .lead { color: #9FACBE; padding: 18px 0 36px } .seguranca ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 32px }
@@ -187,7 +187,7 @@
 .final .sombra { background: linear-gradient(90deg, rgba(10, 14, 21, .86), rgba(10, 14, 21, .1) 70%), linear-gradient(rgba(10, 14, 21, .5), transparent 35%) }
 .final > .margem { position: relative; width: 100%; box-sizing: border-box } .final .largura { display: flex; flex-direction: column; align-items: flex-start; gap: 26px; padding-block: 90px }
 .final h2 { max-width: 9em; font-size: clamp(40px, 5.2vw, 74px); line-height: 1.04; letter-spacing: -.045em } .final p { font-size: 19px; color: #C4CEDC }
-.rodape { padding: 0 clamp(8px, 1.1vw, 16px) clamp(8px, 1.1vw, 16px) } .rodape > div { border-radius: clamp(28px, 3.2vw, 46px); overflow: hidden; background: linear-gradient(180deg, #FDFDFD 55%, #F1F3F6); box-shadow: 0 0 0 1px rgba(0, 0, 0, .05); color: #14233B; padding: clamp(40px, 5.5vw, 80px) clamp(22px, 4.4vw, 64px) 0; font-size: 16.5px }
+.rodape { padding: 0 clamp(8px, 1.1vw, 16px) clamp(8px, 1.1vw, 16px) } .rodape > div { border-radius: 16px; overflow: hidden; background: linear-gradient(180deg, #FDFDFD 55%, #F1F3F6); box-shadow: 0 0 0 1px rgba(0, 0, 0, .05); color: #14233B; padding: clamp(40px, 5.5vw, 80px) clamp(22px, 4.4vw, 64px) 0; font-size: 16.5px }
 .contato { display: flex; flex-wrap: wrap; gap: 32px 60px; align-items: flex-end; justify-content: space-between; padding-bottom: clamp(48px, 5.5vw, 80px) } .contato > p { flex: 1 1 400px; max-width: 13em; font-size: clamp(32px, 3.7vw, 54px); line-height: 1.08; letter-spacing: -.042em; font-weight: 500 }
 .colunas { border-top: 1px solid #E6E6EA; padding: clamp(36px, 4vw, 56px) 0 clamp(48px, 5.5vw, 80px); display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 44px 28px } .colunas > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px } .colunas h3 { font-size: 17px; font-weight: 600; padding-bottom: 8px }
 .colunas a, .legal nav > a:not(.botao) { padding: 4px 0; transition: color .2s } .colunas a:hover, .legal nav > a:not(.botao):hover { color: #3257BE }
@@ -208,6 +208,7 @@
 @media (max-width: 1080px) { .menu { display: none } }
 @media (max-width: 700px) {
   .invertido { flex-direction: row } .etapa .foto, .seguranca .foto { flex-basis: 100% } .foto { border-radius: 24px }
+  .integracoes ul { flex-direction: column; width: fit-content; gap: 22px }
   .cena { margin-top: -46% } .cena img { width: 170%; margin-left: -35%; max-width: none }
   .topo header { padding-inline: 12px; padding-top: 12px } .barra { padding-left: 14px; gap: 6px } .logo img { width: 112px; height: auto } .acoes { gap: 0; font-size: 15px } .acoes > a:first-child:not(.botao) { padding-inline: 9px } .acoes .menor { padding: 0 12px; font-size: 15px }
   .trilho button { padding: 0 11px; font-size: 15px } .consulta .trilho button svg { display: none } .condicoes { margin-left: 0 }

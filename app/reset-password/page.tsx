@@ -29,14 +29,14 @@ function NovaSenha() {
 
   if (!token) {
     return (
-      <TelaAzul>
+      <TelaAzul logoParaSite>
         <TituloAzul apoio="Abra de novo o link do e-mail ou peça outro.">Este link está incompleto</TituloAzul>
         <ColunaAzul><AcaoAzul tom="branca" larga seta href="/forgot-password">Pedir um novo link</AcaoAzul></ColunaAzul>
       </TelaAzul>
     )
   }
   return (
-    <TelaAzul rodape={<><span /><LinkAzul href="/forgot-password" forte>Pedir um novo link</LinkAzul></>}>
+    <TelaAzul logoParaSite rodape={<><span /><LinkAzul href="/forgot-password" forte>Pedir um novo link</LinkAzul></>}>
       <TituloAzul largura="6em">Crie a sua nova senha</TituloAzul>
       <ColunaAzul onSubmit={salvar}>
         {erro && <AvisoAzul>{erro}</AvisoAzul>}

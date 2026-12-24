@@ -97,7 +97,7 @@ export default function CadastroPage() {
   }
 
   return (
-    <TelaAzul
+    <TelaAzul logoParaSite
       direita={<span>Já tem conta? <LinkAzul href="/login" forte>Entrar</LinkAzul></span>}
       rodape={<>
         {etapa > 1 ? <LinkAzul onClick={() => { setErro(null); setEtapa((etapa - 1) as 1 | 2 | 3) }} disabled={!!criando}>Voltar</LinkAzul> : <LinkAzul href="/">Voltar para o site</LinkAzul>}

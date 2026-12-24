@@ -33,7 +33,7 @@ function LoginForm() {
   }
 
   return (
-    <TelaAzul
+    <TelaAzul logoParaSite
       rodape={<>
         <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 20px', alignItems: 'center' }}>
           {clinica && <span>{clinica}</span>}
