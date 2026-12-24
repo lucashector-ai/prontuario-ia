@@ -126,6 +126,16 @@ describe('chegada de consulta remarcada', () => {
   })
 })
 
+describe('chegada de consulta que trocou de médico no mesmo dia', () => {
+  it('vai para a fila do médico novo, com a mesma senha', async () => {
+    Object.assign(h.banco.atendimentos[0], { status: 'cancelado', agendamento_id: 'ag7' })
+    h.banco.agendamentos = [{ id: 'ag7', medico_id: 'm2', paciente_id: 'p1', data_hora: new Date().toISOString(), status: 'confirmado' }]
+    await fazerCheckin(ctx, { agendamentoId: 'ag7' })
+    expect(h.banco.atendimentos[0]).toMatchObject({ medico_id: 'm2', senha: 'A001', dia: hojeSP() })
+    expect(h.banco.notificacoes_medico.map(n => n.medico_id)).toEqual(['m2'])
+  })
+})
+
 describe('chegada de consulta cancelada', () => {
   it('não volta para a fila', async () => {
     Object.assign(h.banco.atendimentos[0], { status: 'cancelado', agendamento_id: 'ag9' })

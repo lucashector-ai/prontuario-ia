@@ -15,6 +15,7 @@ import { PlanoCompleto } from './shell/PlanoCompleto'
 import { usePlano } from '@/lib/usePlano'
 import { recursoDaRota, recursoLiberado } from '@/lib/planos'
 import { tokenSessao } from '@/lib/supabase'
+import { irDepoisDeSair } from '@/lib/memed/modulo'
 import { sairDaConta } from '@/lib/sessao'
 import { tokens } from '@/lib/design-tokens'
 import { ehDemo, protegerRedeNoDemo } from '@/lib/demo'
@@ -73,8 +74,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (localStorage.getItem('c360_dev') === '1') return
       const logado = localStorage.getItem('medico') || localStorage.getItem('clinica_admin')
       if (!tokenSessao()) {
-        const destino = logado ? sairDaConta() : '/login'
-        window.location.replace(destino + (logado ? '?expirou=1' : ''))
+        const destino = logado ? sairDaConta() + '?expirou=1' : '/login'
+        // Espera a Memed limpar o que guardou do médico neste computador
+        irDepoisDeSair(destino, d => window.location.replace(d))
       }
     } catch {}
   }, [pathname, ehPublica])
