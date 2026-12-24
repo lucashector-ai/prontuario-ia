@@ -41,9 +41,11 @@ export default function FormulariosPage() {
   const carregar = useCallback(async (clinicaId: string) => {
     setCarregando(true)
     try {
-      setTemplates(await listarTemplatesClinica(clinicaId))
-      const { data, error } = await supabase.from('formularios_envios').select('template_id').eq('clinica_id', clinicaId).eq('status', 'preenchido').limit(5000)
-      if (!error && data) setRespondidos(data.reduce((m: Record<string, number>, e: any) => ({ ...m, [e.template_id]: (m[e.template_id] || 0) + 1 }), {}))
+      const lista = await listarTemplatesClinica(clinicaId)
+      setTemplates(lista)
+      // O banco conta cada modelo: ler as respostas para contar aqui parava no limite de linhas
+      const contas = await Promise.all(lista.map(async t => [t.id, (await supabase.from('formularios_envios').select('id', { count: 'exact', head: true }).eq('clinica_id', clinicaId).eq('status', 'preenchido').eq('template_id', t.id)).count || 0] as const))
+      setRespondidos(Object.fromEntries(contas))
     } finally { setCarregando(false) }
   }, [])
 

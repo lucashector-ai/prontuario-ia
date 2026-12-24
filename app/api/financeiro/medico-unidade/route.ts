@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { foraDoEscopo } from '@/lib/escopo'
+import { contextoDaRequisicao, proibido } from '@/lib/acesso'
 import { createClient } from '@supabase/supabase-js'
 
 const supabase = createClient(
@@ -29,6 +30,11 @@ export async function PATCH(req: NextRequest) {
   try {
     const { medico_id, unidade_id } = await req.json()
     if (!medico_id) return NextResponse.json({ error: 'medico_id obrigatório' }, { status: 400 })
+    if (unidade_id) {
+      const ctx = await contextoDaRequisicao(req)
+      const { data: u } = await supabase.from('unidades').select('clinica_id').eq('id', unidade_id).maybeSingle()
+      if (!ctx?.clinica_id || (u as any)?.clinica_id !== ctx.clinica_id) return proibido('Unidade de outra clínica.')
+    }
     const { data, error } = await supabase
       .from('medicos')
       .update({ unidade_id: unidade_id || null })

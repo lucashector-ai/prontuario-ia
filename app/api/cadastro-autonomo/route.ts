@@ -1,3 +1,4 @@
+import { emailExato } from '@/lib/email-busca'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import bcrypt from 'bcryptjs'
@@ -21,14 +22,15 @@ export async function POST(req: NextRequest) {
     if (!nome || !email || !senhaEhForte(senha || '')) {
       return NextResponse.json({ error: 'Nome, email e senha forte (8+ caracteres com maiúscula, minúscula e número) são obrigatórios' }, { status: 400 })
     }
+    if (String(email).includes('*')) return NextResponse.json({ error: 'Confira o e-mail digitado.' }, { status: 400 })
     if (!empresa_nome) {
       return NextResponse.json({ error: 'Nome da empresa/consultório é obrigatório' }, { status: 400 })
     }
 
     const emailNorm = String(email).trim().toLowerCase()
     const [{ data: medicoExistente }, { data: adminExistente }] = await Promise.all([
-      supabase.from('medicos').select('id').ilike('email', emailNorm).limit(1).maybeSingle(),
-      supabase.from('clinica_admins').select('id').ilike('email', emailNorm).maybeSingle(),
+      supabase.from('medicos').select('id').ilike('email', emailExato(emailNorm)).limit(1).maybeSingle(),
+      supabase.from('clinica_admins').select('id').ilike('email', emailExato(emailNorm)).limit(1).maybeSingle(),
     ])
     if (medicoExistente || adminExistente) {
       return NextResponse.json({ error: 'Email já cadastrado' }, { status: 400 })

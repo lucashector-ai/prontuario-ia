@@ -7,6 +7,7 @@
 ## Design novo e publicação (24/12/2026)
 - [ ] **Trocar os tokens do WhatsApp/Meta das clínicas conectadas.** Antes da migration 0033 uma regra do banco deixava esses dados legíveis por fora do sistema. A regra foi corrigida; trocar os tokens fecha o que possa ter sido copiado antes.
 - [ ] **Fazer uma chamada de vídeo real, com dois aparelhos**, antes de usar com paciente. A reconexão mudou e só foi vista em demonstração.
+- [ ] Decidir se o token do WhatsApp sai do alcance do navegador: hoje qualquer conta da clínica (recepção inclusive) consegue lê-lo pelo banco. As telas já não pedem mais esse dado; falta fechar no banco.
 - [ ] Autorizar a migration `0035_trava_assinatura.sql`: faz o próprio banco recusar mudança em prontuário assinado. Hoje a regra vale só pelo sistema.
 - [ ] Testar com a sua conta: entrar, bloquear a tela e voltar com a senha, trocar de clínica, assinar um prontuário e enviar uma mensagem.
 - [ ] Conferir o rodapé do site: Clinical Lab Ltda, CNPJ 47.206.210/0001-02, Avenida Ibirapuera, 2907, São Paulo/SP.

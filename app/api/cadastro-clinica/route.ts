@@ -1,3 +1,4 @@
+import { emailExato } from '@/lib/email-busca'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import bcrypt from 'bcryptjs'
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Admin precisa de email e senha forte (8+ caracteres com maiúscula, minúscula e número)' }, { status: 400 })
     }
 
+    if (String(admin.email).includes('*')) return NextResponse.json({ error: 'Confira o e-mail digitado.' }, { status: 400 })
+
     const { data: clinicaExistente } = await supabase
       .from('clinicas').select('id').eq('email', clinica.email).maybeSingle()
     if (clinicaExistente) {
@@ -36,7 +39,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { data: adminExistente } = await supabase
-      .from('clinica_admins').select('id').eq('email', admin.email).maybeSingle()
+      .from('clinica_admins').select('id').ilike('email', emailExato(admin.email)).limit(1).maybeSingle()
     if (adminExistente) {
       return NextResponse.json({ error: 'Email do admin já está em uso' }, { status: 400 })
     }

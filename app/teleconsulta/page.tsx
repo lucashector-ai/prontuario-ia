@@ -141,9 +141,10 @@ export default function Teleconsulta() {
       body: JSON.stringify({ medico_id: medico.id, titulo: 'Consulta - ' + cod })
     }).then(r => r.json()).catch(() => ({}))
     if (d.teleconsulta) {
-      await carregar(medico.id)
-      if (abrir) window.open('/sala/' + d.teleconsulta.sala_id, '_blank')
+      // Copia antes de abrir a sala: depois a outra aba fica em foco e o navegador recusa a cópia
       await copiarTexto(linkSala(d.teleconsulta.sala_id), abrir ? 'Sala criada e link copiado' : 'Link copiado. Agora é só enviar ao paciente', 'A sala foi criada, mas o link não foi copiado. Copie pela lista de salas.')
+      if (abrir && !window.open('/sala/' + d.teleconsulta.sala_id, '_blank')) notificar('O navegador bloqueou a nova janela. Entre pela lista de salas.', 'erro')
+      await carregar(medico.id)
     } else {
       notificar('A sala não foi criada. Confira a internet e tente de novo.', 'erro')
     }

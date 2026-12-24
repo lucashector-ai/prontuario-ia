@@ -25,7 +25,11 @@ export async function POST(req: NextRequest) {
     const idParaBuscar = prescricao_id_numerico || prescricao_id_memed
     const colunaParaBuscar = prescricao_id_numerico ? 'prescricao_id_numerico' : 'prescricao_id_memed'
 
-    if (!(await linhaNoEscopo(ctx, 'prescricoes', String(idParaBuscar), colunaParaBuscar))) return proibido()
+    // O número da Memed pode se repetir em outra clínica: marca só as linhas que a sessão alcança
+    const { data: linhas } = await supabase.from('prescricoes').select('id').eq(colunaParaBuscar, String(idParaBuscar))
+    const minhas: string[] = []
+    for (const l of (linhas || []) as { id: string }[]) if (await linhaNoEscopo(ctx, 'prescricoes', l.id)) minhas.push(l.id)
+    if (!minhas.length) return proibido()
 
     const { data, error } = await supabase
       .from('prescricoes')
@@ -34,7 +38,7 @@ export async function POST(req: NextRequest) {
         excluida_em: new Date().toISOString(),
         dados_exclusao: dados_memed || null,
       })
-      .eq(colunaParaBuscar, String(idParaBuscar))
+      .in('id', minhas)
       .select()
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })

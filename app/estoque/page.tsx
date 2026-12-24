@@ -263,7 +263,7 @@ function AbaReposicao({ itens, demo }: { itens: Item[]; demo: boolean }) {
         <Button size="sm" variant="secondary" icon={Copy} onClick={copiar}>Copiar lista</Button>
         <Button size="sm" variant="secondary" icon={Download} onClick={() => {
           const csv = 'Item;Quantidade;Unidade\n' + (lista || []).map(r => `${r.nome};${String(r.sugerido).replace('.', ',')};${r.unidade}`).join('\n')
-          const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'reposicao.csv'; a.click(); URL.revokeObjectURL(a.href)
+          const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'reposicao.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
         }}>Baixar planilha</Button>
       </div>
       <ul style={{ listStyle: 'none', margin: 0, padding: '0 12px 12px' }}>{lista.map(r => (

@@ -1,3 +1,4 @@
+import { emailExato } from '@/lib/email-busca'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import bcrypt from 'bcryptjs'
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
     const adminRes = await supabase
       .from('clinica_admins')
       .select('id, email, senha_hash, nome, role, clinica_id, ativo, onboarding_concluido')
-      .ilike('email', emailNorm)
+      .ilike('email', emailExato(emailNorm))
       .maybeSingle()
 
     const admin = adminRes.data
@@ -68,7 +69,7 @@ export async function POST(req: NextRequest) {
     const { data: candidatos } = await supabase
       .from('medicos')
       .select('*')
-      .ilike('email', emailNorm)
+      .ilike('email', emailExato(emailNorm))
       .order('criado_em', { ascending: true })
 
     if (candidatos && candidatos.length) {

@@ -6,6 +6,7 @@
  * Tudo aqui é "melhor esforço": se a 0024 ainda não rodou, as funções não fazem nada e o
  * sistema segue como antes (um login = uma clínica).
  */
+import { emailExato } from '@/lib/email-busca'
 import { supabaseServidor as db } from '@/lib/servidor'
 import { assinarToken } from '@/lib/token'
 import { log } from '@/lib/logger'
@@ -50,7 +51,7 @@ export async function registrarVinculo(p: {
     if (!p.email || !p.clinicaId) return
     const org = await organizacaoDaClinica(p.clinicaId, p.tipoConta)
     if (!org) return
-    let { data: u } = await db.from('usuarios').select('id').ilike('email', norm(p.email)).maybeSingle()
+    let { data: u } = await db.from('usuarios').select('id').ilike('email', emailExato(p.email)).maybeSingle()
     if (!u) {
       const r = await db.from('usuarios').insert({ email: norm(p.email), nome: p.nome || null }).select('id').single()
       if (r.error) { if (!semTabela(r.error)) log.warn('[contas] pessoa:', r.error.message); return }
@@ -66,7 +67,7 @@ export async function registrarVinculo(p: {
 
 /** Unidades onde a pessoa pode entrar (vínculos ativos), com nome de cada uma. */
 export async function unidadesDaPessoa(email: string): Promise<Unidade[]> {
-  const { data: u, error } = await db.from('usuarios').select('id').ilike('email', norm(email)).maybeSingle()
+  const { data: u, error } = await db.from('usuarios').select('id').ilike('email', emailExato(email)).maybeSingle()
   if (error || !u) return []
   const { data: vs } = await db.from('vinculos').select('id, papel, clinica_id, organizacao_id, clinica_admin_id, medico_id')
     .eq('usuario_id', (u as any).id).eq('ativo', true)

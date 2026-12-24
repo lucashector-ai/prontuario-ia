@@ -153,7 +153,8 @@ function EscolherPaciente({ buscaInicial, medicoId, onEscolher }: { buscaInicial
         if (ehDemo()) { setAchados(pacientesDemo().filter(p => semAcento(p.nome).includes(semAcento(q))) as any); return }
         const dig = q.replace(/\D/g, '')
         let c = supabase.from('pacientes').select('id, nome, telefone, cpf, data_nascimento, convenio').order('nome').limit(8)
-        c = dig.length >= 3 ? c.or(`cpf.ilike.%${dig}%,telefone.ilike.%${dig}%`) : c.ilike('nome', `%${q}%`)
+        const numero = dig.split('').join('[^0-9]*')   // com ou sem pontuação
+        c = dig.length >= 3 ? c.or(`cpf.match."${numero}",telefone.match."${numero}"`) : c.ilike('nome', `%${q}%`)
         const { data } = await c
         setAchados((data || []) as any)
       } finally { setBuscando(false) }

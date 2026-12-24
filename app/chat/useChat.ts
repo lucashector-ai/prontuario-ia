@@ -23,7 +23,6 @@ export function useChat() {
   const [medico, setMedico] = useState<any>(null)
   const [usuario, setUsuario] = useState<any>(null)
   const [clinicaNome, setClinicaNome] = useState<string>('')
-  const [config, setConfig] = useState<any>(null)
   const [atendentes, setAtendentes] = useState<any[]>([])
   const [conversas, setConversas] = useState<Conversa[]>([])
   const [carregando, setCarregando] = useState(true)
@@ -58,7 +57,6 @@ export function useChat() {
         setClinicaNome(CLINICA_DEMO.nome)
         setUsuario(MEDICO_DEMO)
         setMedico(MEDICO_DEMO)
-        setConfig({ medico_id: MEDICO_DEMO.id, ativo: true, demo: true })
         setAtendentes([{ nome: 'Recepção Ana', ativo: true }, { nome: 'Carla (atendimento)', ativo: true }])
         setRespostas([
           { id: 'r1', atalho: 'horarios', texto: 'Atendemos de segunda a sexta, das 8h às 18h, e aos sábados das 8h às 12h.' },
@@ -91,7 +89,6 @@ export function useChat() {
       }
       if (!med) { setCarregando(false); return }
       setMedico(med)
-      supabase.from('whatsapp_config').select('*').eq('medico_id', med.id).maybeSingle().then(({ data }) => setConfig(data))
       fetch('/api/atendentes?medico_id=' + med.id).then(r => r.json()).then(d => setAtendentes(d.atendentes || [])).catch(() => {})
       supabase.from('chat_respostas_rapidas').select('id, atalho, texto').eq('medico_id', med.id).order('atalho')
         .then(({ data }) => setRespostas(data || []))
@@ -362,7 +359,7 @@ export function useChat() {
   }, [conversas, abrir])
 
   return {
-    demo, medico, usuario, nomeUsuario, clinicaNome, config, atendentes, conversas, carregando,
+    demo, medico, usuario, nomeUsuario, clinicaNome, atendentes, conversas, carregando,
     ativa, ativaId, abrir, mensagens, respostas, avisar,
     enviar, anotar, mudarEtapa, transferir, assumir, devolverIA,
     marcarNaoLida, fixar, arquivar, silenciar, bloquear, exportar, limpar, apagar, novaConversa,

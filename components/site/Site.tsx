@@ -253,7 +253,7 @@ export function Site() {
               {RODAPE.map(c => <div key={c.titulo}><h3>{c.titulo}</h3>{c.links.map(([t, h]) => <a key={t} href={h} {...externo(h)}>{t}</a>)}</div>)}
             </div>
             <div className={s.legal}>
-              <p>© {new Date().getFullYear()} Clinical 360. Clinical Lab Ltda, CNPJ 47.206.210/0001-02<br />Avenida Ibirapuera, 2907, Indianópolis, São Paulo, SP, 04029-200</p>
+              <p suppressHydrationWarning>© {new Date().getFullYear()} Clinical 360. Clinical Lab Ltda, CNPJ 47.206.210/0001-02<br />Avenida Ibirapuera, 2907, Indianópolis, São Paulo, SP, 04029-200</p>
               <nav aria-label="Páginas legais">
                 <Link href="/privacidade">Privacidade</Link><Link href="/termos">Termos de uso</Link>
                 <a href={`mailto:${EMAIL_PRIVACIDADE}`}>Encarregado de dados</a>

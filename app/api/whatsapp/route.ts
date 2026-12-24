@@ -1,3 +1,4 @@
+import { emailExato } from '@/lib/email-busca'
 import { log } from '@/lib/logger'
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
@@ -197,13 +198,15 @@ async function reconhecerPaciente(telefone: string, medicoId: string): Promise<a
 
 async function buscarPacientePorCpfOuEmail(busca: string, medicoId: string): Promise<any | null> {
   try {
-    const termo = busca.trim().replace(/[.\-\/]/g, '')
-    const { data } = await supabaseAdmin
+    // O texto vem do paciente: só entra na busca se for mesmo um CPF ou um e-mail
+    const cpf = busca.replace(/[.\-\/\s]/g, '')
+    const ehCpf = /^\d{11}$/.test(cpf), ehEmail = /^[^@\s,()"]+@[^@\s,()"]+\.[^@\s,()"]+$/.test(busca.trim())
+    if (!ehCpf && !ehEmail) return null
+    const consulta = supabaseAdmin
       .from('pacientes')
       .select('id, nome, email, cpf, telefone, foto_url')
       .eq('medico_id', medicoId)
-      .or(`email.ilike.${busca.trim()},cpf.eq.${termo}`)
-      .maybeSingle()
+    const { data } = await (ehCpf ? consulta.in('cpf', [cpf, cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')]) : consulta.ilike('email', emailExato(busca))).maybeSingle()
     return data || null
   } catch { return null }
 }

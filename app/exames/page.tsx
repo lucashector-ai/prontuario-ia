@@ -57,6 +57,7 @@ export default function Exames() {
 
   const handleImagem = (file: File) => {
     if (!file.type.startsWith('image/') && file.type !== 'application/pdf') { setErro('Este tipo de arquivo não abre aqui. Envie JPG, PNG ou PDF.'); return }
+    if (analisando) return   // a leitura em andamento é do arquivo atual
     if (file.size > LIMITE_MB * 1024 * 1024) { setErro(`O arquivo passa de ${LIMITE_MB} MB. Envie uma versão menor.`); return }
     setImagem(file)
     setAnalise(null)
@@ -203,7 +204,7 @@ export default function Exames() {
   return (
     <div className="c360-pagina gc exames">
       <EstiloGestao /><style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <AcoesDoCabecalho><Button variant={imagem && !analise ? 'secondary' : 'primary'} icon={Upload} onClick={escolher}>{imagem ? 'Enviar outro exame' : 'Enviar exame'}</Button></AcoesDoCabecalho>
+      <AcoesDoCabecalho><Button variant={imagem && !analise ? 'secondary' : 'primary'} icon={Upload} onClick={escolher} disabled={analisando}>{imagem ? 'Enviar outro exame' : 'Enviar exame'}</Button></AcoesDoCabecalho>
       <input ref={inputRef} type="file" accept="image/*,application/pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) handleImagem(f); e.target.value = '' }} />
 
       <div className="gc-coluna">

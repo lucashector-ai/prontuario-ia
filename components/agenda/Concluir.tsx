@@ -12,6 +12,24 @@ const FORMAS = [
   { v: 'dinheiro', l: 'Dinheiro' }, { v: 'transferencia', l: 'Transferência' }, { v: 'boleto', l: 'Boleto' },
 ]
 
+/** Usa 1 sessão do pacote ativo, se houver. Só grava se ninguém usou outra no meio tempo; aí lê de novo. */
+async function usarSessao(pacienteId: string): Promise<boolean> {
+  for (let i = 0; i < 3; i++) {
+    const { data, error } = await supabase.from('financeiro_pacotes')
+      .select('id, sessoes_usadas, total_sessoes').eq('paciente_id', pacienteId).eq('status', 'ativo').order('criado_em', { ascending: true }).limit(1)
+    if (error) return false
+    const p: any = data?.[0]
+    if (!p || p.sessoes_usadas >= p.total_sessoes) return true
+    const usadas = p.sessoes_usadas + 1
+    const r = await supabase.from('financeiro_pacotes')
+      .update({ sessoes_usadas: usadas, status: usadas >= p.total_sessoes ? 'concluido' : 'ativo', atualizado_em: new Date().toISOString() })
+      .eq('id', p.id).eq('sessoes_usadas', p.sessoes_usadas).select('id')
+    if (r.error) return false
+    if (r.data?.length) return true
+  }
+  return false
+}
+
 export function Concluir({ ag, demo, onClose, onSaved }: { ag: any; demo: boolean; onClose: () => void; onSaved: () => void }) {
   const [valor, setValor] = useState('')
   const [sugestao, setSugestao] = useState<number | null>(null)
@@ -40,22 +58,13 @@ export function Concluir({ ag, demo, onClose, onSaved }: { ag: any; demo: boolea
       const { error: errAg } = await supabase.from('agendamentos').update({ status: 'realizado' }).eq('id', ag.id)
       if (errAg) { log.error('Erro ao atualizar agendamento:', errAg.message); setErro('Não foi possível salvar. Confira a internet e tente de novo.'); return }
 
-      // Pacote ativo do paciente: usa 1 sessão
-      if (ag.paciente_id) {
-        const { data: pacotes } = await supabase.from('financeiro_pacotes')
-          .select('*').eq('paciente_id', ag.paciente_id).eq('status', 'ativo').order('criado_em', { ascending: true }).limit(1)
-        const pacote = pacotes?.[0]
-        if (pacote && pacote.sessoes_usadas < pacote.total_sessoes) {
-          const usadas = pacote.sessoes_usadas + 1
-          await supabase.from('financeiro_pacotes')
-            .update({ sessoes_usadas: usadas, status: usadas >= pacote.total_sessoes ? 'concluido' : 'ativo', atualizado_em: new Date().toISOString() }).eq('id', pacote.id)
-        }
-      }
+      if (ag.paciente_id && !(await usarSessao(ag.paciente_id))) notificar('Consulta concluída, mas a sessão do pacote não foi descontada. Confira o pacote do paciente.', 'erro')
 
       if (valorNum > 0) {
         // Agendamento não guarda a clínica: vem do profissional
         const { data: med } = ag.medico_id ? await supabase.from('medicos').select('clinica_id').eq('id', ag.medico_id).maybeSingle() : { data: null }
         const clinicaId = (med as any)?.clinica_id || null
+        let semValor = false
         if (clinicaId) {
           const { data: cats } = await supabase.from('financeiro_categorias')
             .select('id, nome').eq('clinica_id', clinicaId).eq('tipo', 'receita').eq('ativo', true).order('nome')
@@ -67,12 +76,12 @@ export function Concluir({ ag, demo, onClose, onSaved }: { ag: any; demo: boolea
             categoria_id: categoria?.id || null, metodo_pagamento: metodoPag, status: statusPag,
             paciente_id: ag.paciente_id || null, medico_id: ag.medico_id || null, agendamento_id: ag.id,
           })
-          if (errMov) {
-            // A consulta já foi concluída: fecha para não usar outra sessão do pacote ao tentar de novo
-            log.error('Erro ao criar movimentação financeira:', errMov.message)
-            notificar('Consulta concluída, mas o valor cobrado não foi registrado. Anote o valor para lançar depois.', 'erro')
-            onSaved(); return
-          }
+          if (errMov) { log.error('Erro ao criar movimentação financeira:', errMov.message); semValor = true }
+        } else semValor = true
+        if (semValor) {
+          // A consulta já foi concluída: fecha para não usar outra sessão do pacote ao tentar de novo
+          notificar('Consulta concluída, mas o valor cobrado não foi registrado. Anote o valor para lançar depois.', 'erro')
+          onSaved(); return
         }
       }
       notificar('Consulta concluída')

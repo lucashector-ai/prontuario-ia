@@ -6,8 +6,8 @@ import { normalizarConvenio } from '@/lib/convenios'
 import { Pares } from '../base'
 import { nascimentoBR } from '../formatos'
 
-/** Uma linha por item: o campo é texto livre, separado por linha ou ponto e vírgula. */
-export const separar = (t?: string | null) => String(t || '').split(/\n|;/).map(s => s.replace(/^[•\-*]\s*/, '').trim()).filter(Boolean).map(s => s.charAt(0).toUpperCase() + s.slice(1))
+/** Uma linha por item, sem repetir: o campo é texto livre, separado por linha ou ponto e vírgula. */
+export const separar = (t?: string | null) => Array.from(new Set(String(t || '').split(/\n|;/).map(s => s.replace(/^[•\-*]\s*/, '').trim()).filter(Boolean).map(s => s.charAt(0).toUpperCase() + s.slice(1))))
 
 export function Lateral({ p, idade, onEditar }: { p: any; idade: number | null; onEditar: () => void }) {
   const alergias = separar(p.alergias), problemas = separar(p.comorbidades), uso = separar(p.medicamentos_uso)

@@ -55,6 +55,11 @@ export async function alcancaPaciente(ctx: Contexto, pacienteId: unknown): Promi
   return (!!ctx.clinica_id && data.clinica_id === ctx.clinica_id) || alcancaMedico(ctx, data.medico_id)
 }
 
+/** Excluir paciente apaga o histórico: só o gestor da clínica, o profissional do paciente ou o autônomo. */
+export const podeExcluirPaciente = (ctx: Contexto, p: { medico_id?: string | null }) =>
+  ctx.tipo !== 'atendente' && (ctx.gestor || (!!ctx.medico_id && p.medico_id === ctx.medico_id))
+export const SO_GESTOR_EXCLUI = 'Só o administrador da clínica ou o profissional do paciente pode excluir.'
+
 export const naoAutenticado = () => NextResponse.json({ error: 'Sessão expirada. Entre novamente.' }, { status: 401 })
 export const proibido = (msg = 'Sem permissão para esta ação') => NextResponse.json({ error: msg }, { status: 403 })
 

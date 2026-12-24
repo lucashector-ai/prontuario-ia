@@ -25,15 +25,12 @@ const POR_PAGINA = 13
 const hojeSP = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
-/** Lê tudo de mil em mil (o banco devolve no máximo mil linhas por vez). */
-async function tudo(montar: (de: number, ate: number) => PromiseLike<{ data: any[] | null; error: any }>) {
-  const out: any[] = []
-  for (let de = 0; ; de += 1000) {
-    const { data, error } = await montar(de, de + 999)
-    if (error) throw error
-    out.push(...(data || []))
-    if (!data || data.length < 1000) break
-  }
+/** Lê tudo de mil em mil (limite do banco). A primeira página diz o total; as outras vêm juntas, cinco por vez. */
+async function tudo(montar: (de: number, ate: number) => PromiseLike<{ data: any[] | null; error: any; count: number | null }>) {
+  const ler = async (de: number) => { const r = await montar(de, de + 999); if (r.error) throw r.error; return r }
+  const primeira = await ler(0), out: any[] = [...(primeira.data || [])]
+  const faltam = Array.from({ length: Math.max(0, Math.ceil((primeira.count || 0) / 1000) - 1) }, (_, i) => (i + 1) * 1000)
+  for (let i = 0; i < faltam.length; i += 5) for (const r of await Promise.all(faltam.slice(i, i + 5).map(ler))) out.push(...(r.data || []))
   return out
 }
 
@@ -81,9 +78,9 @@ export default function Pacientes() {
       }
       if (!ids.length) return
       const [ags, cons, rets] = await Promise.all([
-        tudo((a, b) => supabase.from('agendamentos').select('paciente_id, data_hora, status').in('medico_id', ids).in('status', ['agendado', 'confirmado', 'realizado']).order('id').range(a, b)),
-        tudo((a, b) => supabase.from('consultas').select('paciente_id, criado_em').in('medico_id', ids).order('id').range(a, b)),
-        tudo((a, b) => supabase.from('retornos').select('paciente_id, data_prevista').in('medico_id', ids).in('status', ['pendente', 'lembrado']).order('id').range(a, b)).catch(() => []),
+        tudo((a, b) => supabase.from('agendamentos').select('paciente_id, data_hora, status', { count: 'exact' }).in('medico_id', ids).in('status', ['agendado', 'confirmado', 'realizado']).order('id').range(a, b)),
+        tudo((a, b) => supabase.from('consultas').select('paciente_id, criado_em', { count: 'exact' }).in('medico_id', ids).order('id').range(a, b)),
+        tudo((a, b) => supabase.from('retornos').select('paciente_id, data_prevista', { count: 'exact' }).in('medico_id', ids).in('status', ['pendente', 'lembrado']).order('id').range(a, b)).catch(() => []),
       ])
       setMarcos(juntarMarcos(ags, cons, rets))
     } catch (e) { log.error('Datas dos pacientes não carregaram', e) }

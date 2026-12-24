@@ -60,12 +60,17 @@ export default function RelatoriosPage() {
   usePageHeader('Relatórios', aba === 'evolucao' ? undefined : rotuloIntervalo(intervalo) + (medicoAtual ? `, ${medicoAtual.nome}` : ''))
 
   // A aba fica no endereço: dá para salvar o link e o voltar do navegador funciona
-  useEffect(() => { if (new URLSearchParams(window.location.search).get('aba') === 'evolucao') setAba('evolucao') }, [])
+  useEffect(() => {
+    const ler = () => setAba(new URLSearchParams(window.location.search).get('aba') === 'evolucao' ? 'evolucao' : 'gestao')
+    ler(); window.addEventListener('popstate', ler)
+    return () => window.removeEventListener('popstate', ler)
+  }, [])
   const trocarAba = (a: 'gestao' | 'evolucao') => {
+    if (a === aba) return
     setAba(a)
     const u = new URL(window.location.href)
     if (a === 'evolucao') u.searchParams.set('aba', a); else u.searchParams.delete('aba')
-    window.history.replaceState(window.history.state, '', u)
+    window.history.pushState(null, '', u)
   }
 
   // ── Cálculos ────────────────────────────────────────────────────────────────

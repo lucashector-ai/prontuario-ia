@@ -16,3 +16,6 @@ design/clinical360/*
 !design/clinical360/DESIGN.md
 !design/clinical360/PROMPT.md
 !design/clinical360/design-system/
+
+# cache do TypeScript
+*.tsbuildinfo

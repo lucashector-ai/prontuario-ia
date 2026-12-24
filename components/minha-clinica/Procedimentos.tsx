@@ -156,7 +156,7 @@ export function Procedimentos() {
           <EmptyState icon={Stethoscope} titulo="Nenhum procedimento cadastrado" descricao="Cadastre consultas, exames e procedimentos com valor e duração. Eles aparecem na agenda e nas comandas." />
         ) : (
           <table className="cfg-tab">
-            <thead><tr><th>Procedimento</th><th className="so-largo">Duração</th><th className="num">Valor</th><th className="num so-largo">Margem</th><th className="so-largo" style={{ paddingLeft: 24 }}>Situação</th><th /></tr></thead>
+            <thead><tr><th>Procedimento</th><th className="so-largo">Duração</th><th className="num">Valor</th><th className="num so-largo">Margem</th><th className="so-largo" style={{ paddingLeft: 24 }}>Situação</th><th><span className="sr-only">Ações</span></th></tr></thead>
             <tbody>{[...ativos, ...inativos].map(linha)}</tbody>
           </table>
         )}

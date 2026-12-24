@@ -16,6 +16,12 @@ import * as agendamentos from '@/app/api/agendamentos/route'
 import * as comandas from '@/app/api/comandas/route'
 import * as pacientes from '@/app/api/pacientes/route'
 import * as enviar from '@/app/api/whatsapp/enviar/route'
+import * as unidadeDoMedico from '@/app/api/financeiro/medico-unidade/route'
+import * as memed from '@/app/api/memed/prescritor/route'
+import * as umPaciente from '@/app/api/pacientes/[id]/route'
+import * as excluirReceita from '@/app/api/prescricoes/excluir/route'
+import { faixaDoExame } from '@/components/exames/faixa'
+import { separar } from '@/components/pacientes/ficha/Lateral'
 import * as trocarSenha from '@/app/api/reset-password/route'
 
 const MEDICO = { sub: 'm1', tipo: 'medico' as const, clinica_id: 'cA', medico_id: 'm1' }
@@ -100,4 +106,55 @@ it('o relatório mensal escapa tudo o que vem de paciente, médico ou IA', () =>
   const s = readFileSync(join(process.cwd(), 'app/api/pdf-relatorio-mensal/route.ts'), 'utf8')
   const html = s.slice(s.indexOf('<!DOCTYPE'))
   expect(html.match(/\$\{(?!esc\()[^}]*\b(nome|motivo|resumoIA|especialidade|clinica|descricao)\b[^}]*\}/g) || []).toEqual([])
+})
+
+it('e-mail com curinga não encontra a conta de outra pessoa', async () => {
+  for (const curinga of ['*@x.com', 'an*@x.com', '%@x.com', '___@x.com', '*', '']) expect((await contasDoEmail(curinga)).contas).toEqual([])
+  expect((await contasDoEmail(' ANA@x.com ')).contas).toHaveLength(1)
+})
+
+/** O "*" não tem escape na API do banco: todo e-mail passa por emailExato antes do ilike. */
+it('toda busca por e-mail usa emailExato', () => {
+  const ruins = ['app', 'lib'].flatMap(p => (readdirSync(join(process.cwd(), p), { recursive: true }) as string[]).filter(f => /\.tsx?$/.test(f) && !f.includes('__tests__')).map(f => join(process.cwd(), p, f)))
+    .filter(f => /ilike\(['"]email['"], (?!emailExato\()|email\.ilike/.test(readFileSync(f, 'utf8')))
+  expect(ruins).toEqual([])
+})
+
+it('médico só é ligado a unidade da própria clínica', async () => {
+  h.banco.unidades = [{ id: 'uA', clinica_id: 'cA' }, { id: 'uB', clinica_id: 'cB' }]
+  const ligar = async (unidade_id: string | null) => (await unidadeDoMedico.PATCH(await req(DONO, 'PATCH', '', { medico_id: 'm1', unidade_id }))).status
+  expect([await ligar('uB'), await ligar('nada'), await ligar('uA'), await ligar(null)]).toEqual([403, 403, 200, 200])
+})
+
+it('token da Memed só para o próprio médico ou a conta da clínica', async () => {
+  const pedir = async (quem: any) => (await memed.POST(await req(quem, 'POST', '', { medico_id: 'm1' }))).status
+  expect(await pedir({ ...MEDICO, sub: 'm2', medico_id: 'm2' })).toBe(403)
+  expect(await pedir(RECEPCAO)).toBe(403)
+  expect(await pedir(MEDICO)).not.toBe(403)
+  expect(await pedir(DONO)).not.toBe(403)
+})
+
+it('excluir paciente: recepção e colega não podem, em nenhuma das duas rotas', async () => {
+  const excluir = async (quem: any) => {
+    h.banco.pacientes = [{ id: 'p1', clinica_id: 'cA', medico_id: 'm1' }]
+    const a = (await umPaciente.DELETE(await req(quem, 'DELETE'), { params: { id: 'p1' } })).status
+    h.banco.pacientes = [{ id: 'p1', clinica_id: 'cA', medico_id: 'm1' }]
+    return [a, (await pacientes.DELETE(await req(quem, 'DELETE', '?id=p1'))).status]
+  }
+  expect(await excluir(RECEPCAO)).toEqual([403, 403])
+  expect(await excluir({ ...MEDICO, sub: 'm2', medico_id: 'm2' })).toEqual([403, 403])
+  expect(await excluir(MEDICO)).toEqual([200, 200])
+  expect(await excluir(DONO)).toEqual([200, 200])
+})
+
+it('receita excluída na Memed não marca a de outra clínica com o mesmo número', async () => {
+  h.banco.prescricoes = [{ id: 'rA', clinica_id: 'cA', medico_id: 'm1', prescricao_id_numerico: '9' }, { id: 'rB', clinica_id: 'cB', medico_id: 'm3', prescricao_id_numerico: '9' }]
+  expect((await excluirReceita.POST(await req(MEDICO, 'POST', '', { prescricao_id_numerico: 9 }))).status).toBe(200)
+  expect(h.banco.prescricoes.map(r => !!r.excluida)).toEqual([true, false])
+})
+
+it('faixa do exame: idade na referência não vira limite; itens repetidos da ficha saem uma vez', () => {
+  expect(faixaDoExame('4', '< 5 (18 anos ou mais)')).toBeNull()
+  expect(faixaDoExame('4', '3 a 5')).not.toBeNull()
+  expect(separar('dipirona; Dipirona\nLátex')).toEqual(['Dipirona', 'Látex'])
 })

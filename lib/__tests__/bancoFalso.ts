@@ -18,7 +18,11 @@ export function criarBancoFalso(estado: { banco: Record<string, any[]> }) {
       eq: (c: string, v: any) => { filtros.push(l => l[c] === v); return q },
       in: (c: string, v: any[]) => { filtros.push(l => v.includes(l[c])); return q },
       is: (c: string, v: any) => { filtros.push(l => (l[c] ?? null) === v); return q },
-      ilike: (c: string, v: string) => { filtros.push(l => String(l[c] ?? '').toLowerCase() === v.replace(/\\(.)/g, '$1').toLowerCase()); return q },
+      ilike: (c: string, v: string) => {
+        // Igual ao banco: "*" e "%" valem por qualquer texto, "_" por uma letra, "\\" tira o efeito (menos do "*")
+        const re = v.replace(/\\[\\%_]|[.+?^${}()|[\]\\*%_]/g, x => x === '*' || x === '%' ? '.*' : x === '_' ? '.' : '\\' + x[x.length - 1])
+        filtros.push(l => new RegExp('^' + re + '$', 'i').test(String(l[c] ?? ''))); return q
+      },
       maybeSingle: async () => ({ data: rodar()[0] || null, error: null }),
       single: async () => ({ data: rodar()[0] || null, error: null }),
       then: (ok: any, falha: any) => Promise.resolve({ data: rodar(), error: null }).then(ok, falha),

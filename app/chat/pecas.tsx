@@ -89,11 +89,16 @@ export function Popover({ aberto, onFechar, children, style }: {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!aberto) return
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onFechar() }
+    const h = (e: MouseEvent) => {
+      const alvo = e.target as Element, botao = alvo.closest?.('[aria-expanded="true"]')
+      // O botão que abriu fecha sozinho no clique; fechar aqui também faria ele abrir de novo
+      if (!ref.current || ref.current.contains(alvo) || (botao && ref.current.parentElement?.contains(botao))) return
+      onFechar()
+    }
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onFechar() }
-    setTimeout(() => document.addEventListener('mousedown', h), 0)
+    const t = setTimeout(() => document.addEventListener('mousedown', h), 0)
     window.addEventListener('keydown', k)
-    return () => { document.removeEventListener('mousedown', h); window.removeEventListener('keydown', k) }
+    return () => { clearTimeout(t); document.removeEventListener('mousedown', h); window.removeEventListener('keydown', k) }
   }, [aberto, onFechar])
   if (!aberto) return null
   return (

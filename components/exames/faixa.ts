@@ -21,6 +21,7 @@ export function faixaDoExame(valor: string | null | undefined, referencia: strin
   const ref = String(referencia || '').replace(/[×x]?\s*10[³⁶^]\d*/g, '').replace(/\/\s*mm3/gi, '')
   const nums = (ref.match(NUM) || []).map(lerNumero).filter((n): n is number => n !== null)
   if (v === null || !nums.length || nums.length > 2 || /[<>]/.test(String(valor))) return null
+  if (nums.length === 2 && /[<>≤≥]/.test(ref)) return null   // "< 5 (18 anos ou mais)": o segundo número não é limite
   let min: number | null = null, max: number | null = null
   if (nums.length === 2) [min, max] = nums
   else if (/<|≤|até|inferior|menor|abaixo/i.test(ref)) max = nums[0]

@@ -1,4 +1,5 @@
 import { supabaseServidor as db } from '@/lib/servidor'
+import { emailExato } from '@/lib/email-busca'
 import { marcaDaSenha } from '@/lib/token'
 
 /**
@@ -6,12 +7,10 @@ import { marcaDaSenha } from '@/lib/token'
  * senão, os cadastros em medicos (a mesma pessoa pode ter um por unidade).
  */
 export async function contasDoEmail(email: string) {
-  // ilike sem curingas: "_" e "%" fazem parte do e-mail, não da busca
-  const exato = email.trim().toLowerCase().replace(/[\\%_]/g, c => '\\' + c)
-  const { data: admins } = await db.from('clinica_admins').select('id, email, senha_hash, ativo').ilike('email', exato).limit(1)
+  const { data: admins } = await db.from('clinica_admins').select('id, email, senha_hash, ativo').ilike('email', emailExato(email)).limit(1)
   const daClinica = (admins || []).filter((a: any) => a.ativo)
   if (admins?.length) return { tabela: 'clinica_admins' as const, contas: daClinica as any[] }
-  const { data: medicos } = await db.from('medicos').select('id, email, senha_hash, ativo').ilike('email', exato).order('id')
+  const { data: medicos } = await db.from('medicos').select('id, email, senha_hash, ativo').ilike('email', emailExato(email)).order('id')
   return { tabela: 'medicos' as const, contas: (medicos || []).filter((m: any) => m.ativo) as any[] }
 }
 

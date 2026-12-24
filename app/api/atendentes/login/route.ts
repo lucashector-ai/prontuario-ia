@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
+import { emailExato } from '@/lib/email-busca'
 import { supabase } from '@/lib/supabase'
 import { assinarToken, comSessao } from '@/lib/sessao-servidor'
 
@@ -7,7 +8,7 @@ export async function POST(req: NextRequest) {
   try {
     const { email, senha } = await req.json()
     if (!email || !senha) return NextResponse.json({ error: 'Email e senha são obrigatórios' }, { status: 400 })
-    const { data } = await supabase.from('atendentes').select('*').ilike('email', String(email).trim()).eq('ativo', true).maybeSingle()
+    const { data } = await supabase.from('atendentes').select('*').ilike('email', emailExato(email)).eq('ativo', true).maybeSingle()
     if (!data?.senha) return NextResponse.json({ error: 'Email ou senha incorretos' }, { status: 401 })
 
     // Senhas novas ficam em bcrypt; as antigas (texto puro) são convertidas no primeiro login

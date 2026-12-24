@@ -114,7 +114,8 @@ async function buscarOcupacao(medicoId: string, deISO: string, ateISO: string): 
     supabase.from('agendamentos').select('data_hora, status, duracao').eq('medico_id', medicoId).gte('data_hora', de).lt('data_hora', ate),
     supabase.from('agenda_publica_solicitacoes').select('data_hora, agendamento_id').eq('medico_id', medicoId).gte('data_hora', de).lt('data_hora', ate)
       .in('status', ['aguardando_confirmacao', 'pendente', 'confirmado']),
-    supabase.from('bloqueios_agenda').select('data_inicio, data_fim, recorrente, dias_semana').eq('medico_id', medicoId).lt('data_inicio', ate),
+    supabase.from('bloqueios_agenda').select('data_inicio, data_fim, recorrente, dias_semana').eq('medico_id', medicoId).lt('data_inicio', ate)
+      .or(`recorrente.eq.true,data_fim.gt."${de}"`),   // o que já passou fica de fora
   ])
   // Sem saber o que está ocupado, não oferece horário
   const falha = ags.error || pedidos.error || bloqueios.error

@@ -137,7 +137,9 @@ export function Evolucao({ abas }: { abas: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [medico, medicoIds, periodo, ref, comparacao])
 
+  const pedido = useRef(0)   // só a última busca escreve na tela
   const carregarDados = async () => {
+    const este = ++pedido.current
     setCarregando(true); setErro(false)
     const r = intervaloDe(periodo, ref)
     const p = intervaloComparacao(periodo, ref, comparacao)
@@ -169,6 +171,7 @@ export function Evolucao({ abas }: { abas: React.ReactNode }) {
         .gte('data_hora', iso(r.ini)).lt('data_hora', iso(r.fim)),
     ])
 
+    if (este !== pedido.current) return
     if ([cR, cP, nR, nP, tR, tP, aR, aP, anoR, cidR, cidP, convR].some(x => x.error)) { setErro(true); setCarregando(false); return }
 
     const comparecimento = (rows: any[] | null) => {

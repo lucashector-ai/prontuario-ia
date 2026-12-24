@@ -183,7 +183,7 @@ export default function AgendaPublicaPage() {
       atualizarMedicoAtivo(updates)
       notificar('Agenda online salva.', 'ok')
     } catch (e: any) {
-      notificar('Não foi possível salvar. Confira a conexão e tente de novo.', 'erro')
+      notificar(e?.code === '23505' ? 'Este endereço já é de outra página. Escolha outro.' : e?.code ? 'Não foi possível salvar. Atualize a página e tente de novo.' : 'Não foi possível salvar. Confira a conexão e tente de novo.', 'erro')
     } finally {
       setSalvando(false)
     }

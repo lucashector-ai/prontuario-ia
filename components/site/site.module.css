@@ -201,7 +201,7 @@
 .sobe:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px rgba(40, 70, 130, .06), 0 18px 44px rgba(20, 30, 60, .09) }
 
 /* Entrada ao rolar */
-.espera { opacity: 0; transform: translateY(30px) } .visivel { transition: opacity .9s var(--curva), transform .9s var(--curva) }
+.entra.espera, .espera { opacity: 0; transform: translateY(30px) } .visivel { transition: opacity .9s var(--curva), transform .9s var(--curva) }
 .visivel .item, .visivel .fala, .visivel .soap { animation: lado .6s var(--curva) backwards; animation-delay: calc(.15s + var(--i, 0) * .12s) }
 @keyframes lado { from { opacity: 0; transform: translateY(14px) } }
 

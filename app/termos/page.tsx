@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { MolduraLegal } from '@/components/legal/MolduraLegal'
 
 export default function TermosPage() {
@@ -85,7 +86,7 @@ export default function TermosPage() {
         Para assinaturas anuais canceladas antes do fim do ciclo, não há reembolso proporcional, exceto nos casos previstos no Código de Defesa do Consumidor (art. 49 — direito de arrependimento em 7 dias após a contratação).
       </p>
       <p>
-        Após o cancelamento, o Usuário poderá exportar todos os seus dados em formato JSON pela seção <strong>Privacidade e LGPD</strong> da plataforma. A retenção e exclusão dos dados após o encerramento da conta seguem o estabelecido na <a href="/privacidade">Política de Privacidade</a>.
+        Após o cancelamento, o Usuário poderá exportar todos os seus dados em formato JSON pela seção <strong>Privacidade e LGPD</strong> da plataforma. A retenção e exclusão dos dados após o encerramento da conta seguem o estabelecido na <Link href="/privacidade">Política de Privacidade</Link>.
       </p>
 
       <h2>6. Responsabilidades do Usuário</h2>
@@ -134,7 +135,7 @@ export default function TermosPage() {
         O contrato de assinatura concede ao Usuário licença <strong>não exclusiva, intransferível, revogável e limitada</strong> de uso da plataforma, restrita às finalidades previstas nestes Termos e à vigência da assinatura.
       </p>
       <p>
-        Os dados inseridos pelo Usuário (prontuários, pacientes, agendamentos) permanecem de sua titularidade ou de seus pacientes, conforme o caso. A Clinical 360 não reivindica propriedade sobre esses dados e os trata conforme a <a href="/privacidade">Política de Privacidade</a>.
+        Os dados inseridos pelo Usuário (prontuários, pacientes, agendamentos) permanecem de sua titularidade ou de seus pacientes, conforme o caso. A Clinical 360 não reivindica propriedade sobre esses dados e os trata conforme a <Link href="/privacidade">Política de Privacidade</Link>.
       </p>
 
       <h2>10. Condutas vedadas</h2>
@@ -187,7 +188,7 @@ export default function TermosPage() {
 
       <h2>13. Confidencialidade e segurança</h2>
       <p>
-        A Clinical 360 mantém medidas técnicas e organizacionais para preservar a confidencialidade, integridade e disponibilidade dos dados, conforme descrito na <a href="/privacidade">Política de Privacidade</a>. O Usuário compromete-se a manter sigilo equivalente quanto a credenciais e informações sensíveis de pacientes.
+        A Clinical 360 mantém medidas técnicas e organizacionais para preservar a confidencialidade, integridade e disponibilidade dos dados, conforme descrito na <Link href="/privacidade">Política de Privacidade</Link>. O Usuário compromete-se a manter sigilo equivalente quanto a credenciais e informações sensíveis de pacientes.
       </p>
 
       <h2>14. Comunicações</h2>
@@ -226,7 +227,7 @@ export default function TermosPage() {
         A eventual tolerância de qualquer das partes quanto ao descumprimento de obrigações previstas nestes Termos não configura novação nem renúncia ao direito de exigir o cumprimento futuro. Caso qualquer cláusula seja considerada inválida ou inexequível por decisão judicial, as demais permanecem em pleno vigor.
       </p>
       <p>
-        Estes Termos, em conjunto com a <a href="/privacidade">Política de Privacidade</a>, constituem o acordo integral entre as partes em relação ao uso da plataforma, prevalecendo sobre quaisquer entendimentos anteriores, verbais ou escritos.
+        Estes Termos, em conjunto com a <Link href="/privacidade">Política de Privacidade</Link>, constituem o acordo integral entre as partes em relação ao uso da plataforma, prevalecendo sobre quaisquer entendimentos anteriores, verbais ou escritos.
       </p>
 
       <h2>18. Créditos</h2>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Badge, Button, Field, Input, Modal, SearchInput, SegmentedControl, Select } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { usePageHeader } from '@/components/shell/header-context'
@@ -57,11 +57,13 @@ export default function SuperAdmin() {
     else setErroEntrada(r.negado ? 'Código incorreto. Confira e tente de novo.' : r.erro || 'Não foi possível entrar. Verifique a conexão e tente de novo.')
   }
 
+  const pedida = useRef<Aba>('stats')   // resposta de uma aba que já ficou para trás não mexe no aviso da atual
   async function carregar(qual: Aba) {
+    pedida.current = qual
     setCarregando(true); setFalhou(false)
     const r = await chamar(token, qual === 'stats' ? 'stats' : qual === 'clinicas' ? 'list_clinicas' : 'list_medicos')
-    setCarregando(false)
-    if (!r.ok) { setFalhou(true); return }
+    if (pedida.current === qual) { setCarregando(false); setFalhou(!r.ok) }
+    if (!r.ok) return
     if (qual === 'stats') setStats(r.d)
     if (qual === 'clinicas') setClinicas(r.d.clinicas || [])
     if (qual === 'medicos') setMedicos(r.d.medicos || [])

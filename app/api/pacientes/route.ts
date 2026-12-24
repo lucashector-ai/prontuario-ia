@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseServidor as db } from '@/lib/servidor'
-import { contextoDaRequisicao, medicoDaClinica, naoAutenticado, proibido } from '@/lib/acesso'
+import { contextoDaRequisicao, medicoDaClinica, naoAutenticado, podeExcluirPaciente, proibido, SO_GESTOR_EXCLUI } from '@/lib/acesso'
 import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
 
 const CAMPOS = ['nome', 'data_nascimento', 'sexo', 'genero', 'telefone', 'email', 'cpf', 'convenio', 'nr_carteirinha', 'endereco', 'cidade', 'alergias', 'comorbidades', 'medicamentos_uso', 'cids_cronicos', 'medico_id']
@@ -79,8 +79,7 @@ export async function DELETE(req: NextRequest) {
     if (!id) return NextResponse.json({ error: 'ID obrigatório' }, { status: 400 })
     const p: any = await pacienteDoEscopo(id, ctx)
     if (!p) return NextResponse.json({ error: 'Paciente não encontrado.' }, { status: 404 })
-    // Excluir apaga o histórico: só o dono/gestor da clínica, o profissional do paciente ou o autônomo
-    if (ctx.clinica_id && !ctx.gestor && p.medico_id !== ctx.medico_id) return proibido('Só o administrador da clínica ou o profissional do paciente pode excluir.')
+    if (!podeExcluirPaciente(ctx, p)) return proibido(SO_GESTOR_EXCLUI)
 
     await db.from('consultas').delete().eq('paciente_id', id)
     await db.from('agendamentos').delete().eq('paciente_id', id)

@@ -149,7 +149,7 @@ export default function PacienteDetalhe() {
     if (demo) { setJanela(null); avisoDemo('Demonstração: o agendamento não foi criado.'); return }
     setSalvando(true); setErroJanela('')
     try {
-      const d = await (await fetch('/api/agendamentos', { method: 'POST', headers: JSON_, body: JSON.stringify({ ...f, paciente_id: id, medico_id: medico.id, status: 'agendado' }) })).json()
+      const d = await (await fetch('/api/agendamentos', { method: 'POST', headers: JSON_, body: JSON.stringify({ ...f, data_hora: new Date(f.data_hora).toISOString(), paciente_id: id, medico_id: medico.id, status: 'agendado' }) })).json()
       if (!d.agendamento) throw new Error(d.error || SEM_REDE)
       setAgendamentos(l => [...l, d.agendamento]); setJanela(null); notificar('Consulta agendada')
     } catch (e: any) { setErroJanela(e instanceof TypeError ? SEM_REDE : e.message || SEM_REDE) }

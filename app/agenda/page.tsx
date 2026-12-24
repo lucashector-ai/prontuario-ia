@@ -367,7 +367,8 @@ function AgendaContent() {
     const quando = new Date(form.data_hora)
     if (isNaN(quando.getTime())) { notificar('Escolha a data e a hora.', 'erro'); return }
     const ag = aberto?.ag
-    const doProf = form.medico_id || ag?.medico_id || medico?.id, ate = new Date(quando.getTime() + (Number(form.duracao) || 30) * 60000)
+    // O mesmo profissional vale para conferir o bloqueio e para gravar
+    const doProf = ag ? form.medico_id || ag.medico_id : await profissionalDoForm(), ate = new Date(quando.getTime() + (Number(form.duracao) || 30) * 60000)
     const bloqueio = bloqueiosDoDia(bloqueios, quando).find(b => (!b.medico_id || b.medico_id === doProf) && new Date(b.data_inicio) < ate && new Date(b.data_fim) > quando)
     if (bloqueio && !(await confirmar({ titulo: 'Horário bloqueado', mensagem: `Este horário está bloqueado${bloqueio.motivo ? `: ${bloqueio.motivo}` : ''}. Marcar mesmo assim?`, confirmar: 'Marcar mesmo assim' }))) return
     if (plano?.conflito && !(await confirmar({ titulo: 'Sala ou equipamento ocupado', mensagem: plano.conflito + ' Salvar mesmo assim, sem reservar?', confirmar: 'Salvar sem reservar' }))) return
@@ -387,7 +388,7 @@ function AgendaContent() {
       const { data, error } = ag
         // Quem vê a agenda de todos também pode passar o horário para outro profissional
         ? await supabase.from('agendamentos').update({ ...campos, ...(veTodos && form.medico_id ? { medico_id: form.medico_id } : {}) }).eq('id', ag.id).select(COM_PACIENTE).single()
-        : await supabase.from('agendamentos').insert({ ...campos, medico_id: await profissionalDoForm(), status: 'agendado', meet_link: sala.link || null, meet_code: sala.id || null }).select(COM_PACIENTE).single()
+        : await supabase.from('agendamentos').insert({ ...campos, medico_id: doProf, status: 'agendado', meet_link: sala.link || null, meet_code: sala.id || null }).select(COM_PACIENTE).single()
       if (error || !data) { log.error('Erro ao salvar agendamento:', error?.message); notificar('Não foi possível salvar o horário. Confira a internet e tente de novo.', 'erro'); return }
       const salvo: any = data
       if (ag) trocar(salvo)

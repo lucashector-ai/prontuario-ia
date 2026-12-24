@@ -51,16 +51,17 @@ async function carregar(): Promise<PassoInicial[]> {
     const nada = ['00000000-0000-0000-0000-000000000000']
     const conta0 = (r: { count: number | null; error: any }) => (r.error ? 0 : r.count || 0)
 
-    const [wppNovo, wppAntigo, pacientes, setores, consultas] = await Promise.all([
+    // Só pergunta se existe: o token do WhatsApp nunca vem para o navegador
+    const [wppNovo, wppAntigo, sofia, pacientes, setores, consultas] = await Promise.all([
       supabase.from('canais_conectados').select('id', { count: 'exact', head: true }).eq('canal', 'whatsapp').eq('status', 'ativo').in('medico_id', idsMedicos.length ? idsMedicos : nada),
-      supabase.from('whatsapp_config').select('access_token, sofia_instrucoes').in('medico_id', idsMedicos.length ? idsMedicos : nada).limit(1).maybeSingle(),
+      supabase.from('whatsapp_config').select('id', { count: 'exact', head: true }).in('medico_id', idsMedicos.length ? idsMedicos : nada).not('access_token', 'is', null).neq('access_token', ''),
+      supabase.from('whatsapp_config').select('sofia_instrucoes').in('medico_id', idsMedicos.length ? idsMedicos : nada).not('sofia_instrucoes', 'is', null),
       supabase.from('pacientes').select('id', { count: 'exact', head: true }).eq('clinica_id', clinicaId),
       supabase.from('setores').select('id', { count: 'exact', head: true }).eq('clinica_id', clinicaId),
       supabase.from('consultas').select('id', { count: 'exact', head: true }).in('medico_id', idsMedicos.length ? idsMedicos : nada),
     ])
-    const cfg: any = wppAntigo.data
-    const whatsappConectado = conta0(wppNovo as any) > 0 || !!cfg?.access_token
-    const sofiaConfigurada = !!(cfg?.sofia_instrucoes && cfg.sofia_instrucoes.length > 10)
+    const whatsappConectado = conta0(wppNovo as any) > 0 || conta0(wppAntigo as any) > 0
+    const sofiaConfigurada = (sofia.data || []).some((c: any) => c.sofia_instrucoes.length > 10)
     const clinicaConfigurada = !!(clinica && clinica.telefone && (clinica.logo_url || clinica.email))
     const temPacientes = conta0(pacientes as any) > 0
 

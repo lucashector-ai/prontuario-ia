@@ -140,16 +140,23 @@ function NovaConsulta() {
     if (c.escuta.ouvindo && c.segundos > 3 && !(await confirmar({ titulo: 'Descartar esta gravação?', mensagem: 'O que foi gravado até agora será perdido.', confirmar: 'Descartar', cancelar: 'Continuar', perigo: true }))) return
     c.desistir()
   }
+  /** Endereço sem a consulta antiga. O dono da clínica continua no médico que escolheu. */
+  const limparEndereco = (pacienteId?: string) => {
+    const p = new URLSearchParams()
+    if (pacienteId) p.set('paciente_id', pacienteId)
+    if (medico?.id && localStorage.getItem('clinica_admin')) p.set('medico_id', medico.id)
+    window.history.replaceState(null, '', comDemo('/nova-consulta' + (p.size ? '?' + p : '')))
+  }
   const gravarDeNovo = async () => {
     if (c.assinatura === 'rascunho' && !(await confirmar({ titulo: 'Gravar de novo?', mensagem: 'Uma nova consulta começa do zero. Este rascunho continua em Prontuários para assinar.', confirmar: 'Gravar de novo', cancelar: 'Voltar' }))) return
     // O link deixa de apontar para o rascunho antigo: atualizar a página não volta para ele
-    window.history.replaceState(null, '', comDemo('/nova-consulta' + (paciente?.id ? '?paciente_id=' + paciente.id : '')))
+    limparEndereco(paciente?.id)
     c.recomecar(); setTela('pronta')
   }
   const novaConsulta = async () => {
     if (c.editado && !(await c.salvar()) && !(await confirmar({ titulo: 'Sair sem salvar?', mensagem: 'As últimas mudanças deste prontuário não foram salvas.', confirmar: 'Sair sem salvar', cancelar: 'Voltar', perigo: true }))) return
     c.recomecar(); setTela(null); setPaciente(null); receita.limpar(); setAba('prontuario'); dicas.limpar()
-    window.history.replaceState(null, '', comDemo('/nova-consulta'))
+    limparEndereco()
     setEscolhendo(true)
   }
   const assinar = async () => { if (await c.assinar()) { setAba('prontuario'); setTela('encerrada') } }

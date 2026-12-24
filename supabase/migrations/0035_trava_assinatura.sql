@@ -9,6 +9,8 @@ create or replace function public.c360_trava_assinatura() returns trigger
 language plpgsql set search_path = public as $$
 declare
   servidor boolean := coalesce(auth.role(), 'service_role') = 'service_role';
+  -- O vínculo só fica vazio pelo servidor ou pela própria exclusão (o banco chama este gatilho de dentro dela)
+  exclusao boolean := servidor or pg_trigger_depth() > 1;
   livres constant text[] := array['compartilhada', 'nps_enviado', 'paciente_id', 'medico_id'];
 begin
   if tg_op = 'INSERT' then
@@ -22,8 +24,8 @@ begin
   end if;
   if old.assinatura = 'assinado' and (
     (to_jsonb(new) - livres) is distinct from (to_jsonb(old) - livres)
-    or (new.paciente_id is not null and new.paciente_id is distinct from old.paciente_id)
-    or (new.medico_id is not null and new.medico_id is distinct from old.medico_id)
+    or (new.paciente_id is distinct from old.paciente_id and (new.paciente_id is not null or not exclusao))
+    or (new.medico_id is distinct from old.medico_id and (new.medico_id is not null or not exclusao))
   ) then
     raise exception 'Este prontuário já foi assinado e não pode mais ser alterado.' using errcode = '42501';
   end if;

@@ -1,6 +1,7 @@
 import { log } from '@/lib/logger'
 import { NextRequest, NextResponse } from 'next/server'
 import { foraDoEscopo } from '@/lib/escopo'
+import { contextoDaRequisicao, proibido } from '@/lib/acesso'
 import { supabase } from '@/lib/supabase'
 
 const MEMED_API_URL = process.env.MEMED_API_URL || 'https://integrations.api.memed.com.br/v1'
@@ -60,6 +61,9 @@ export async function POST(req: NextRequest) {
     if (!medico_id) {
       return NextResponse.json({ error: 'medico_id required' }, { status: 400 })
     }
+    // Quem tem o token receita no nome do médico: só ele mesmo ou a conta dona da clínica, nunca um colega
+    const ctx = await contextoDaRequisicao(req)
+    if (!ctx || (ctx.tipo !== 'clinica' && ctx.medico_id !== medico_id) || ctx.tipo === 'atendente') return proibido('Só o próprio médico pode abrir a receita Memed no nome dele.')
 
     if (!MEMED_API_KEY || !MEMED_SECRET_KEY) {
       log.error('[memed/prescritor] Memed nao configurada: faltam MEMED_API_KEY e MEMED_SECRET_KEY')

@@ -79,10 +79,13 @@ export function CartaoRevisao({ c, aba, onAba, medico, pessoa, pacienteId, avuls
   const pdf = async () => {
     if (!(await seguirComRascunho(c.assinatura, 'abrir o PDF'))) return
     if (ehDemo()) { avisoDemo('Demonstração: o PDF não é gerado com dados de exemplo.'); return }
+    // A aba abre no clique; depois de salvar, o navegador trataria como pop-up
+    const win = window.open('', '_blank')
+    if (!win) { notificar('O navegador bloqueou a nova janela. Libere pop-ups para este site.', 'erro'); return }
     const id = await c.salvar()
-    if (!id) { notificar('Salve o prontuário antes de gerar o PDF.', 'erro'); return }
+    if (!id) { win.close(); notificar('Salve o prontuário antes de gerar o PDF.', 'erro'); return }
     registrarAcesso({ acao: 'exportou', recurso: 'prontuario', recursoId: id, pacienteId, detalhes: { formato: 'prontuario' } })
-    if (!window.open(`/api/pdf-prontuario?consulta_id=${id}&medico_id=${c.medicoDaConsulta}`, '_blank')) notificar('O navegador bloqueou a nova janela. Libere pop-ups para este site.', 'erro')
+    win.location.href = `/api/pdf-prontuario?consulta_id=${id}&medico_id=${c.medicoDaConsulta}`
   }
 
   return (

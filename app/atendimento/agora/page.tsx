@@ -23,7 +23,8 @@ type Cartao = { id: string; pacienteId: string | null; titulo: string; linha: st
 type Coluna = { id: string; titulo: string; icone: LucideIcon; cor: string; vazio: string; itens: Cartao[] }
 const LIMITE = 6
 const ha = (min: number) => min < 1 ? 'agora' : `há ${esperaTexto(min)}`
-const ondeChamou = (a: Atendimento) => a.consultorio?.nome || (['aguardando_triagem', 'em_triagem', 'aguardando'].includes(a.status) ? 'Triagem' : 'Consultório')
+// O consultório do médico já vem preenchido na chegada: na triagem, quem chamou foi a triagem
+const ondeChamou = (a: Atendimento) => ['aguardando_triagem', 'em_triagem'].includes(a.status) ? 'Triagem' : a.consultorio?.nome || (a.status === 'aguardando' ? 'Triagem' : 'Consultório')
 const curto = (nome?: string | null) => nome?.split(' ').slice(0, 2).join(' ') || 'Paciente'
 
 export default function AgoraPage() {
