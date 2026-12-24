@@ -15,7 +15,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const negado = await foraDoEscopo(req, { extra: { paciente_id: params.id } })
   if (negado) return negado
   try {
-    const { id: _id, ...body } = await req.json()
+    // De quem é o paciente não muda por aqui: vazio tiraria o cadastro da clínica
+    const { id: _id, clinica_id: _c, medico_id: _m, criado_em: _em, ...body } = await req.json()
     const { data, error } = await supabase.from('pacientes').update(body).eq('id', params.id).select().single()
     if (error) throw error
     return NextResponse.json({ paciente: data })

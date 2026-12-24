@@ -38,9 +38,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Email da clínica já cadastrado' }, { status: 400 })
     }
 
-    const { data: adminExistente } = await supabase
-      .from('clinica_admins').select('id').ilike('email', emailExato(admin.email)).limit(1).maybeSingle()
-    if (adminExistente) {
+    // O login procura primeiro a conta da clínica: um médico com o mesmo e-mail ficaria sem entrar
+    const [{ data: adminExistente }, { data: medicoExistente }] = await Promise.all(['clinica_admins', 'medicos'].map(t =>
+      supabase.from(t).select('id').ilike('email', emailExato(admin.email)).limit(1).maybeSingle()))
+    if (adminExistente || medicoExistente) {
       return NextResponse.json({ error: 'Email do admin já está em uso' }, { status: 400 })
     }
 

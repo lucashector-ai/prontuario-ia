@@ -1,5 +1,6 @@
 'use client'
 /** Formulários: os modelos da clínica, a prévia de como o paciente vê e os envios com as respostas. */
+import { lerTudo } from '@/lib/ler-tudo'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ClipboardList, Pencil, Plus, Send, Trash2 } from '@/components/icones'
@@ -41,11 +42,9 @@ export default function FormulariosPage() {
   const carregar = useCallback(async (clinicaId: string) => {
     setCarregando(true)
     try {
-      const lista = await listarTemplatesClinica(clinicaId)
-      setTemplates(lista)
-      // O banco conta cada modelo: ler as respostas para contar aqui parava no limite de linhas
-      const contas = await Promise.all(lista.map(async t => [t.id, (await supabase.from('formularios_envios').select('id', { count: 'exact', head: true }).eq('clinica_id', clinicaId).eq('status', 'preenchido').eq('template_id', t.id)).count || 0] as const))
-      setRespondidos(Object.fromEntries(contas))
+      setTemplates(await listarTemplatesClinica(clinicaId))
+      const respostas = await lerTudo((a, b) => supabase.from('formularios_envios').select('template_id', { count: 'exact' }).eq('clinica_id', clinicaId).eq('status', 'preenchido').order('id').range(a, b)).catch(() => null)
+      if (respostas) setRespondidos(respostas.reduce((m: Record<string, number>, e: any) => { m[e.template_id] = (m[e.template_id] || 0) + 1; return m }, {}))
     } finally { setCarregando(false) }
   }, [])
 

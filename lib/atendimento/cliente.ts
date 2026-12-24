@@ -18,7 +18,7 @@ export type Saida = Atendimento & {
   saida_status?: 'pendente' | 'resolvida' | null; saida_obs?: string | null; saida_itens?: string[] | null; retorno_id?: string | null
   retorno?: { id: string; data_prevista: string; motivo: string | null; status: string; agendamento_id: string | null } | null
 }
-export type SenhaBalcao = { id: string; senha: string; prioridade: Prioridade; motivo: string | null; status: 'aguardando' | 'chamado'; criado_em: string; chamado_em: string | null; guiche: string | null; origem: string }
+export type SenhaBalcao = { id: string; senha: string; prioridade: Prioridade; motivo: string | null; status: 'aguardando' | 'chamado'; criado_em: string; chamado_em: string | null; guiche: string | null; origem: string; setor_id?: string | null }
 export type AvisoTV = { id: string; tipo: string; texto: string; expira_em: string; medico_id: string | null }
 export type Fila = { dia: string; atendimentos: Atendimento[]; esperados: Esperado[]; medicos: { id: string; nome: string; consultorio_id: string | null }[]; saidas?: Saida[]; balcao?: SenhaBalcao[]; avisos?: AvisoTV[] }
 

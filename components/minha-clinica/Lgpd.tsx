@@ -78,14 +78,14 @@ export function Lgpd() {
     }
     setDeletando(true)
     try {
-      await supabase.from('consultas').delete().eq('medico_id', medico.id)
-      await supabase.from('agendamentos').delete().eq('medico_id', medico.id)
-      await supabase.from('pacientes').delete().eq('medico_id', medico.id)
-      await supabase.from('medicos').delete().eq('id', medico.id)
+      // Quem apaga é o servidor, que confere a sessão e só mexe na conta de quem pediu
+      const r = await fetch('/api/minha-conta', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: confirmDelete }) })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) { mostrarMsg('erro', d.error || 'A conta não foi excluída. Tente de novo.'); setDeletando(false); return }
       localStorage.clear()
       router.push('/cadastro')
-    } catch (e: any) {
-      mostrarMsg('erro', e.message)
+    } catch {
+      mostrarMsg('erro', 'A conta não foi excluída. Confira a conexão e tente de novo.')
       setDeletando(false)
     }
   }

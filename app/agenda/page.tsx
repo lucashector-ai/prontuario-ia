@@ -323,12 +323,12 @@ function AgendaContent() {
 
   const enviarSala = async () => {
     const pac = pacientes.find(p => p.id === form.paciente_id)
-    const quem = nomeProf(form.medico_id) || medico?.nome || ''
+    const dono = await profissionalDoForm(), quem = nomeProf(dono) || medico?.nome || ''
     const texto = `Olá! ${quem} convidou você para uma teleconsulta.\n\nEntre pelo link, sem instalar nada:\n${sala.link}`
     if (!pac?.telefone) { copiar(texto, 'Paciente sem telefone. A mensagem foi copiada.'); return }
     if (demo) { avisoDemo('Demonstração: nada foi enviado.'); return }
     try {
-      const r = await fetch('/api/whatsapp/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ telefone: pac.telefone, texto, medico_id: medico.id }) })
+      const r = await fetch('/api/whatsapp/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ telefone: pac.telefone, texto, medico_id: dono }) })
       if (r.ok) notificar('Link enviado pelo WhatsApp')
       else notificar('Não foi possível enviar. Copie o link e envie por outro meio.', 'erro')
     } catch { notificar(SEM_REDE, 'erro') }
@@ -681,7 +681,7 @@ function AgendaContent() {
       {vaga && !aberto && !janela && <HorarioLiberado ag={vaga.ag} sugestoes={vaga.sugestoes} profissional={profs.length > 1 ? nomeProf(vaga.ag.medico_id) : ''} oferecendo={ocupado} onOferecer={w => oferecer(w, vaga.ag)} onEncaixar={w => encaixar(w, vaga.ag)} onClose={() => setVaga(null)} />}
       {aberto && (
         <Agendar editando={!!aberto.ag} teleconsulta={aberto.tele} form={form} setForm={setForm} pacientes={pacientes} profissionais={medicosClinica} profissionalFixo={veTodos ? null : medico?.nome || ''} procedimentos={procedimentos} plano={plano}
-          salvando={salvando} salaLink={sala.link} criandoSala={criandoSala} onCriarSala={criarSala} onRemoverSala={removerSala} onCopiarSala={() => copiar(sala.link, 'Link copiado')} onEnviarSala={enviarSala} onSalvar={salvar} onClose={() => setAberto(null)} />
+          salvando={salvando} salaLink={sala.link} criandoSala={criandoSala} onCriarSala={criarSala} onRemoverSala={removerSala} onCopiarSala={() => copiar(sala.link, 'Link copiado')} onEnviarSala={enviarSala} onSalvar={salvar} onClose={() => { if (sala.id) removerSala(); setAberto(null) }} />
       )}
     </div>
   )

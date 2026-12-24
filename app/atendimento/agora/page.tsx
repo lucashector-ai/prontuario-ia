@@ -24,7 +24,7 @@ type Coluna = { id: string; titulo: string; icone: LucideIcon; cor: string; vazi
 const LIMITE = 6
 const ha = (min: number) => min < 1 ? 'agora' : `há ${esperaTexto(min)}`
 // O consultório do médico já vem preenchido na chegada: na triagem, quem chamou foi a triagem
-const ondeChamou = (a: Atendimento) => ['aguardando_triagem', 'em_triagem'].includes(a.status) ? 'Triagem' : a.consultorio?.nome || (a.status === 'aguardando' ? 'Triagem' : 'Consultório')
+const ondeChamou = (a: Atendimento) => ['aguardando_triagem', 'em_triagem'].includes(a.status) ? 'Triagem' : a.status === 'aguardando' && a.risco ? 'Triagem' : a.consultorio?.nome || (a.status === 'aguardando' ? 'Triagem' : 'Consultório')
 const curto = (nome?: string | null) => nome?.split(' ').slice(0, 2).join(' ') || 'Paciente'
 
 export default function AgoraPage() {
@@ -116,6 +116,9 @@ export default function AgoraPage() {
 
   // Cada TV mostra só o próprio setor: o da sala que chamou ou, sem sala, o do atendimento
   const naTV = dia.chamadas.find(a => (config?.consultorios.find(c => c.id === a.consultorio_id)?.setor_id || a.setor_id) === setor?.id)
+  // Senha de balcão também vai para a TV (sem setor, vai para o primeiro)
+  const balcaoNaTV = (fila?.balcao || []).filter(b => b.status === 'chamado' && b.chamado_em && (!b.setor_id || b.setor_id === setor?.id)).sort((a, b) => b.chamado_em!.localeCompare(a.chamado_em!))[0]
+  const mostraBalcao = !!balcaoNaTV && (!naTV || balcaoNaTV.chamado_em! > naTV.chamado_em!)
   const abrirTV = () => window.open(`/painel/${setor!.painel_token}${demo}`, '_blank')
 
   return (
@@ -167,7 +170,8 @@ export default function AgoraPage() {
             <h2 className="tit">TV da recepção</h2>
             <div className="tv" aria-live="polite">
               <span className="topo"><span>{setor.nome}</span><span>{horaCurta(new Date(agora).toISOString())}</span></span>
-              {naTV ? <><span>{ondeChamou(naTV)}</span><b>{nomeNoPainel(naTV.paciente?.nome, setor.painel_exibicao) || naTV.senha}</b><span>{naTV.medico?.nome}</span></>
+              {mostraBalcao ? <><span>{balcaoNaTV.guiche || 'Recepção'}</span><b>{balcaoNaTV.senha}</b></>
+                : naTV ? <><span>{ondeChamou(naTV)}</span><b>{nomeNoPainel(naTV.paciente?.nome, setor.painel_exibicao) || naTV.senha}</b><span>{naTV.medico?.nome}</span></>
                 : <b className="menor">Ninguém foi chamado ainda</b>}
             </div>
             <Button block variant="secondary" icon={MonitorPlay} onClick={abrirTV}>Abrir a TV</Button>

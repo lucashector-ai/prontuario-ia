@@ -82,7 +82,7 @@ function Conferir({ esperado, onClose, onPronto }: { esperado: Esperado; onClose
     try {
       if (p?.id) {
         const mudou: Record<string, string> = {}
-        if (telefone.replace(/\D/g, '') !== String(p.telefone || '').replace(/\D/g, '')) mudou.telefone = telefone
+        if (telefone.replace(/\D/g, '') !== formatarTelefone(p.telefone).replace(/\D/g, '')) mudou.telefone = telefone
         if (convenio.trim() !== (p.convenio || '')) mudou.convenio = convenio.trim()
         if (cpf.replace(/\D/g, '') !== String(p.cpf || '').replace(/\D/g, '')) mudou.cpf = cpf
         if (Object.keys(mudou).length) await atualizarPaciente(p.id, mudou)

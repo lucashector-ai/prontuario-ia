@@ -848,7 +848,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
     if (demoRef.current) { avisoDemo('Demonstração: nenhuma mensagem foi enviada.'); return }
     const r = await fetch('/api/whatsapp/enviar', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ telefone: pacienteSala.telefone, texto: textoSalaAberta(pacienteSala.nome, medicoSala.nome, linkDaSala()), medico_id: medicoSala.id }),
+      body: JSON.stringify({ telefone: pacienteSala.telefone, texto: textoSalaAberta(pacienteSala.nome, nomeMedicoDaSala || medicoSala.nome, linkDaSala()), medico_id: sala?.medico_id || medicoSala.id }),
     }).catch(() => null)
     const d = r ? await r.json().catch(() => ({})) : {}
     if (r?.ok && !d.error) notificar('Aviso enviado no WhatsApp')

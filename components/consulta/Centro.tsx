@@ -114,7 +114,7 @@ export function CartaoRevisao({ c, aba, onAba, medico, pessoa, pacienteId, avuls
           </div>
         )}
         {/* Fica montado: trocar de aba não apaga a lista de exames nem os dias do atestado */}
-        <div hidden={aba !== 'exames'}><ExamesEAtestado medico={medico} pacienteId={pacienteId} avulso={avulso} prontuario={p} /></div>
+        <div hidden={aba !== 'exames'}><ExamesEAtestado medico={medico} pacienteId={pacienteId} avulso={avulso} prontuario={p} assinatura={c.assinatura} /></div>
         {aba === 'orientacoes' && <Orientacoes medico={medico} prontuario={p} telefone={telefone} assinatura={c.assinatura} texto={orientacoes} onTexto={setOrientacoes} />}
       </div>
       {aba === 'prontuario' && !!alergias.length && <p className="nc-antes"><CircleAlert size={18} aria-hidden /><span><b>Antes de prescrever.</b> {pessoa!.primeiro} tem alergia a {alergias.join(', ')}.</span></p>}

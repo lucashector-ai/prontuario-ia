@@ -8,10 +8,15 @@ const CLINICOS: [string, string, string][] = [['alergias', 'Alergias', 'Uma por 
 
 export function EditarCadastro({ paciente, salvando, erro, onFechar, onSalvar }: { paciente: any; salvando: boolean; erro: string; onFechar: () => void; onSalvar: (f: any) => void }) {
   const [f, setF] = useState<any>(paciente)
+  // Só o que mudou aqui: mandar a linha toda desfaria o que outra pessoa salvou enquanto isso
+  const salvar = () => {
+    const mudou = [...CLINICOS, ...CAMPOS].map(([k]) => k).filter(k => (f[k] ?? '') !== (paciente[k] ?? ''))
+    if (mudou.length) onSalvar(Object.fromEntries(mudou.map(k => [k, f[k]]))); else onFechar()
+  }
   const muda = (k: string, v: string) => setF((a: any) => ({ ...a, [k]: v }))
   return (
     <Drawer titulo="Editar cadastro" onClose={onFechar} rodape={<><Button variant="secondary" onClick={onFechar}>Cancelar</Button><Button type="submit" form="ficha-editar" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</Button></>}>
-      <form id="ficha-editar" onSubmit={e => { e.preventDefault(); onSalvar(f) }} style={{ display: 'grid', gap: 14 }}>
+      <form id="ficha-editar" onSubmit={e => { e.preventDefault(); salvar() }} style={{ display: 'grid', gap: 14 }}>
         {CLINICOS.map(([k, l, dica]) => <Field key={k} label={l}><Textarea value={f[k] || ''} onChange={e => muda(k, e.target.value)} placeholder={dica} aria-label={l} style={{ minHeight: 68 }} /></Field>)}
         {CAMPOS.map(([k, l]) => <Field key={k} label={l}><Input required={k === 'nome'} value={f[k] || ''} onChange={e => muda(k, e.target.value)} aria-label={l} /></Field>)}
         {erro && <p className="gc-erro" role="alert">{erro}</p>}

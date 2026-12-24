@@ -12,6 +12,7 @@ export type ConsultaAnterior = { id: string; criado_em: string; avaliacao?: stri
 export type PessoaDaConsulta = {
   id: string; nome: string; primeiro: string; foto: string | null; sexo: string | null; idade: number | null; convenio: string | null
   alergias: string[]; problemas: string[]; emUso: string[]; motivo: string | null
+  semHistorico?: boolean   // as consultas anteriores não carregaram: não dizer que não existem
   ficha?: 'carregando' | 'falhou'   // sem a ficha não dá para afirmar que não há alergia
 }
 
@@ -37,7 +38,7 @@ export function usePessoa(pacienteId: string | null) {
   useEffect(() => {
     if (!pacienteId) { setDados(null); return }
     let vivo = true
-    const pronto = (bruto: any, anteriores: ConsultaAnterior[], motivo: string | null) => { if (vivo) setDados({ id: pacienteId, pessoa: bruto ? montarPessoa(bruto, motivo) : null, bruto, anteriores }) }
+    const pronto = (bruto: any, anteriores: ConsultaAnterior[], motivo: string | null, semHistorico = false) => { if (vivo) setDados({ id: pacienteId, pessoa: bruto ? { ...montarPessoa(bruto, motivo), semHistorico } : null, bruto, anteriores }) }
     ;(async () => {
       if (ehDemo()) {
         const pd = pacienteDemo(pacienteId)
@@ -47,12 +48,12 @@ export function usePessoa(pacienteId: string | null) {
       }
       const ini = new Date(); ini.setHours(0, 0, 0, 0)
       const fim = new Date(ini.getTime() + 864e5)
-      const [{ data: p }, { data: cs }, { data: ag }] = await Promise.all([
+      const [{ data: p }, { data: cs, error: erroConsultas }, { data: ag }] = await Promise.all([
         supabase.from('pacientes').select('*').eq('id', pacienteId).maybeSingle(),
         supabase.from('consultas').select('id, criado_em, hipoteses, cids, avaliacao, plano').eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(5),
         supabase.from('agendamentos').select('motivo').eq('paciente_id', pacienteId).gte('data_hora', ini.toISOString()).lt('data_hora', fim.toISOString()).neq('status', 'cancelado').order('data_hora').limit(1),
       ])
-      pronto(p, cs || [], (ag as any)?.[0]?.motivo || null)
+      pronto(p, cs || [], (ag as any)?.[0]?.motivo || null, !!erroConsultas)
     })().catch(() => pronto(null, [], null))
     return () => { vivo = false }
   }, [pacienteId])

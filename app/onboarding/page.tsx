@@ -108,7 +108,13 @@ export default function OnboardingPage() {
   const salvarClinica = (e: React.FormEvent) => {
     e.preventDefault()
     if (!clinica.nome.trim()) return setErro('Escreva o nome que os pacientes vão ver.')
-    gravar(() => supabase.from('clinicas').update({ nome: clinica.nome.trim(), endereco: clinica.endereco.trim() || null }).eq('id', dados.clinica_id))
+    const campos = { nome: clinica.nome.trim(), endereco: clinica.endereco.trim() || null }
+    gravar(async () => {
+      const r = await supabase.from('clinicas').update(campos).eq('id', dados.clinica_id)
+      // O menu da conta e a senha impressa leem o nome guardado aqui
+      if (!r.error) try { localStorage.setItem('clinica', JSON.stringify({ ...JSON.parse(localStorage.getItem('clinica') || '{}'), id: dados.clinica_id, ...campos })) } catch { /* o próximo login atualiza */ }
+      return r
+    })
   }
   const salvarVoce = (e: React.FormEvent) => {
     e.preventDefault()

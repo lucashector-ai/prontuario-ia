@@ -56,10 +56,16 @@ export default function TotemPage({ params }: { params: { token: string } }) {
   }, [params.token])
 
   useEffect(() => { carregar() }, [carregar])
+  const telaAgora = useRef(tela)
+  useEffect(() => {
+    telaAgora.current = tela
+    if (tela === 'inicio' && !navigator.onLine) setTela('offline')
+  }, [tela])
 
   // Sem internet nada funciona aqui: avisa na hora e volta sozinho quando a rede voltar
   useEffect(() => {
-    const caiu = () => { reiniciar(); setTela('offline') }
+    // A senha já emitida continua na tela; o aviso vem depois, quando ela voltar ao início
+    const caiu = () => { if (telaAgora.current !== 'senha') { reiniciar(); setTela('offline') } }
     window.addEventListener('offline', caiu); window.addEventListener('online', carregar)
     return () => { window.removeEventListener('offline', caiu); window.removeEventListener('online', carregar) }
   }, [carregar, reiniciar])

@@ -21,11 +21,14 @@ async function abrirDocumento(rota: string, corpo: any) {
   await abrirDocumentoHtml(rota, corpo)
 }
 
-export function ExamesEAtestado({ medico, pacienteId, avulso, prontuario }: Base) {
+export function ExamesEAtestado({ medico, pacienteId, avulso, prontuario, assinatura }: Base & { assinatura?: Assinatura }) {
+  // O pedido leva a avaliação da consulta: com o prontuário em rascunho, confirma antes
+  const imprimir = async (rota: string, corpo: any) => { if (await seguirComRascunho(assinatura, 'imprimir o documento')) abrirDocumento(rota, corpo) }
   const [exames, setExames] = useState<any>(null)
   const [gerando, setGerando] = useState(false)
   const [digitados, setDigitados] = useState('')
-  const [dias, setDias] = useState(1)
+  const [dias, setDias] = useState('1')   // texto: dá para apagar e digitar outro número
+  const diasOk = Math.max(1, Math.min(30, Number(dias) || 1))
   const [comCid, setComCid] = useState(false)
   const [noPortal, setNoPortal] = useState(true)   // os documentos aparecem no portal do paciente
   const cid = prontuario?.cids?.[0]?.codigo || ''
@@ -63,17 +66,17 @@ export function ExamesEAtestado({ medico, pacienteId, avulso, prontuario }: Base
         )}
         <div className="dc-acoes">
           <Button variant="secondary" icon={Printer} disabled={!lista.length && !digitados.trim()}
-            onClick={() => abrirDocumento('/api/pdf-pedido-exames', { ...quem, exames: lista.length ? lista : digitados, indicacao_clinica: prontuario?.avaliacao || '', observacoes: exames?.observacoes || '' })}>Imprimir pedido</Button>
+            onClick={() => imprimir('/api/pdf-pedido-exames', { ...quem, exames: lista.length ? lista : digitados, indicacao_clinica: prontuario?.avaliacao || '', observacoes: exames?.observacoes || '' })}>Imprimir pedido</Button>
           {lista.length ? <Button variant="ghost" onClick={() => setExames(null)}>Escrever outra lista</Button>
             : prontuario && <Button variant="ghost" onClick={sugerir} disabled={gerando}>{gerando ? 'Lendo a consulta…' : 'Sugerir pela consulta'}</Button>}
         </div>
       </section>
       <section>
         <h3>Atestado</h3>
-        <label className="dc-dias"><span>Dias de afastamento</span><Input type="number" min={1} max={30} value={dias} onChange={e => setDias(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} style={{ width: 80 }} /></label>
+        <label className="dc-dias"><span>Dias de afastamento</span><Input type="number" min={1} max={30} value={dias} onChange={e => setDias(e.target.value)} onBlur={() => setDias(String(diasOk))} style={{ width: 80 }} /></label>
         {cid && <label className="dc-marca"><input type="checkbox" checked={comCid} onChange={e => setComCid(e.target.checked)} />Incluir o CID {cid} (o paciente autorizou)</label>}
         <div className="dc-acoes">
-          <Button variant="secondary" icon={Printer} disabled={!temPaciente || !medico} onClick={() => abrirDocumento('/api/pdf-atestado', { ...quem, dias, cid, incluir_cid: comCid && !!cid })}>Imprimir atestado</Button>
+          <Button variant="secondary" icon={Printer} disabled={!temPaciente || !medico} onClick={() => imprimir('/api/pdf-atestado', { ...quem, dias: diasOk, cid, incluir_cid: comCid && !!cid })}>Imprimir atestado</Button>
           {!temPaciente && <span>Escolha o paciente para fazer o atestado.</span>}
         </div>
       </section>

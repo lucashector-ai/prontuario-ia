@@ -228,7 +228,7 @@ export function useChat() {
   }
 
   const transferir = async (c: Conversa, nome: string | null) => {
-    const ok = await atualizar(c.id, nome ? { atendente_nome: nome, modo: 'humano' } : { atendente_nome: null }, 'Transferir')
+    const ok = await atualizar(c.id, nome ? { atendente_nome: nome, modo: 'humano' } : { atendente_nome: null, modo: 'humano' }, 'Transferir')
     if (ok) avisar(nome ? `Conversa com ${nome}` : 'Conversa sem atendente')
   }
   const assumir = (c: Conversa) => transferir(c, nomeUsuario)

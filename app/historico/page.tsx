@@ -46,7 +46,8 @@ export default function Historico() {
       let ids = [med.id]
       if (admin && med.clinica_id) {
         // Dono da clínica: consultas de todos os médicos (inclusive de quem já saiu, só para o nome)
-        const { data } = await supabase.from('medicos').select('id, nome, ativo').eq('clinica_id', med.clinica_id).eq('cargo', 'medico')
+        const { data, error: semMedicos } = await supabase.from('medicos').select('id, nome, ativo').eq('clinica_id', med.clinica_id).eq('cargo', 'medico')
+        if (semMedicos) throw semMedicos
         const ativos = (data || []).filter((m: any) => m.ativo).map((m: any) => m.id)
         if (ativos.length) ids = ativos
         setNomes(Object.fromEntries((data || []).map((m: any) => [m.id, m.nome])))

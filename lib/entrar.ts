@@ -9,7 +9,8 @@ export async function entrarComSenha(form: { email: string; senha: string }): Pr
   const generico = 'Não foi possível entrar. Tente de novo.'
   try {
     const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
-    const data = await res.json()
+    const data = await res.json().catch(() => null)
+    if (!data) return { erro: generico }
     if (!res.ok) return { erro: data.error || generico }
     const clinica = data.tipo === 'clinica'
     const pessoa = clinica ? data.admin : data.tipo === 'medico' ? data.medico : null

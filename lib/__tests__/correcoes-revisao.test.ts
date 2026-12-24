@@ -16,6 +16,8 @@ import * as agendamentos from '@/app/api/agendamentos/route'
 import * as comandas from '@/app/api/comandas/route'
 import * as pacientes from '@/app/api/pacientes/route'
 import * as enviar from '@/app/api/whatsapp/enviar/route'
+import * as minhaConta from '@/app/api/minha-conta/route'
+import * as cadastroClinica from '@/app/api/cadastro-clinica/route'
 import * as unidadeDoMedico from '@/app/api/financeiro/medico-unidade/route'
 import * as memed from '@/app/api/memed/prescritor/route'
 import * as umPaciente from '@/app/api/pacientes/[id]/route'
@@ -157,4 +159,42 @@ it('faixa do exame: idade na referência não vira limite; itens repetidos da fi
   expect(faixaDoExame('4', '< 5 (18 anos ou mais)')).toBeNull()
   expect(faixaDoExame('4', '3 a 5')).not.toBeNull()
   expect(separar('dipirona; Dipirona\nLátex')).toEqual(['Dipirona', 'Látex'])
+})
+
+it('editar paciente não tira o cadastro da clínica nem do médico', async () => {
+  h.banco.pacientes = [{ id: 'p1', clinica_id: 'cA', medico_id: 'm1', nome: 'Ana' }]
+  const r = await umPaciente.PATCH(await req(RECEPCAO, 'PATCH', '', { nome: 'Ana B', clinica_id: null, medico_id: null }), { params: { id: 'p1' } })
+  expect(r.status).toBe(200)
+  expect(h.banco.pacientes[0]).toMatchObject({ nome: 'Ana B', clinica_id: 'cA', medico_id: 'm1' })
+})
+
+it('conta de clínica não nasce com o e-mail de um médico', async () => {
+  const r = await cadastroClinica.POST(await req(null, 'POST', '', { clinica: { nome: 'Nova', email: 'nova@x.com' }, admin: { email: 'ANA@x.com', senha: 'Senha1234' } }))
+  expect(r.status).toBe(400)
+  expect(h.banco.clinicas || []).toEqual([])
+})
+
+describe('excluir a própria conta', () => {
+  const excluir = async (quem: any, email: string) => (await minhaConta.DELETE(await req(quem, 'DELETE', '', { email }))).status
+  const iniciar = () => { h.banco.comandas = []; h.banco.pacientes = [{ id: 'p1', medico_id: 'm1' }, { id: 'p2', medico_id: 'm2' }]; h.banco.consultas = [{ id: 'c1', medico_id: 'm1' }, { id: 'c2', medico_id: 'm2' }] }
+  it('apaga só o que é de quem pediu', async () => {
+    iniciar()
+    expect(await excluir(MEDICO, 'Ana@x.com')).toBe(200)
+    expect([h.banco.medicos.some(m => m.id === 'm1'), h.banco.medicos.some(m => m.id === 'm2')]).toEqual([false, true])
+    expect([h.banco.pacientes.map(p => p.id), h.banco.consultas.map(c => c.id)]).toEqual([['p2'], ['c2']])
+  })
+  it('recusa sem login, e-mail errado, conta da clínica e quem tem receita, sem apagar nada', async () => {
+    iniciar()
+    expect([await excluir(null, 'ana@x.com'), await excluir(MEDICO, 'outra@x.com'), await excluir(DONO, 'ana@x.com')]).toEqual([401, 400, 403])
+    h.banco.prescricoes = [{ id: 'r', medico_id: 'm1' }]
+    expect(await excluir(MEDICO, 'ana@x.com')).toBe(409)
+    expect([h.banco.medicos.length, h.banco.pacientes.length, h.banco.consultas.length]).toEqual([4, 2, 2])
+  })
+})
+
+/** A migration 0036 também tira do navegador o direito de criar e excluir médicos. */
+it('nenhuma tela cria ou exclui médico direto no banco', () => {
+  const ruins = ['app', 'components'].flatMap(p => (readdirSync(join(process.cwd(), p), { recursive: true }) as string[]).filter(f => /\.tsx?$/.test(f) && !f.startsWith('api/')).map(f => join(process.cwd(), p, f)))
+    .filter(f => /from\(['"]medicos['"]\)\s*\.(delete|insert|upsert)/.test(readFileSync(f, 'utf8')))
+  expect(ruins).toEqual([])
 })

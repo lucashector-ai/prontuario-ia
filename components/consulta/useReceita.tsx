@@ -21,10 +21,11 @@ export function useReceita({ medico, medicoId, paciente }: { medico: any; medico
         onPrescricaoGerada={dados => {
           setAberto(null)
           if (ehDemo()) { avisoDemo(); return }
+          if (!paciente?.id) { notificar('Receita feita. Como o paciente não tem cadastro, ela fica guardada só na Memed.', 'info'); return }
           // Guarda a receita no banco (exigência da Memed)
           fetch('/api/prescricoes', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paciente_id: paciente?.id, medico_id: quem, clinica_id: medico?.clinica_id || null, dados_memed: dados }),
+            body: JSON.stringify({ paciente_id: paciente.id, medico_id: quem, clinica_id: medico?.clinica_id || null, dados_memed: dados }),
           }).then(r => { if (!r.ok) throw new Error('prescricoes ' + r.status) })
             .catch(e => { log.error('Erro ao salvar prescricao:', e); notificar('A receita foi feita na Memed, mas não ficou guardada na ficha.', 'erro') })
         }} />

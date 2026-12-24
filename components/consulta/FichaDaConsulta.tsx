@@ -36,7 +36,7 @@ export function FichaDaConsulta({ pessoa, anteriores, preConsulta, ignorar, chil
         {bloco('Em uso', pessoa.emUso)}
         <section>
           <h3>{ultimas.length ? 'Últimas consultas' : 'Consultas'}</h3>
-          {!ultimas.length && !pessoa.ficha && <div>Nenhuma consulta anterior</div>}
+          {!ultimas.length && !pessoa.ficha && <div>{pessoa.semHistorico ? 'As consultas anteriores não carregaram' : 'Nenhuma consulta anterior'}</div>}
           {ultimas.map(c => (
             <button key={c.id} type="button" className="fc-consulta" onClick={() => setAberta(c)}>
               {dia(c.criado_em)}<span>{assunto(c)}</span>

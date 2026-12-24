@@ -27,10 +27,10 @@ export function MedicosAgora({ fila, config, agora }: { fila: Fila; config: Conf
         const naFila = meus.filter(a => a.status === 'aguardando').length
         const sala = config?.consultorios.find(c => c.id === (atual?.consultorio_id || m.consultorio_id))?.nome
         const min = atual?.status === 'em_atendimento' && atual.inicio_em ? minutosDesde(atual.inicio_em, agora) : null
-        const [texto, tom]: [string, BadgeTone] = atual?.status === 'em_atendimento' ? ['Ocupado', 'info'] : atual ? [`Chamando ${atual.senha}`, 'info'] : sala ? ['Livre', 'success'] : ['Fechada', 'neutral']
+        const [texto, tom]: [string, BadgeTone] = atual?.status === 'em_atendimento' ? ['Ocupado', 'info'] : atual ? [`Chamando ${atual.senha}`, 'info'] : config && m.consultorio_id && !sala ? ['Fechada', 'neutral'] : ['Livre', 'success']   // fechada: a sala dele foi desativada
         return (
           <div key={m.id} role="listitem" className="atd-sala">
-            <div className="atd-entre"><span className="atd-nome">{sala || 'Sem sala'}</span><Badge tone={tom} dot>{texto}</Badge></div>
+            <div className="atd-entre"><span className="atd-nome">{sala || (config ? 'Sem sala' : '')}</span><Badge tone={tom} dot>{texto}</Badge></div>
             <div className="atd-apoio">{[m.nome, naFila ? `${naFila} na fila` : null, min !== null ? `há ${min < 1 ? 'menos de 1 min' : esperaTexto(min)}` : null].filter(Boolean).join(', ')}</div>
           </div>
         )
