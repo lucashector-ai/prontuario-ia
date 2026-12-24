@@ -19,7 +19,7 @@ import { Lateral, separar } from '@/components/pacientes/ficha/Lateral'
 import { CSS_FICHA, LinkPdf, Registro } from '@/components/pacientes/ficha/registro'
 import { calcularIdade, comTratamento, dataCurta, horaMin, urlNovaConsulta } from '@/components/pacientes/formatos'
 import { usePageHeader } from '@/components/shell/header-context'
-import { AcoesDoCabecalho, Avatar, Badge, Button, Card, EmptyState, Icon, Tabs } from '@/components/ui'
+import { AcoesDoCabecalho, Avatar, Badge, Button, Card, EmptyState, Icon, Modal, Tabs } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { registrarAcesso } from '@/lib/auditoria'
 import { normalizarConvenio } from '@/lib/convenios'
@@ -47,7 +47,8 @@ export default function PacienteDetalhe() {
   const [estado, setEstado] = useState<'carregando' | 'ok' | 'erro' | 'sem_paciente'>('carregando')
   const [aba, setAba] = useState<Aba>('overview')
   const [consultaAberta, setConsultaAberta] = useState<any>(null)
-  const [janela, setJanela] = useState<'editar' | 'agendar' | 'formulario' | 'memed' | null>(null)
+  const [janela, setJanela] = useState<'editar' | 'agendar' | 'formulario' | 'quem_receita' | 'memed' | null>(null)
+  const [quemReceita, setQuemReceita] = useState<string | null>(null)   // a conta da clínica escolhe o médico
   const [salvando, setSalvando] = useState(false)
   const [erroJanela, setErroJanela] = useState('')
   const [enviandoFoto, setEnviandoFoto] = useState(false)
@@ -60,7 +61,7 @@ export default function PacienteDetalhe() {
       if (ehDemo()) { setMedicoLogado(MEDICO_DEMO); return }
       const ca = localStorage.getItem('clinica_admin')
       if (ca) {
-        // Administrador: a Memed usa o primeiro médico ativo da clínica
+        // Administrador: formulários saem pelo primeiro médico ativo; na receita ele escolhe o médico
         const admin = JSON.parse(ca)
         if (admin.clinica_id) {
           const { data } = await supabase.from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', admin.clinica_id).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true).order('criado_em').limit(1).maybeSingle()
@@ -202,7 +203,7 @@ export default function PacienteDetalhe() {
   const ativos = agendamentos.filter(a => a.status !== 'cancelado').length
   const medicoDe = (mid: string) => comTratamento(nomes[mid])
   const pdf = (c: any) => <LinkPdf c={c} medicoId={medico?.id} demo={demo} onAbrir={auditarPdf} />
-  const memed = () => demo ? avisoDemo('Demonstração: a prescrição Memed abre só na conta real.') : abrirJanela('memed')
+  const memed = () => demo ? avisoDemo('Demonstração: a prescrição Memed abre só na conta real.') : abrirJanela(Object.keys(nomes).length > 1 ? 'quem_receita' : 'memed')
   usePageHeader('Ficha do paciente', paciente?.nome)
 
   const voltar = <Link suppressHydrationWarning className="gc-link" href={comDemo('/pacientes')} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, justifySelf: 'start' }}><Icon icon={ChevronLeft} size={15} />Pacientes</Link>
@@ -281,13 +282,22 @@ export default function PacienteDetalhe() {
       {janela === 'formulario' && medicoLogado && (
         <ModalEnviarFormulario clinicaId={medicoLogado.clinica_id} medicoId={medicoLogado.id} paciente={{ id: pid, nome: paciente.nome, telefone: paciente.telefone, email: paciente.email }} onFechar={() => setJanela(null)} />
       )}
+      {janela === 'quem_receita' && (
+        <Modal titulo="Quem vai receitar?" onClose={() => setJanela(null)} largura={420}>
+          <p style={{ margin: '0 0 14px', fontSize: 14, color: 'var(--texto-2)', lineHeight: 1.5 }}>A receita sai no nome e com a assinatura deste médico.</p>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {Object.keys(nomes).map(mid => <Button key={mid} variant="secondary" onClick={() => { setQuemReceita(mid); setJanela('memed') }}>{medicoDe(mid)}</Button>)}
+          </div>
+        </Modal>
+      )}
       {janela === 'memed' && medicoLogado && (
-        <MemedPrescricao medicoId={medicoLogado.id} onClose={() => setJanela(null)}
-          paciente={{ id: pid, nome: paciente.nome, cpf: paciente.cpf, data_nascimento: paciente.data_nascimento, sexo: paciente.sexo, telefone: paciente.telefone, email: paciente.email, endereco: paciente.endereco }}
+        <MemedPrescricao medicoId={quemReceita || medicoLogado.id} onClose={() => setJanela(null)}
+          paciente={{ id: pid, nome: paciente.nome, cpf: paciente.cpf, data_nascimento: paciente.data_nascimento, sexo: paciente.sexo, telefone: paciente.telefone, email: paciente.email, endereco: paciente.endereco, cidade: paciente.cidade }}
           onPrescricaoGerada={dados => {
-            fetch('/api/prescricoes', { method: 'POST', headers: JSON_, body: JSON.stringify({ paciente_id: pid, medico_id: paciente.medico_id, clinica_id: paciente.clinica_id || null, dados_memed: dados }) })
-              .then(() => carregarPrescricoes()).catch(e => log.error('Prescrição não foi salva', e))
-            setJanela(null)
+            // No nome de quem receitou, que pode não ser o médico do cadastro do paciente
+            fetch('/api/prescricoes', { method: 'POST', headers: JSON_, body: JSON.stringify({ paciente_id: pid, medico_id: quemReceita || medicoLogado.id, clinica_id: paciente.clinica_id || null, dados_memed: dados }) })
+              .then(r => { if (!r.ok) throw new Error('prescricoes ' + r.status); return carregarPrescricoes() })
+              .catch(e => { log.error('Prescrição não foi salva', e); notificar('A receita foi feita na Memed, mas não ficou guardada na ficha.', 'erro') })
           }} />
       )}
     </div>

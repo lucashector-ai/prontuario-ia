@@ -5,10 +5,19 @@
  * O prontuário segue o assunto da conversa (alguns temas comuns); se o texto não bate com nenhum,
  * sai um registro neutro, sem diagnóstico nem CID forçados.
  */
+import type { Ditos } from '@/lib/consulta/ditos'
 
 export type ProntuarioDemo = {
   subjetivo: string; objetivo: string; avaliacao: string; plano: string
   cids: { codigo: string; descricao: string }[]
+  receita?: string; ditos?: Ditos
+}
+
+/** O que a médica da conversa de exemplo receita, atesta e pede (só entra se a fala estiver no texto). */
+const FALA_CONDUTA = 'Médico: Vou te passar paracetamol de 750 miligramas, um comprimido se tiver dor. Quero um hemograma e vou te dar um atestado de 2 dias.'
+const DITO_NA_CONDUTA = {
+  receita: 'Paracetamol 750 mg: 1 comprimido se tiver dor (confira: não foi dito duração)',
+  ditos: { atestado_dias: 2, exames: ['Hemograma'] },
 }
 
 /** Falas da consulta de exemplo (entram aos poucos, como se estivessem sendo transcritas). */
@@ -22,6 +31,7 @@ export const FALAS_DEMO = [
   'Médico: Tomou alguma medicação?',
   'Paciente: Um analgésico comum, que melhora bem.',
   'Médico: Sua pressão está 122 por 78 e o exame neurológico está normal. Vamos ajustar a rotina de sono e fazer pausas no trabalho.',
+  FALA_CONDUTA,
 ]
 
 type Tema = { chaves: RegExp; p: ProntuarioDemo }
@@ -72,7 +82,7 @@ const TEMAS: Tema[] = [
 /** Prontuário fictício a partir do texto da consulta (gravado ou digitado). */
 export function prontuarioDemo(texto: string): ProntuarioDemo {
   const tema = TEMAS.find(t => t.chaves.test(texto))
-  if (tema) return { ...tema.p, cids: [...tema.p.cids] }
+  if (tema) return { ...tema.p, cids: [...tema.p.cids], ...(texto.includes(FALA_CONDUTA) ? DITO_NA_CONDUTA : {}) }
   // Neutro: resume o que foi dito pelo paciente, sem diagnóstico inventado
   const doPaciente = texto.split('\n')
     .filter(l => !/^\s*(m[eé]dic[oa]|dr[a]?\.?)\s*:/i.test(l))

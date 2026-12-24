@@ -13,7 +13,7 @@ import { tokenSessao } from '@/lib/supabase'
 import { lerToken } from '@/lib/token'
 
 export type Assinatura = 'rascunho' | 'assinado' | null
-export type TextoProntuario = { subjetivo?: string | null; objetivo?: string | null; avaliacao?: string | null; plano?: string | null; secoes?: { titulo: string; conteudo: string }[] | null }
+export type TextoProntuario = { subjetivo?: string | null; objetivo?: string | null; avaliacao?: string | null; plano?: string | null; receita?: string | null; secoes?: { titulo: string; conteudo: string }[] | null }
 
 /** Quem está logado é o médico desta consulta? Dono, recepção e colegas não assinam. */
 export function podeAssinar(medicoId?: string | null) {
@@ -26,6 +26,7 @@ export function podeAssinar(medicoId?: string | null) {
 export function textoParaSalvar(p: TextoProntuario) {
   return {
     subjetivo: p.subjetivo || '', objetivo: p.objetivo || '', avaliacao: p.avaliacao || '', plano: p.plano || '',
+    ...(p.receita !== undefined ? { receita: p.receita || '' } : {}),
     ...(Array.isArray(p.secoes) && p.secoes.length ? { secoes: p.secoes } : {}),
   }
 }

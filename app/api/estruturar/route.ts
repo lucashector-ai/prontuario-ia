@@ -6,6 +6,7 @@ import { resolverModelo, ehModeloSoap, type ModeloProntuario, type CampoSoap } f
 import { assinatura, conferirCreditos, debitarCreditos, jaCobrado } from '@/lib/creditos-servidor'
 import { contarPalavras, custoConsulta } from '@/lib/creditos'
 import { mensagemErroIA } from '@/lib/ai/erro-ia'
+import { CAMPOS_DITOS, REGRAS_DITOS, separarDitos } from '@/lib/consulta/ditos'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     const template = getTemplate(especialidade || modelo?.especialidade || '')
 
     if (modelo && !ehModeloSoap(modelo)) {
-      const prontuario = await estruturarComModelo(modelo, transcricao, template, pre_consulta)
+      const prontuario = separarDitos(await estruturarComModelo(modelo, transcricao, template, pre_consulta))
       await cobrar()
       return NextResponse.json({ prontuario })
     }
@@ -65,6 +66,7 @@ export async function POST(req: NextRequest) {
       '- A transcricao pode marcar quem fala ("Médico:", "Paciente:", "Acompanhante:" ou "Falante 1:", "Falante 2:"). Use essa marcacao; se vier "Falante N", identifique pelo contexto quem e o medico e quem e o paciente/acompanhante; queixas e historia vem do paciente, exame e conduta do medico. Ignore erros obvios de transcricao (palavras trocadas por som parecido) quando o contexto clinico deixar claro o termo correto',
       '- Se alguma secao nao tiver informacoes, escreva "Nao mencionado na consulta"',
       '- Sugira de 1 a 3 CIDs mais provaveis',
+      ...REGRAS_DITOS,
       template ? 'INSTRUCOES ESPECIFICAS: ' + template : '',
       '',
       'Retorne EXATAMENTE este JSON sem texto antes ou depois:',
@@ -76,7 +78,8 @@ export async function POST(req: NextRequest) {
       '  "cids": [{ "codigo": "X00", "descricao": "Nome", "justificativa": "Por que" }],',
       '  "alertas": ["alertas importantes se houver"],',
       '  "hipoteses": [{ "nome": "Nome", "probabilidade": "alta|media|baixa", "justificativa": "Breve" }],',
-      '  "resumo_copiloto": "Uma frase descrevendo o caso clinico principal"',
+      '  "resumo_copiloto": "Uma frase descrevendo o caso clinico principal",',
+      ...CAMPOS_DITOS,
       '}',
       '',
       'TRANSCRICAO:',
@@ -93,7 +96,7 @@ export async function POST(req: NextRequest) {
 
     const message = await anthropic.messages.create({ ...semRaciocinio(MODELOS.apoio),
       model: MODELOS.apoio,
-      max_tokens: 1500,
+      max_tokens: 2500,
       messages: [{ role: 'user', content: prompt }],
     })
 
@@ -101,7 +104,7 @@ export async function POST(req: NextRequest) {
     const inicio = conteudo.indexOf('{')
     const fim = conteudo.lastIndexOf('}')
     const jsonStr = inicio >= 0 && fim >= 0 ? conteudo.slice(inicio, fim + 1) : conteudo
-    const prontuario = JSON.parse(jsonStr)
+    const prontuario = separarDitos(JSON.parse(jsonStr))
 
     await cobrar()
     return NextResponse.json({ prontuario })
@@ -133,6 +136,7 @@ async function estruturarComModelo(modelo: ModeloProntuario, transcricao: string
     '- Se uma secao nao tiver informacoes, escreva "Nao mencionado na consulta" (secoes opcionais sem informacao podem ficar com esse texto tambem)',
     '- Os campos subjetivo, objetivo, avaliacao e plano devem redistribuir o MESMO conteudo das secoes no formato SOAP (para compatibilidade)',
     '- Sugira de 1 a 3 CIDs mais provaveis',
+    ...REGRAS_DITOS,
     template ? 'INSTRUCOES ESPECIFICAS: ' + template : '',
     '',
     'Retorne EXATAMENTE este JSON sem texto antes ou depois:',
@@ -145,7 +149,8 @@ async function estruturarComModelo(modelo: ModeloProntuario, transcricao: string
     '  "cids": [{ "codigo": "X00", "descricao": "Nome", "justificativa": "Por que" }],',
     '  "alertas": ["alertas importantes se houver"],',
     '  "hipoteses": [{ "nome": "Nome", "probabilidade": "alta|media|baixa", "justificativa": "Breve" }],',
-    '  "resumo_copiloto": "Uma frase descrevendo o caso clinico principal"',
+    '  "resumo_copiloto": "Uma frase descrevendo o caso clinico principal",',
+    ...CAMPOS_DITOS,
     '}',
     '',
     'TRANSCRICAO:',
@@ -159,7 +164,7 @@ async function estruturarComModelo(modelo: ModeloProntuario, transcricao: string
 
   const message = await anthropic.messages.create({ ...semRaciocinio(MODELOS.apoio),
     model: MODELOS.apoio,
-    max_tokens: 3000,
+    max_tokens: 4000,
     messages: [{ role: 'user', content: partes.filter(Boolean).join('\n') }],
   })
 

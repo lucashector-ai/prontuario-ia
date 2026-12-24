@@ -4,23 +4,25 @@ import { useState } from 'react'
 import { MemedPrescricao } from '@/components/MemedPrescricao'
 import { ModalDadosPacienteAvulso } from '@/components/ModalDadosPacienteAvulso'
 import { notificar } from '@/components/ui/dialogos'
+import { itensDaReceita } from '@/lib/consulta/ditos'
 import { avisoDemo, ehDemo } from '@/lib/demo'
 import { log } from '@/lib/logger'
 
 export function useReceita({ medico, medicoId, paciente }: { medico: any; medicoId?: string | null; paciente: any | null }) {
   const [avulso, setAvulso] = useState<any>(null)
   const [aberto, setAberto] = useState<'dados' | 'memed' | null>(null)
+  const [texto, setTexto] = useState('')         // remédios ditos na consulta, já conferidos pelo médico
+  const [emitida, setEmitida] = useState('')     // o que já saiu em receita: reabrir não leva de novo
   const quem = medicoId || medico?.id
   const modais = <>
     {aberto === 'dados' && (
       <ModalDadosPacienteAvulso onFechar={() => setAberto(null)} onConfirmar={d => { setAvulso({ id: 'avulso-' + Date.now(), ...d, telefone: null, email: null, endereco: null }); setAberto('memed') }} />
     )}
     {aberto === 'memed' && quem && (paciente || avulso) && (
-      <MemedPrescricao medicoId={quem} onClose={() => setAberto(null)}
-        paciente={paciente ? { id: paciente.id, nome: paciente.nome, cpf: paciente.cpf, data_nascimento: paciente.data_nascimento, sexo: paciente.sexo, telefone: paciente.telefone, email: paciente.email, endereco: paciente.endereco } : avulso}
+      <MemedPrescricao medicoId={quem} onClose={() => setAberto(null)} itens={texto && texto !== emitida ? itensDaReceita(texto) : []}
+        paciente={paciente ? { id: paciente.id, nome: paciente.nome, cpf: paciente.cpf, data_nascimento: paciente.data_nascimento, sexo: paciente.sexo, telefone: paciente.telefone, email: paciente.email, endereco: paciente.endereco, cidade: paciente.cidade } : avulso}
         onPrescricaoGerada={dados => {
-          setAberto(null)
-          if (ehDemo()) { avisoDemo(); return }
+          setEmitida(texto)
           if (!paciente?.id) { notificar('Receita feita. Como o paciente não tem cadastro, ela fica guardada só na Memed.', 'info'); return }
           // Guarda a receita no banco (exigência da Memed)
           fetch('/api/prescricoes', {
@@ -31,5 +33,10 @@ export function useReceita({ medico, medicoId, paciente }: { medico: any; medico
         }} />
     )}
   </>
-  return { receitar: () => setAberto(paciente ? 'memed' : 'dados'), modais, avulso, limpar: () => { setAvulso(null); setAberto(null) } }
+  /** `remedios`: o texto da aba Receita. Sem ele, a Memed abre vazia. */
+  const receitar = (remedios?: string | null) => {
+    if (ehDemo()) { avisoDemo('Demonstração: a receita Memed abre só na conta real.'); return }
+    setTexto(remedios || ''); setAberto(paciente ? 'memed' : 'dados')
+  }
+  return { receitar, modais, avulso, limpar: () => { setAvulso(null); setAberto(null); setTexto(''); setEmitida('') } }
 }

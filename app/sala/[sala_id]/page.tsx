@@ -972,8 +972,8 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
                 clinica_id: medicoSala?.clinica_id || null,
                 dados_memed: dados,
               }),
-            }).catch((err: any) => log.error('Erro ao salvar prescricao:', err))
-            setMemedAberto(false)
+            }).then(r => { if (!r.ok) throw new Error('prescricoes ' + r.status) })
+              .catch((err: any) => { log.error('Erro ao salvar prescricao:', err); notificar('A receita foi feita na Memed, mas não ficou guardada na ficha.', 'erro') })
           }}
         />
       )}
