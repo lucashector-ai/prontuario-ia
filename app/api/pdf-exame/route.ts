@@ -55,7 +55,7 @@ body{font-family:Arial,sans-serif;color:#111;padding:50px;max-width:780px;margin
 .bloco{margin-bottom:22px}
 .label{font-size:11px;font-weight:700;color:#9ca3af;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.06em}
 .bloco.alerta{background:#fef2f2;border-left:4px solid #dc2626;padding:14px 18px;border-radius:6px}
-.bloco.recomendacoes{background:#f5f3ff;padding:14px 18px;border-radius:6px}
+.bloco.recomendacoes{background:#F0F3FA;padding:14px 18px;border-radius:6px}
 .tabela{width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
 .contexto{background:#f9fafb;padding:12px 14px;border-radius:6px;font-size:12px;color:#4b5563;border-left:3px solid #3F6BDA}
 .conclusao{font-size:14px;line-height:1.7;color:#374151}

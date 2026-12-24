@@ -80,7 +80,7 @@ export default function PerfilPage() {
   const fecharSenha = () => { setSenhaForm(SENHA_VAZIA); setSenhaAberta(false) }
 
   async function salvarSenha() {
-    if (!senhaForm.nova || senhaForm.nova.length < 6) return notificar('A nova senha precisa ter 6 caracteres ou mais.', 'erro')
+    if (!senhaForm.nova || senhaForm.nova.length < 8) return notificar('A nova senha precisa ter 8 caracteres ou mais.', 'erro')
     if (senhaForm.nova !== senhaForm.confirma) return notificar('As duas senhas novas estão diferentes. Digite de novo.', 'erro')
     if (ehDemo()) { fecharSenha(); avisoDemo(); return }
     setSalvandoSenha(true)
@@ -142,7 +142,7 @@ export default function PerfilPage() {
             <Bloco titulo="Senha" descricao="A senha da conta da clínica é trocada por e-mail. Você recebe um link para criar a nova."
               acao={<Button variant="secondary" onClick={() => router.push('/forgot-password')}>Trocar por e-mail</Button>} />
           ) : (
-            <Bloco titulo="Senha" descricao="Use pelo menos 6 caracteres e não repita a senha de outro site."
+            <Bloco titulo="Senha" descricao="Use 8 ou mais caracteres, com letra maiúscula, minúscula e número."
               acao={!senhaAberta && <Button variant="secondary" onClick={() => setSenhaAberta(true)}>Trocar senha</Button>}>
               {senhaAberta && (
                 <form style={{ display: 'flex', flexDirection: 'column', gap: 16 }} onSubmit={e => { e.preventDefault(); salvarSenha() }}>
