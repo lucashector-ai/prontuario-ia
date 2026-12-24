@@ -49,7 +49,7 @@ export function useChat() {
   useEffect(() => {
     (async () => {
       const primeiroMedicoDa = async (clinicaId: string) => (await supabase
-        .from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', clinicaId).eq('cargo', 'medico').eq('ativo', true)
+        .from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', clinicaId).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true)
         .order('criado_em', { ascending: true }).limit(1).maybeSingle()).data
 
       // Demonstração: médica fictícia e conversas de exemplo, sem sessão e sem banco

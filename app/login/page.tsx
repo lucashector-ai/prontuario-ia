@@ -2,7 +2,6 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { supabaseAuth } from '@/lib/supabase'
 import { entrarComSenha } from '@/lib/entrar'
 import { TelaAzul, TituloAzul, ColunaAzul, CampoAzul, AcaoAzul, LinkAzul, AvisoAzul, useSaudacao } from '@/components/azul'
 
@@ -14,7 +13,6 @@ function LoginForm() {
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [carregando, setCarregando] = useState(false)
-  const [carregandoGoogle, setCarregandoGoogle] = useState(false)
   const [clinica, setClinica] = useState('')
 
   useEffect(() => {
@@ -23,15 +21,6 @@ function LoginForm() {
     if (searchParams?.get('expirou') === '1') setAviso('Sua sessão terminou. Entre de novo para continuar.')
     try { setClinica(localStorage.getItem('c360-ultima-clinica') || '') } catch {}
   }, [searchParams])
-
-  const handleGoogle = async () => {
-    setCarregandoGoogle(true); setErro('')
-    const falhou = () => { setErro('Entrar com Google ainda não está disponível. Use seu e-mail e senha.'); setCarregandoGoogle(false) }
-    try {
-      const { error } = await supabaseAuth.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/auth/callback` } })
-      if (error) falhou()
-    } catch { falhou() }
-  }
 
   const entrar = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -66,7 +55,6 @@ function LoginForm() {
         <AcaoAzul type="submit" carregando={carregando}>{carregando ? 'Entrando…' : 'Entrar'}</AcaoAzul>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <LinkAzul href="/forgot-password">Esqueci a senha</LinkAzul>
-          <LinkAzul onClick={handleGoogle} disabled={carregandoGoogle}>{carregandoGoogle ? 'Abrindo o Google…' : 'Entrar com Google'}</LinkAzul>
         </div>
       </ColunaAzul>
     </TelaAzul>

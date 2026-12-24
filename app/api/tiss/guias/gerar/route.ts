@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { foraDoEscopo } from '@/lib/escopo'
+import { contextoDaRequisicao } from '@/lib/acesso'
+import { foraDoPlano } from '@/lib/planos-servidor'
 import { db, erro, ruim, proximoNumero, evento } from '@/lib/tiss/servidor'
 import { normalizarConvenio } from '@/lib/convenios'
 import { chaveNome, profissionalDoMedico } from '@/lib/tiss/tipos'
@@ -14,6 +16,8 @@ import { CODIGO_CONSULTA_CONSULTORIO, descricaoTuss } from '@/lib/tiss/tuss'
 export async function POST(req: NextRequest) {
   const negado = await foraDoEscopo(req)
   if (negado) return negado
+  const barrado = await foraDoPlano((await contextoDaRequisicao(req))?.clinica_id, 'tiss')
+  if (barrado) return barrado
   try {
     const b = await req.json()
     if (!b.consulta_id) return ruim('consulta_id obrigatório')

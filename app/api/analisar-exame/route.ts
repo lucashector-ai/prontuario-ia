@@ -1,6 +1,8 @@
 import { log } from '@/lib/logger'
 import { conferirCreditos, debitarCreditos } from '@/lib/creditos-servidor'
 import { CUSTO } from '@/lib/creditos'
+import { contextoDaRequisicao, naoAutenticado } from '@/lib/acesso'
+import { foraDoPlano } from '@/lib/planos-servidor'
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { MODELOS, textoDaResposta } from '@/lib/ai/models'
@@ -8,6 +10,10 @@ import { MODELOS, textoDaResposta } from '@/lib/ai/models'
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 export async function POST(req: NextRequest) {
+  const ctx = await contextoDaRequisicao(req)
+  if (!ctx) return naoAutenticado()
+  const barrado = await foraDoPlano(ctx.clinica_id, 'exames')
+  if (barrado) return barrado
   try {
     const form = await req.formData()
     const file = form.get('file') as File

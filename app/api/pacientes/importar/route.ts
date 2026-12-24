@@ -1,3 +1,4 @@
+import { FILTRO_APOIO } from '@/lib/cargos'
 import { log } from '@/lib/logger'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseServidor as supabase } from '@/lib/servidor'
@@ -209,7 +210,7 @@ export async function POST(req: NextRequest) {
         .from('medicos')
         .select('id')
         .eq('clinica_id', clinica_id)
-        .eq('cargo', 'medico')
+        .not('cargo', 'in', FILTRO_APOIO)
         .eq('ativo', true)
         .order('criado_em', { ascending: true })
         .limit(1)

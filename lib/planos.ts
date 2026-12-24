@@ -1,26 +1,19 @@
 /**
- * Planos do Clinical 360. Recursos bloqueados valem só para o GRÁTIS; os créditos de IA de cada
- * plano estão em lib/creditos.ts (contas antigas, sem plano, não têm limite).
+ * Planos do Clinical 360: o que cada um libera e quantas pessoas cabem. O site, o menu, as telas e o
+ * servidor leem daqui. Os créditos de IA estão em lib/creditos.ts. Contas antigas, sem plano, não têm limite.
  *
  * clinicas.plano: 'gratis' | 'solo' | 'clinica' | 'pro' | null
  * O superadmin muda o plano em /superadmin (ação change_plano).
  */
 export type Recurso =
-  | 'equipe'        // convidar outros profissionais e recepção
   | 'atendimento'   // recepção, fila, triagem, TV e totem
   | 'sofia'         // Sofia e automações no WhatsApp
   | 'tiss'          // faturamento de convênios
   | 'exames'        // análise de exames com IA
-  | 'teleconsulta'
+  | 'unidades'      // várias unidades na mesma conta
 
 export const PLANO_GRATIS = {
   nome: 'Grátis',
-  /** Consultas com prontuário pela IA por mês (somando a clínica). */
-  consultasIaMes: 10,
-  /** Pessoas com acesso (o próprio dono incluído). */
-  usuarios: 1,
-  /** O que fica fora do grátis. */
-  bloqueados: ['equipe', 'atendimento', 'sofia', 'tiss', 'exames'] as Recurso[],
   incluso: [
     'Agenda e cadastro de pacientes',
     '10 créditos de IA por mês (≈ 10 consultas com prontuário pela IA)',
@@ -31,18 +24,41 @@ export const PLANO_GRATIS = {
 }
 
 export const NOME_RECURSO: Record<Recurso, string> = {
-  equipe: 'Equipe com mais pessoas',
   atendimento: 'Recepção, fila, triagem e TV',
   sofia: 'Sofia e automações no WhatsApp',
   tiss: 'Faturamento de convênios',
   exames: 'Análise de exames com IA',
-  teleconsulta: 'Teleconsulta',
+  unidades: 'Várias unidades',
 }
 
 export const ehGratis = (plano?: string | null) => plano === 'gratis'
 
+/** O que fica FORA de cada plano e quantas pessoas cabem na equipe (null = sem limite). `pessoas` conta quem atende e o apoio. */
+const REGRAS: Record<string, { bloqueados: Recurso[]; profissionais: number | null; pessoas: number | null }> = {
+  gratis: { bloqueados: ['atendimento', 'sofia', 'tiss', 'exames', 'unidades'], profissionais: 1, pessoas: 1 },
+  solo: { bloqueados: ['atendimento', 'sofia', 'tiss', 'exames', 'unidades'], profissionais: 1, pessoas: 2 },   // quem atende e a secretária
+  clinica: { bloqueados: ['exames', 'unidades'], profissionais: 3, pessoas: 10 },
+  pro: { bloqueados: [], profissionais: 10, pessoas: null },
+}
+export const NOME_PLANO: Record<string, string> = { gratis: 'Grátis', solo: 'Solo', clinica: 'Clínica', pro: 'Pro' }
+
 export function recursoLiberado(plano: string | null | undefined, r: Recurso) {
-  return !ehGratis(plano) || !PLANO_GRATIS.bloqueados.includes(r)
+  return !REGRAS[plano || '']?.bloqueados.includes(r)
+}
+
+/** Cabe mais uma pessoa na equipe? Devolve o recado para a tela, ou null se cabe. `extras`: profissionais adicionais comprados. */
+export function semVaga(plano: string | null | undefined, equipe: { cargo?: string | null }[], cargoNovo: string, extras = 0): string | null {
+  const r = REGRAS[plano || '']
+  if (!r) return null
+  const apoio = (c?: string | null) => c === 'recepcionista' || c === 'enfermagem'
+  const atendem = equipe.filter(m => !apoio(m.cargo)).length, nome = NOME_PLANO[plano!]
+  if (!apoio(cargoNovo) && r.profissionais !== null && atendem >= r.profissionais + extras) {
+    return `O plano ${nome} vai até ${r.profissionais + extras === 1 ? '1 profissional' : `${r.profissionais + extras} profissionais`}. Para cadastrar mais, mude de plano em Plano e créditos.`
+  }
+  if (r.pessoas !== null && equipe.length >= r.pessoas + extras) {
+    return `O plano ${nome} vai até ${r.pessoas + extras === 1 ? '1 pessoa' : `${r.pessoas + extras} pessoas`} na equipe. Para cadastrar mais, mude de plano em Plano e créditos.`
+  }
+  return null
 }
 
 /** Rotas do app que cada recurso cobre (para o menu e o aviso de "plano completo"). */
@@ -50,7 +66,6 @@ export const ROTAS_RECURSO: Record<string, Recurso> = {
   '/atendimento': 'atendimento', '/gestao': 'atendimento',
   '/faturamento': 'tiss',
   '/exames': 'exames',
-  '/admin': 'equipe',
 }
 
 export function recursoDaRota(pathname: string): Recurso | null {

@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { Badge, Button, Field, SegmentedControl, Select, Switch, Textarea } from '@/components/ui'
 import { Bloco, EsqueletoConfig } from '@/components/configuracoes/base'
 import { notificar } from '@/components/ui/dialogos'
-import { ehApoio } from '@/lib/cargos'
+import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
 import {
   BOTOES_CONFIRMACAO_24H, CONFIG_PADRAO, MODELOS_PADRAO, dataHoraSP, preencher, type ConfirmacaoConfig,
 } from './modelos'
@@ -57,7 +57,7 @@ export function ConfiguracaoConfirmacoes() {
       }
       if (!lista.length && clinicaId) {
         const { data } = await supabase.from('medicos').select('id, nome, clinica_id')
-          .eq('clinica_id', clinicaId).eq('cargo', 'medico').eq('ativo', true).order('nome')
+          .eq('clinica_id', clinicaId).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true).order('nome')
         lista = data || []
       }
       if (clinicaId) {

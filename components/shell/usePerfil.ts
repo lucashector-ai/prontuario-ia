@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { ehAtendente } from '@/lib/sessao'
 import { ehApoio } from '@/lib/cargos'
+import { recursoLiberado } from '@/lib/planos'
 import { usePlano } from '@/lib/usePlano'
 import { ehDemo, MEDICO_DEMO } from '@/lib/demo'
 
@@ -15,11 +16,12 @@ export type Perfil = {
   enfermagem: boolean
   atendente: boolean      // só atende o chat
   gratis: boolean
+  fila: boolean           // o plano inclui recepção, fila e consultório
 }
 
 export function usePerfil(): Perfil {
   const plano = usePlano()
-  const [p, setP] = useState<Omit<Perfil, 'gratis'>>({ pronto: false, usuario: null, adminClinica: false, gestor: false, apoio: false, enfermagem: false, atendente: false })
+  const [p, setP] = useState<Omit<Perfil, 'gratis' | 'fila'>>({ pronto: false, usuario: null, adminClinica: false, gestor: false, apoio: false, enfermagem: false, atendente: false })
   useEffect(() => {
     if (ehDemo()) { setP({ pronto: true, usuario: MEDICO_DEMO, adminClinica: false, gestor: true, apoio: false, enfermagem: false, atendente: false }); return }
     try {
@@ -31,5 +33,5 @@ export function usePerfil(): Perfil {
       })
     } catch { setP(x => ({ ...x, pronto: true })) }
   }, [])
-  return { ...p, gratis: plano === 'gratis' }
+  return { ...p, gratis: plano === 'gratis', fila: recursoLiberado(plano, 'atendimento') }
 }

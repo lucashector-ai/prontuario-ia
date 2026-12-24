@@ -27,7 +27,7 @@ export function useChatNaoLidas() {
         if (!ca && !ehApoio(pessoa.cargo)) return pessoa.id as string
         if (!pessoa.clinica_id) return null
         const { data } = await supabase.from('medicos').select('id').eq('clinica_id', pessoa.clinica_id)
-          .eq('cargo', 'medico').eq('ativo', true).order('criado_em', { ascending: true }).limit(1).maybeSingle()
+          .not('cargo', 'in', FILTRO_APOIO).eq('ativo', true).order('criado_em', { ascending: true }).limit(1).maybeSingle()
         return data?.id || null
       } catch { return null }
     }

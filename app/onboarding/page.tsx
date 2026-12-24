@@ -9,8 +9,9 @@ import { useRouter } from 'next/navigation'
 import { supabase, tokenSessao } from '@/lib/supabase'
 import { usePlano } from '@/lib/usePlano'
 import { ehGratis } from '@/lib/planos'
+import { salvarClinica as salvarDadosClinica } from '@/lib/minha-clinica'
 import { primeiroNome } from '@/lib/nome'
-import { CHAVE_CONTA_NOVA, CHAVE_TOUR_PENDENTE } from '@/lib/onboarding'
+import { CHAVE_CONTA_NOVA, CHAVE_PERFIL_CADASTRO, CHAVE_TOUR_PENDENTE } from '@/lib/onboarding'
 import { ehApoio } from '@/lib/cargos'
 import { destinoInicial } from '@/lib/destino'
 import { ESPECIALIDADES_CFM } from '@/lib/especialidades'
@@ -68,13 +69,15 @@ export default function OnboardingPage() {
   const dados = conta?.dados
   const apoio = conta?.tipo === 'medico' && ehApoio(dados?.cargo)
   const dono = conta?.tipo === 'clinica' || dados?.cargo === 'admin'
+  const [comEquipe, setComEquipe] = useState(false)   // dono que atende e tem equipe
+  useEffect(() => { try { setComEquipe(localStorage.getItem(CHAVE_PERFIL_CADASTRO) === 'clinica') } catch {} }, [])
   const passos: Passo[] = useMemo(() => {
     if (!conta) return []
     if (apoio) return ['voce', 'pronto']
     if (conta.tipo === 'clinica') return [...(novo ? [] : ['clinica' as const]), 'horarios', 'equipe', 'pacientes', 'whatsapp', 'pronto']
-    if (dono) return [...(novo ? [] : ['clinica' as const]), 'especialidade', 'voce', 'horarios', 'pacientes', 'whatsapp', 'consulta', 'pronto']
+    if (dono) return [...(novo ? [] : ['clinica' as const]), 'especialidade', 'voce', 'horarios', ...(comEquipe ? ['equipe' as const] : []), 'pacientes', 'whatsapp', 'consulta', 'pronto']
     return ['especialidade', 'voce', 'horarios', 'consulta', 'pronto'] // médico convidado pela clínica
-  }, [conta, novo, apoio, dono])
+  }, [conta, novo, apoio, dono, comEquipe])
 
   if (!conta) return <div className="az" />
   const passo = passos[i]
@@ -110,7 +113,7 @@ export default function OnboardingPage() {
     if (!clinica.nome.trim()) return setErro('Escreva o nome que os pacientes vão ver.')
     const campos = { nome: clinica.nome.trim(), endereco: clinica.endereco.trim() || null }
     gravar(async () => {
-      const r = await supabase.from('clinicas').update(campos).eq('id', dados.clinica_id)
+      const falha = await salvarDadosClinica(campos), r = { error: falha ? { message: falha } : null }
       // O menu da conta e a senha impressa leem o nome guardado aqui
       if (!r.error) try { localStorage.setItem('clinica', JSON.stringify({ ...JSON.parse(localStorage.getItem('clinica') || '{}'), id: dados.clinica_id, ...campos })) } catch { /* o próximo login atualiza */ }
       return r
@@ -128,7 +131,7 @@ export default function OnboardingPage() {
     if (horas.inicio >= horas.fim) return setErro('O fim precisa ser depois do início.')
     if (conta.tipo === 'clinica') {
       const nomes = DIAS.filter(d => dias.includes(d[1])).map(d => d[0]).join(', ')
-      return gravar(() => supabase.from('clinicas').update({ horarios: `${nomes}, das ${horas.inicio} às ${horas.fim}` }).eq('id', dados.clinica_id))
+      return gravar(async () => { const falha = await salvarDadosClinica({ horarios: `${nomes}, das ${horas.inicio} às ${horas.fim}` }); return { error: falha ? { message: falha } : null } })
     }
     // A agenda online usa a mesma configuração (dias e horários do médico)
     let atual: any = dados.agenda_publica_config
@@ -152,8 +155,9 @@ export default function OnboardingPage() {
     const alvo = destino ?? destinoInicial(conta!.tipo, { ...dados, onboarding_concluido: true })
     if (ehDemo()) { avisoDemo(); router.replace(comDemo(tour ? alvo + (alvo.includes('?') ? '&' : '?') + 'tour=1' : alvo)); return }
     setSalvando(true)
-    const { error } = await supabase.from(conta!.tipo === 'medico' ? 'medicos' : 'clinica_admins').update({ onboarding_concluido: true }).eq('id', dados.id)
-    if (error) { setErro('Não foi possível salvar. Confira a conexão e tente de novo.'); setSalvando(false); return }
+    // Pelo servidor: a conta da clínica não é gravada pelo navegador, e o começo voltava a cada login
+    const r = await fetch('/api/minha-conta', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ onboarding_concluido: true }) }).catch(() => null)
+    if (!r?.ok) { setErro('Não foi possível salvar. Confira a conexão e tente de novo.'); setSalvando(false); return }
     localStorage.setItem(conta!.tipo === 'medico' ? 'medico' : 'clinica_admin', JSON.stringify({ ...dados, onboarding_concluido: true }))
     try { if (tour) localStorage.setItem(CHAVE_TOUR_PENDENTE, '1') } catch {}
     router.replace(alvo)
@@ -173,7 +177,7 @@ export default function OnboardingPage() {
         </>}
       >
         {passo === 'clinica' && <>
-          <TituloAzul key="a" largura="7em" apoio="É o nome que aparece para o paciente nas mensagens, na TV e nos documentos.">Como se chama a sua clínica?</TituloAzul>
+          <TituloAzul key="a" largura="7em" apoio="É o nome que aparece para o paciente nas mensagens e nos documentos.">Como se chama a sua clínica?</TituloAzul>
           <ColunaAzul key="b" onSubmit={salvarClinica}>{aviso}
             <CampoAzul claro rotulo="Nome da clínica ou consultório" autoFocus value={clinica.nome} onChange={e => setClinica({ ...clinica, nome: e.target.value })} />
             <CampoAzul rotulo="Cidade e estado" value={clinica.endereco} onChange={e => setClinica({ ...clinica, endereco: e.target.value })} />
@@ -223,8 +227,9 @@ export default function OnboardingPage() {
           <TituloAzul key="a" largura="7em" apoio="Cada pessoa tem o próprio acesso e vê só o que precisa.">Quem trabalha com você?</TituloAzul>
           <ColunaAzul key="b" larga>{aviso}
             {ehGratis(plano) ? <>
-              <OpcaoAzul principal={!pediuPlano} feito={pediuPlano} icone={UserPlus} titulo={pediuPlano ? 'Pedido enviado' : 'Quero um plano para a equipe'} apoio={pediuPlano ? 'A nossa equipe fala com você por e-mail' : 'A conta começa no Grátis, para uma pessoa'} disabled={salvando || pediuPlano} seta={!pediuPlano} onClick={() => pedir('Equipe com mais pessoas', () => setPediuPlano(true))} />
-              <OpcaoAzul icone={Stethoscope} titulo={pediuPlano ? 'Continuar' : 'Vou começar sem a equipe'} apoio="Dá para convidar depois" onClick={seguir} />
+              {conta.tipo === 'clinica' && <OpcaoAzul principal icone={UserPlus} titulo="Cadastrar quem atende" apoio="O Grátis inclui 1 profissional" disabled={salvando} onClick={() => concluir('/admin?add=medico')} />}
+              <OpcaoAzul principal={!pediuPlano && conta.tipo !== 'clinica'} feito={pediuPlano} icone={UserPlus} titulo={pediuPlano ? 'Pedido enviado' : 'Quero um plano para a equipe'} apoio={pediuPlano ? 'A nossa equipe fala com você por e-mail' : 'A conta começa no Grátis, com 1 profissional'} disabled={salvando || pediuPlano} seta={!pediuPlano} onClick={() => pedir('Equipe com mais pessoas', () => setPediuPlano(true))} />
+              <OpcaoAzul icone={Stethoscope} titulo={pediuPlano ? 'Continuar' : conta.tipo === 'clinica' ? 'Cadastrar depois' : 'Vou começar sem a equipe'} apoio={conta.tipo === 'clinica' ? 'Sem ninguém que atenda, não dá para gravar consultas' : 'Dá para convidar depois'} onClick={seguir} />
             </> : <>
               <OpcaoAzul principal icone={UserPlus} titulo="Convidar agora" apoio="Médicos, recepção e enfermagem" disabled={salvando} onClick={() => concluir('/admin?add=medico')} />
               <OpcaoAzul icone={Stethoscope} titulo="Convidar depois" apoio="Em Configurações, Equipe e acessos" onClick={seguir} />

@@ -1,5 +1,6 @@
 'use client'
 /** Ficha do paciente: resumo, consultas, agenda, prontuário e linha do tempo, com alergias e medicamentos sempre à vista. */
+import { FILTRO_APOIO } from '@/lib/cargos'
 import { COLUNAS_MEDICO } from '@/lib/medico-colunas'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -62,7 +63,7 @@ export default function PacienteDetalhe() {
         // Administrador: a Memed usa o primeiro médico ativo da clínica
         const admin = JSON.parse(ca)
         if (admin.clinica_id) {
-          const { data } = await supabase.from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', admin.clinica_id).eq('cargo', 'medico').eq('ativo', true).order('criado_em').limit(1).maybeSingle()
+          const { data } = await supabase.from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', admin.clinica_id).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true).order('criado_em').limit(1).maybeSingle()
           if (data) { setMedicoLogado(data); return }
         }
       }
@@ -78,7 +79,7 @@ export default function PacienteDetalhe() {
       let ids = [med.id]
       const ca = localStorage.getItem('clinica_admin'), admin = ca ? JSON.parse(ca) : null
       if (admin?.clinica_id) {
-        const { data } = await supabase.from('medicos').select('id, nome').eq('clinica_id', admin.clinica_id).eq('cargo', 'medico').eq('ativo', true)
+        const { data } = await supabase.from('medicos').select('id, nome').eq('clinica_id', admin.clinica_id).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true)
         if (data?.length) { ids = data.map((m: any) => m.id); setNomes(Object.fromEntries(data.map((m: any) => [m.id, m.nome]))) }
       } else if (med.nome) setNomes({ [med.id]: med.nome })
       const [pR, cR, aR] = await Promise.all([

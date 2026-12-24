@@ -76,7 +76,7 @@ export function TabelaPlanos({ recurso }: { recurso?: string }) {
           {PLANOS_PAGOS.map(p => (
             <section key={p.id} className="pln-plano" data-destaque={p.destaque || undefined} aria-label={`Plano ${p.nome}`}>
               <div>
-                <h3>{p.nome}{p.destaque && <span>Mais escolhido</span>}</h3>
+                <h3>{p.nome}{p.destaque && <span>Para clínicas</span>}</h3>
                 <p className="pln-apoio">{p.para}</p>
               </div>
               <div className="pln-preco">R$ {ciclo === 'mensal' ? p.mensal : p.anualMes} <small>por mês{ciclo === 'anual' ? ', no plano anual' : ''}</small></div>

@@ -1,6 +1,7 @@
 'use client'
 
 /** Exames: envia o arquivo, a IA organiza a primeira leitura e o médico confere e guarda no prontuário. */
+import { FILTRO_APOIO } from '@/lib/cargos'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileDown, FileText, Paperclip, ScanSearch, Sparkles, TriangleAlert, Upload, Users, X } from '@/components/icones'
@@ -109,7 +110,7 @@ export default function Exames() {
     let medicoIdParaBusca = medico.id
     if (ca) {
       // Admin: pega pacientes de todos os médicos da clínica
-      const { data: meds } = await supabase.from('medicos').select('id').eq('clinica_id', medico.clinica_id).eq('cargo', 'medico')
+      const { data: meds } = await supabase.from('medicos').select('id').eq('clinica_id', medico.clinica_id).not('cargo', 'in', FILTRO_APOIO)
       const ids = (meds || []).map((m: any) => m.id)
       const { data: pacs } = await supabase.from('pacientes').select('id, nome').in('medico_id', ids).order('nome')
       setPacientesList(pacs || [])

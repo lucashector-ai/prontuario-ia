@@ -13,7 +13,7 @@ import { normalizarConvenio } from '@/lib/convenios'
 import { gerarDemo } from '@/lib/relatorios/demo'
 import { paraInputData } from '@/lib/relatorios/periodo'
 import type { AgRel, DadosRelatorio, EsperaRel, Intervalo, MedRel, PacRel, RetornoRel } from '@/lib/relatorios/tipos'
-import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
+import { FILTRO_APOIO, veClinicaToda } from '@/lib/cargos'
 import { ehDemo as modoDemo } from '@/lib/demo'
 
 const faltaTabela = (e: any) => !!e && /column|relation|does not exist|schema cache|42P01|42703/i.test(String(e.message || e.code || e))
@@ -77,12 +77,12 @@ export function useRelatorios(carga: Intervalo) {
         if (ca) {
           const admin = JSON.parse(ca)
           setEhClinica(true)
-          lista = await buscarMedicos(q => q.eq('clinica_id', admin.clinica_id || admin.id).eq('cargo', 'medico').eq('ativo', true).order('nome'))
+          lista = await buscarMedicos(q => q.eq('clinica_id', admin.clinica_id || admin.id).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true).order('nome'))
         } else {
           const med = JSON.parse(m!)
-          if (ehApoio(med.cargo) && med.clinica_id) {
+          if (veClinicaToda(med.cargo) && med.clinica_id) {
             setEhClinica(true)
-            lista = await buscarMedicos(q => q.eq('clinica_id', med.clinica_id).eq('cargo', 'medico').eq('ativo', true).order('nome'))
+            lista = await buscarMedicos(q => q.eq('clinica_id', med.clinica_id).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true).order('nome'))
           } else {
             lista = await buscarMedicos(q => q.eq('id', med.id))
             if (!lista.length) lista = [med]

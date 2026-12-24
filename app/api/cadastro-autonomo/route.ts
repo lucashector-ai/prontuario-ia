@@ -18,6 +18,8 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
     const { nome, email, senha, crm, especialidade, empresa_nome, telefone } = body
+    // Dono que também atende: mesma conta (cadastro que atende e administra), mas de uma clínica com equipe
+    const comEquipe = body.tipo_conta === 'clinica'
 
     if (!nome || !email || !senhaEhForte(senha || '')) {
       return NextResponse.json({ error: 'Nome, email e senha forte (8+ caracteres com maiúscula, minúscula e número) são obrigatórios' }, { status: 400 })
@@ -42,7 +44,7 @@ export async function POST(req: NextRequest) {
         nome: empresa_nome,
         email: emailNorm,
         telefone: telefone || null,
-        tipo: 'autonomo',
+        tipo: comEquipe ? 'clinica' : 'autonomo',
         plano: 'gratis',   // toda conta nova começa no Grátis (lib/planos.ts)
       })
       .select()
@@ -73,7 +75,7 @@ export async function POST(req: NextRequest) {
       .select()
       .single()
     if (errM) return NextResponse.json({ error: errM.message }, { status: 500 })
-    await registrarVinculo({ email: emailNorm, nome, clinicaId: novaClinica.id, papel: 'dono', medicoId: novoMedico.id, tipoConta: 'individual' })
+    await registrarVinculo({ email: emailNorm, nome, clinicaId: novaClinica.id, papel: 'dono', medicoId: novoMedico.id, tipoConta: comEquipe ? 'clinica' : 'individual' })
 
     const { senha_hash: _h, token_verificacao: _t, token_expira_em: _e, ...medico } = novoMedico as any
     return NextResponse.json({

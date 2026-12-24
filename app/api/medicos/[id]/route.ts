@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseServidor as supabase } from '@/lib/servidor'
+import { ehApoio } from '@/lib/cargos'
+import { equipeCheia } from '@/lib/planos-servidor'
 import { contextoDaRequisicao, medicoDaClinica, naoAutenticado, proibido } from '@/lib/acesso'
 
 // Editar/remover alguém da equipe: só o gestor, e só pessoas da própria clínica
@@ -27,6 +29,17 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
     if (allowedFields.cargo !== undefined && !['medico', 'admin', 'recepcionista', 'enfermagem'].includes(allowedFields.cargo)) {
       return NextResponse.json({ error: 'Cargo inválido' }, { status: 400 })
+    }
+
+    // Reativar alguém ou mudar a função também ocupa lugar no plano
+    if (allowedFields.ativo === true || allowedFields.cargo !== undefined) {
+      const { data: antes } = await supabase.from('medicos').select('cargo, ativo').eq('id', params.id).maybeSingle()
+      const a: any = antes || {}, cargo = allowedFields.cargo ?? a.cargo
+      const volta = allowedFields.ativo === true && a.ativo === false, viraProfissional = (allowedFields.ativo ?? a.ativo) !== false && ehApoio(a.cargo) && !ehApoio(cargo)
+      if (volta || viraProfissional) {
+        const cheia = await equipeCheia(ctx.clinica_id!, cargo, params.id)
+        if (cheia) return proibido(cheia)
+      }
     }
 
     const { data, error } = await supabase

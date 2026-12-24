@@ -6,6 +6,7 @@
  * Identificação (padrão do app): localStorage.clinica_admin → escopo da clínica;
  * localStorage.medico → clínica dele (se tiver) ou o próprio médico (autônomo).
  */
+import { FILTRO_APOIO } from '@/lib/cargos'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -88,13 +89,13 @@ export function useFaturamento() {
         const admin = JSON.parse(ca)
         if (!admin.clinica_id) { router.push('/login'); return }
         setEscopo({ clinica_id: admin.clinica_id })
-        const { data } = await supabase.from('medicos').select('id, nome, crm, especialidade').eq('clinica_id', admin.clinica_id).eq('cargo', 'medico')
+        const { data } = await supabase.from('medicos').select('id, nome, crm, especialidade').eq('clinica_id', admin.clinica_id).not('cargo', 'in', FILTRO_APOIO)
         setMedicos(data || [])
       } else if (m) {
         const med = JSON.parse(m)
         if (med.clinica_id) {
           setEscopo({ clinica_id: med.clinica_id })
-          const { data } = await supabase.from('medicos').select('id, nome, crm, especialidade').eq('clinica_id', med.clinica_id).eq('cargo', 'medico')
+          const { data } = await supabase.from('medicos').select('id, nome, crm, especialidade').eq('clinica_id', med.clinica_id).not('cargo', 'in', FILTRO_APOIO)
           setMedicos(data?.length ? data : [med])
         } else {
           setEscopo({ medico_id: med.id })

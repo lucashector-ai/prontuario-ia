@@ -1,4 +1,5 @@
 'use client'
+import { FILTRO_APOIO } from '@/lib/cargos'
 import { COLUNAS_MEDICO } from '@/lib/medico-colunas'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -97,7 +98,7 @@ export default function Teleconsulta() {
         // Busca primeiro medico ativo da clinica
         const { data: primeiroMedico } = await supabase
           .from('medicos').select(COLUNAS_MEDICO)
-          .eq('clinica_id', admin.clinica_id).eq('cargo', 'medico').eq('ativo', true)
+          .eq('clinica_id', admin.clinica_id).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true)
           .order('criado_em', { ascending: true }).limit(1).maybeSingle()
         if (!primeiroMedico) { setSemMedico(true); return }
         setMedico(primeiroMedico)

@@ -15,7 +15,7 @@ import { CLINICA_DEMO, MEDICO_DEMO } from '@/lib/demo'
 import AbaRetornos from './AbaRetornos'
 import AbaReativacao from './AbaReativacao'
 import AbaCampanhas from './AbaCampanhas'
-import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
+import { FILTRO_APOIO, veClinicaToda } from '@/lib/cargos'
 
 type Aba = 'retornos' | 'reativacao' | 'campanhas'
 
@@ -53,14 +53,14 @@ export default function RetornosPage() {
       if (!ca && !m) { router.push('/login'); return }
       const usuario = JSON.parse((ca || m)!)
       const daClinica = async (clinicaId: string) => (await supabase.from('medicos').select('id, nome, clinica_id')
-        .eq('clinica_id', clinicaId).eq('cargo', 'medico').eq('ativo', true).order('criado_em', { ascending: true })).data || []
+        .eq('clinica_id', clinicaId).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true).order('criado_em', { ascending: true })).data || []
       let lista: any[] = []
-      if (ca || ehApoio(usuario.cargo)) lista = usuario.clinica_id ? await daClinica(usuario.clinica_id) : []
+      if (veClinicaToda(usuario.cargo, !!ca)) lista = usuario.clinica_id ? await daClinica(usuario.clinica_id) : ca ? [] : [usuario]
       else lista = [usuario]
       setMedicos(lista)
       let salvo = ''
       try { salvo = localStorage.getItem('c360-retornos-medico') || '' } catch {}
-      setMedicoId(lista.find(x => x.id === salvo)?.id || lista[0]?.id || '')
+      setMedicoId(lista.find(x => x.id === salvo)?.id || lista.find(x => x.id === usuario.id)?.id || lista[0]?.id || '')
       if (usuario.clinica_id && !clinicaNome) {
         supabase.from('clinicas').select('nome').eq('id', usuario.clinica_id).maybeSingle().then(({ data }) => data?.nome && setClinicaNome(data.nome))
       }

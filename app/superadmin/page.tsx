@@ -6,7 +6,8 @@ import { confirmar, notificar } from '@/components/ui/dialogos'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Bloco, EsqueletoConfig, PaginaConfig, Painel } from '@/components/configuracoes/base'
 
-type Aba = 'stats' | 'clinicas' | 'medicos'
+type Aba = 'stats' | 'pedidos' | 'clinicas' | 'medicos'
+type Pedido = { id: string; titulo: string; mensagem: string; lida: boolean | null; criado_em: string }
 type Clinica = { id: string; nome: string | null; plano: string | null; criado_em: string; ativo: boolean; email_admin: string | null; medicos: number | null }
 type Medico = { id: string; nome: string | null; email: string | null; crm: string | null; especialidade: string | null; cargo: string | null; ativo: boolean; criado_em: string }
 
@@ -41,6 +42,7 @@ export default function SuperAdmin() {
   const [stats, setStats] = useState<any>(null)
   const [clinicas, setClinicas] = useState<Clinica[]>([])
   const [medicos, setMedicos] = useState<Medico[]>([])
+  const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [carregando, setCarregando] = useState(false)
   const [falhou, setFalhou] = useState(false)
   const [busca, setBusca] = useState('')
@@ -61,10 +63,11 @@ export default function SuperAdmin() {
   async function carregar(qual: Aba) {
     pedida.current = qual
     setCarregando(true); setFalhou(false)
-    const r = await chamar(token, qual === 'stats' ? 'stats' : qual === 'clinicas' ? 'list_clinicas' : 'list_medicos')
+    const r = await chamar(token, qual === 'stats' ? 'stats' : qual === 'pedidos' ? 'list_pedidos' : qual === 'clinicas' ? 'list_clinicas' : 'list_medicos')
     if (pedida.current === qual) { setCarregando(false); setFalhou(!r.ok) }
     if (!r.ok) return
     if (qual === 'stats') setStats(r.d)
+    if (qual === 'pedidos') setPedidos(r.d.pedidos || [])
     if (qual === 'clinicas') setClinicas(r.d.clinicas || [])
     if (qual === 'medicos') setMedicos(r.d.medicos || [])
   }
@@ -92,6 +95,12 @@ export default function SuperAdmin() {
     if (!r.ok) return avisarErro('A clínica não foi excluída.', r.erro)
     setClinicas(l => l.filter(x => x.id !== c.id))
     notificar('Clínica excluída')
+  }
+
+  async function marcarVisto(p: Pedido) {
+    const r = await chamar(token, 'pedido_visto', { pedido_id: p.id })
+    if (!r.ok) return avisarErro('O pedido não foi marcado.', r.erro)
+    setPedidos(l => l.map(x => x.id === p.id ? { ...x, lida: true } : x))
   }
 
   async function alterarPlano(c: Clinica, plano: string) {
@@ -135,7 +144,7 @@ export default function SuperAdmin() {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px 16px', flexWrap: 'wrap', padding: '16px 24px 0 16px' }}>
-        <SegmentedControl<Aba> value={aba} onChange={setAba} options={[{ value: 'stats', label: 'Resumo' }, { value: 'clinicas', label: 'Clínicas' }, { value: 'medicos', label: 'Médicos' }]} />
+        <SegmentedControl<Aba> value={aba} onChange={setAba} options={[{ value: 'stats', label: 'Resumo' }, { value: 'pedidos', label: 'Pedidos' }, { value: 'clinicas', label: 'Clínicas' }, { value: 'medicos', label: 'Médicos' }]} />
         <Button variant="secondary" onClick={sair} style={{ marginLeft: 'auto' }}>Sair</Button>
       </div>
 
@@ -161,6 +170,19 @@ export default function SuperAdmin() {
                   </table>
                 </Bloco>
               </>}
+            </Painel>
+          ) : aba === 'pedidos' ? (
+            <Painel largo titulo="Pedidos" descricao={carregando ? undefined : `${pedidos.filter(p => !p.lida).length} para responder`}>
+              {carregando ? <EsqueletoConfig /> : pedidos.length === 0 ? <p className="cfg-apoio">Nenhum pedido de plano ou de migração até agora.</p> : (
+                <div className="cfg-lista">
+                  {pedidos.map(p => (
+                    <div key={p.id} className="cfg-linha" style={{ flexWrap: 'wrap' }}>
+                      <div className="corpo" style={{ flex: '1 1 240px' }}><span className="nome">{p.titulo}</span><small>{p.mensagem}</small><small>{fmt(p.criado_em)}</small></div>
+                      {p.lida ? <Badge>Respondido</Badge> : <Button variant="secondary" onClick={() => marcarVisto(p)}>Marcar como respondido</Button>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </Painel>
           ) : aba === 'clinicas' ? (
             <Painel largo titulo="Clínicas" descricao={carregando ? undefined : `${clinicas.length} cadastradas`} acao={<SearchInput value={busca} onChange={setBusca} placeholder="Buscar por nome ou e-mail" style={{ width: 260 }} />}>

@@ -1,3 +1,4 @@
+import { FILTRO_APOIO } from '@/lib/cargos'
 import { NextRequest, NextResponse } from 'next/server'
 import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
     if (clinicaId) {
       // Busca todos os medicos da clinica e depois bloqueios deles
       const { data: meds } = await supabase
-        .from('medicos').select('id').eq('clinica_id', clinicaId).eq('cargo', 'medico')
+        .from('medicos').select('id').eq('clinica_id', clinicaId).not('cargo', 'in', FILTRO_APOIO)
       const ids = (meds || []).map((m: any) => m.id)
       if (ids.length === 0) return NextResponse.json({ bloqueios: [] })
 

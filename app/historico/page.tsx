@@ -4,6 +4,7 @@
  *   ?assinar=1   abre só os prontuários que faltam revisar e assinar (o Início aponta para cá)
  *   rascunho: edita e assina aqui mesmo · assinado: só leitura · registros antigos: como sempre foram
  */
+import { FILTRO_APOIO } from '@/lib/cargos'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, CircleAlert, ClipboardList, Download, FileText, LockKeyhole, Pencil, Plus, SearchX, Trash2, Users } from '@/components/icones'
@@ -46,7 +47,7 @@ export default function Historico() {
       let ids = [med.id]
       if (admin && med.clinica_id) {
         // Dono da clínica: consultas de todos os médicos (inclusive de quem já saiu, só para o nome)
-        const { data, error: semMedicos } = await supabase.from('medicos').select('id, nome, ativo').eq('clinica_id', med.clinica_id).eq('cargo', 'medico')
+        const { data, error: semMedicos } = await supabase.from('medicos').select('id, nome, ativo').eq('clinica_id', med.clinica_id).not('cargo', 'in', FILTRO_APOIO)
         if (semMedicos) throw semMedicos
         const ativos = (data || []).filter((m: any) => m.ativo).map((m: any) => m.id)
         if (ativos.length) ids = ativos

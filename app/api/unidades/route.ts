@@ -4,6 +4,7 @@ import { contextoDaRequisicao, naoAutenticado, proibido } from '@/lib/acesso'
 import { organizacaoDaClinica } from '@/lib/contas'
 import { hojeSP, limitesDoDiaSP } from '@/lib/atendimento/comum'
 import { inicioDoMesSP } from '@/lib/planos'
+import { foraDoPlano } from '@/lib/planos-servidor'
 
 /**
  * Unidades da organização (rede) e a visão consolidada.
@@ -54,8 +55,9 @@ export async function POST(req: NextRequest) {
   if (c.ctx.tipo !== 'clinica') return proibido('Só a conta de administrador da clínica cria unidades')
   const { nome, apelido, telefone, endereco } = await req.json().catch(() => ({}))
   if (!String(nome || '').trim()) return NextResponse.json({ error: 'Dê um nome para a unidade.' }, { status: 400 })
+  const barrado = await foraDoPlano(c.ctx.clinica_id, 'unidades')
+  if (barrado) return barrado
   const { data: atual } = await db.from('clinicas').select('plano, email').eq('id', c.ctx.clinica_id!).maybeSingle()
-  if ((atual as any)?.plano === 'gratis') return proibido('Várias unidades fazem parte do plano completo.')
   const { data: nova, error } = await db.from('clinicas').insert({
     nome: String(nome).trim(), apelido_unidade: apelido?.trim() || null, telefone: telefone?.trim() || null, endereco: endereco?.trim() || null,
     tipo: 'clinica', plano: (atual as any)?.plano ?? null, organizacao_id: c.org,

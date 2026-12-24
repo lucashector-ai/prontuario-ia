@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { salvarClinica } from '@/lib/minha-clinica'
 import { Switch } from '@/components/ui'
 import { Bloco } from '@/components/configuracoes/base'
 import { notificar } from '@/components/ui/dialogos'
@@ -40,8 +41,8 @@ export function PrivacidadeProntuario() {
     if (ehDemo()) { setValor(v); avisoDemo(); return }
     if (!clinicaId) return
     setValor(v)
-    const { error } = await supabase.from('clinicas').update({ prontuario_compartilhado: v }).eq('id', clinicaId)
-    if (error) { setValor(!v); notificar('Não foi possível salvar. Tente de novo.', 'erro'); return }
+    const falha = await salvarClinica({ prontuario_compartilhado: v })
+    if (falha) { setValor(!v); notificar(falha, 'erro'); return }
     notificar(v ? 'Médicos da clínica agora veem os prontuários uns dos outros' : 'Cada médico vê só os próprios prontuários')
   }
 

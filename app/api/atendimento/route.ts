@@ -17,6 +17,7 @@
  *   GET  ?ficha360=<paciente_id>  → histórico completo (gaveta da ficha e exportação)
  */
 import { NextRequest, NextResponse } from 'next/server'
+import { foraDoPlano } from '@/lib/planos-servidor'
 import { log } from '@/lib/logger'
 import {
   ErroAtendimento, atualizarPaciente, chamar, contextoAtendimento, faltaMigration, fazerCheckin, fichaDoPaciente, filaDoDia,
@@ -57,6 +58,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const ctx = await contextoAtendimento(req)
+    const barrado = await foraDoPlano(ctx.clinica, 'atendimento')
+    if (barrado) return barrado
     const b = await req.json().catch(() => ({}))
 
     if (b.acao === 'checkin') {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { contextoDaRequisicao, naoAutenticado, proibido } from '@/lib/acesso'
-import { semSessao } from '@/lib/sessao-servidor'
+import { semSessao, sessaoDaRequisicao } from '@/lib/sessao-servidor'
 import { supabaseServidor as db } from '@/lib/servidor'
 import { log } from '@/lib/logger'
 
@@ -37,4 +37,15 @@ export async function DELETE(req: NextRequest) {
     }
   }
   return semSessao(NextResponse.json({ ok: true }))
+}
+
+/** PATCH /api/minha-conta { onboarding_concluido: true }: a própria pessoa terminou o começo. */
+export async function PATCH(req: NextRequest) {
+  const [ctx, sessao] = await Promise.all([contextoDaRequisicao(req), sessaoDaRequisicao(req)])
+  if (!ctx || !sessao?.sub || ctx.tipo === 'atendente') return naoAutenticado()
+  const { onboarding_concluido } = await req.json().catch(() => ({}))
+  if (onboarding_concluido !== true) return NextResponse.json({ error: 'Nada para salvar.' }, { status: 400 })
+  const { error } = await db.from(ctx.tipo === 'clinica' ? 'clinica_admins' : 'medicos').update({ onboarding_concluido: true }).eq('id', sessao.sub)
+  if (error) return NextResponse.json({ error: 'Não foi possível salvar. Tente de novo.' }, { status: 500 })
+  return NextResponse.json({ ok: true })
 }

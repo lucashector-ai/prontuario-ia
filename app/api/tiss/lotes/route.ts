@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { foraDoEscopo } from '@/lib/escopo'
+import { contextoDaRequisicao } from '@/lib/acesso'
+import { foraDoPlano } from '@/lib/planos-servidor'
 import { db, erro, ruim, escopoDe, operadorasDoEscopo, operadoraNoEscopo, proximoNumero, evento } from '@/lib/tiss/servidor'
 import { validarGuia } from '@/lib/tiss/validar'
 import { agruparParaLote } from '@/lib/tiss/lotes'
@@ -27,6 +29,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const negado = await foraDoEscopo(req)
   if (negado) return negado
+  const barrado = await foraDoPlano((await contextoDaRequisicao(req))?.clinica_id, 'tiss')
+  if (barrado) return barrado
   try {
     const b = await req.json()
     const esc = escopoDe(b)

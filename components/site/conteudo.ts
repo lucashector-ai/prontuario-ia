@@ -154,10 +154,10 @@ export type Plano = { id: string; nome: string; para: string; preco: string; aba
 export const PLANOS: Plano[] = [
   {
     id: 'gratis', nome: PLANO_GRATIS.nome, para: 'Para experimentar', preco: '0', abaixo: 'Sem cartão e sem prazo', botao: 'Criar conta',
-    itens: [`${PLANO_GRATIS.consultasIaMes} consultas com IA por mês`, '1 profissional', 'Agenda e pacientes', 'Receita Memed', 'Teleconsulta'],
+    itens: ['10 consultas com IA por mês', '1 profissional', 'Agenda e pacientes', 'Receita Memed', 'Teleconsulta'],
   },
   ...PLANOS_PAGOS.map(p => ({
-    id: p.id, nome: p.nome, para: p.destaque ? 'O mais vendido' : p.para, preco: p.anualMes,
+    id: p.id, nome: p.nome, para: p.para, preco: p.anualMes,
     abaixo: `no plano anual, ou R$ ${p.mensal} no mensal`, botao: `Escolher ${p.nome}`, destaque: p.destaque,
     itens: [`${milhar(p.creditos)} créditos de IA por mês`, ...p.itens],
   })),

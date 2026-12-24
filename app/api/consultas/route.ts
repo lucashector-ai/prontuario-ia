@@ -1,6 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseServidor as supabase } from '@/lib/servidor'
+import { hojeSP, limitesDoDiaSP } from '@/lib/atendimento/comum'
+import { log } from '@/lib/logger'
 import { contextoDaRequisicao, medicoDaClinica, naoAutenticado, proibido } from '@/lib/acesso'
+
+/** Atendeu: o horário de hoje deste paciente com este profissional (o mais perto de agora) vira "realizado". */
+async function fecharHorario(medicoId?: string | null, pacienteId?: string | null) {
+  if (!medicoId || !pacienteId) return
+  try {
+    const { de, ate } = limitesDoDiaSP(hojeSP())
+    const { data } = await supabase.from('agendamentos').select('id, data_hora').eq('medico_id', medicoId).eq('paciente_id', pacienteId)
+      .in('status', ['agendado', 'confirmado']).gte('data_hora', de).lte('data_hora', ate)
+    const longe = (a: any) => Math.abs(new Date(a.data_hora).getTime() - Date.now())
+    const ag = ((data || []) as any[]).sort((a, b) => longe(a) - longe(b))[0]
+    if (ag) await supabase.from('agendamentos').update({ status: 'realizado' }).eq('id', ag.id).in('status', ['agendado', 'confirmado'])
+  } catch (e: any) { log.warn('[consultas] horário não fechou:', e?.message) }
+}
 
 /**
  * Salva a consulta com o prontuário gerado pela IA.
@@ -33,7 +48,10 @@ export async function POST(req: NextRequest) {
     const removidas: string[] = []
     for (let tentativa = 0; tentativa < 8; tentativa++) {
       const { data, error } = await supabase.from('consultas').insert([body]).select('id').single()
-      if (!error) return NextResponse.json({ id: data.id, ...(removidas.length ? { colunas_ignoradas: removidas } : {}) })
+      if (!error) {
+        await fecharHorario(body.medico_id, body.paciente_id)
+        return NextResponse.json({ id: data.id, ...(removidas.length ? { colunas_ignoradas: removidas } : {}) })
+      }
       // PGRST204: "Could not find the 'xyz' column of 'consultas' in the schema cache"
       const coluna = /'([^']+)' column/.exec(error.message || '')?.[1]
       if (error.code === 'PGRST204' && coluna && coluna in body) {

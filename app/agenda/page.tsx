@@ -26,11 +26,12 @@ import { dadosDemo } from '@/components/agenda/demo'
 import { riscosDaAgenda } from '@/lib/agenda/riscoFalta'
 import type { Atendimento } from '@/lib/atendimento/comum'
 import { useFila } from '@/lib/atendimento/useFila'
-import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
+import { FILTRO_APOIO, veClinicaToda } from '@/lib/cargos'
 import { copiarTexto } from '@/lib/copiar'
 import { avisoDemo, comDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { tokens } from '@/lib/design-tokens'
 import { log } from '@/lib/logger'
+import { lerTudo } from '@/lib/ler-tudo'
 import { supabase } from '@/lib/supabase'
 
 const D = tokens.data
@@ -175,12 +176,15 @@ function AgendaContent() {
       }
       const clinicaId = guardado('clinica_admin')?.clinica_id || guardado('medico')?.clinica_id
       const [pacs, ags, meds] = await Promise.all([
-        supabase.from('pacientes').select('id, nome, data_nascimento, telefone, medico_id').in('medico_id', ids).order('nome'),
-        supabase.from('agendamentos').select(COM_PACIENTE).in('medico_id', ids).order('data_hora'),
+        // De mil em mil: sem isso o banco corta a lista e somem os horários mais novos
+        lerTudo((a, b) => {
+          const q = supabase.from('pacientes').select('id, nome, data_nascimento, telefone, medico_id', { count: 'exact' })
+          return (todos && med.clinica_id ? q.or(`clinica_id.eq.${med.clinica_id},medico_id.in.(${ids.join(',')})`) : q.in('medico_id', ids)).order('nome').order('id').range(a, b)
+        }),
+        lerTudo((a, b) => supabase.from('agendamentos').select(COM_PACIENTE, { count: 'exact' }).in('medico_id', ids).order('data_hora').order('id').range(a, b)),
         supabase.from('medicos').select('id, nome, cor').in('id', ids).eq('ativo', true).not('cargo', 'in', FILTRO_APOIO).order('nome'),
       ])
-      if (ags.error) throw ags.error
-      setPacientes(pacs.data || []); setAgendamentos(ags.data || []); setMedicosClinica(meds.data || [])
+      setPacientes(pacs); setAgendamentos(ags); setMedicosClinica(meds.data || [])
       carregarListaEspera(ids)
       fetch('/api/bloqueios?' + (clinicaId ? 'clinica_id=' + clinicaId : 'medico_id=' + med.id)).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(j => setBloqueios(j.bloqueios || []))
         .catch(() => notificar('Os horários bloqueados não carregaram. Atualize a página antes de marcar.', 'erro'))
@@ -198,7 +202,7 @@ function AgendaContent() {
     }
     const dono = guardado('clinica_admin'), med = dono || guardado('medico')
     if (!med) { router.push('/login'); return }
-    const todos = !!dono || ehApoio(med.cargo)
+    const todos = veClinicaToda(med.cargo, !!dono)
     setMedico(med); setVeTodos(todos)
     carregarDados(med, todos)
   }, [router, demo, carregarDados])
@@ -289,6 +293,7 @@ function AgendaContent() {
     if (form.medico_id) return form.medico_id
     const doPaciente = pacientes.find(p => p.id === form.paciente_id)?.medico_id
     if (doPaciente) return doPaciente
+    if (medicosClinica.some(m => m.id === medico.id)) return medico.id   // quem administra e atende
     const { data } = await supabase.from('medicos').select('id').eq('clinica_id', medico.clinica_id).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true).order('criado_em').limit(1).maybeSingle()
     return (data as any)?.id || medico.id
   }
@@ -448,6 +453,7 @@ function AgendaContent() {
   const iniciarConsulta = (ag: any) => {
     const p = new URLSearchParams()
     if (ag.paciente_id) p.set('paciente_id', ag.paciente_id)
+    if (ag.medico_id) p.set('medico_id', ag.medico_id)
     if (ag.pacientes?.nome) p.set('paciente_nome', ag.pacientes.nome)
     if (ag.pacientes?.telefone) p.set('paciente_tel', ag.pacientes.telefone)
     router.push(comDemo('/nova-consulta?' + p.toString()))

@@ -12,3 +12,6 @@ export const ehApoio = (cargo?: string | null) => cargo === 'recepcionista' || c
 /** Filtro do Supabase para listar só quem atende: .not('cargo', 'in', FILTRO_APOIO) */
 export const FILTRO_APOIO = '(recepcionista,enfermagem)'
 export const NOME_CARGO: Record<string, string> = { medico: 'Médico', admin: 'Administrador', recepcionista: 'Recepção', enfermagem: 'Enfermagem' }
+
+/** Vê a agenda, os pacientes e os números da clínica inteira: conta da clínica, apoio e quem atende e administra. */
+export const veClinicaToda = (cargo?: string | null, contaDaClinica = false) => contaDaClinica || cargo === 'admin' || ehApoio(cargo)

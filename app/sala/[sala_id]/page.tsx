@@ -1,4 +1,5 @@
 'use client'
+import { FILTRO_APOIO } from '@/lib/cargos'
 import { COLUNAS_MEDICO } from '@/lib/medico-colunas'
 import { log } from '@/lib/logger'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -127,7 +128,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
       try {
         const a = JSON.parse(adm)
         if (a.clinica_id) {
-          sb.from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', a.clinica_id).eq('cargo', 'medico').eq('ativo', true).limit(1).single().then(({ data }) => {
+          sb.from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', a.clinica_id).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true).limit(1).single().then(({ data }) => {
             if (data) setMedicoSala(data)
           })
         }

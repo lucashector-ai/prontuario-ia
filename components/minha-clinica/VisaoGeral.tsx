@@ -1,7 +1,9 @@
 'use client'
+import { FILTRO_APOIO } from '@/lib/cargos'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { salvarClinica } from '@/lib/minha-clinica'
 import { CircleAlert } from '@/components/icones'
 import { Avatar, Button, EmptyState, Field, Input, Textarea } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -57,7 +59,7 @@ export function VisaoGeral() {
 
   const carregar = async (clinicaId: string) => {
     setErro(false)
-    const { data } = await supabase.from('clinicas').select('*').eq('id', clinicaId).single()
+    const { data } = await supabase.from('clinicas').select('id, nome, endereco, telefone, site, horarios, descricao, logo_url, tipo, plano').eq('id', clinicaId).single()
     if (!data) { setErro(true); return }
     {
       setClinica(data)
@@ -70,9 +72,9 @@ export function VisaoGeral() {
         descricao: data.descricao || '',
       })
       const [{ count: nMedicos }, { count: nPacientes }, { data: pros }] = await Promise.all([
-        supabase.from('medicos').select('id', { count: 'exact', head: true }).eq('clinica_id', clinicaId).eq('cargo', 'medico').eq('ativo', true),
+        supabase.from('medicos').select('id', { count: 'exact', head: true }).eq('clinica_id', clinicaId).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true),
         supabase.from('pacientes').select('*', { count: 'exact', head: true }).eq('clinica_id', clinicaId).then(r => r.error ? { count: 0 } : r),
-        supabase.from('medicos').select('id, nome, especialidade, crm, foto_url, cargo').eq('clinica_id', clinicaId).eq('ativo', true).neq('cargo', 'recepcionista').order('criado_em'),
+        supabase.from('medicos').select('id, nome, especialidade, crm, foto_url, cargo').eq('clinica_id', clinicaId).eq('ativo', true).not('cargo', 'in', FILTRO_APOIO).order('criado_em'),
       ])
       setStats({ medicos: nMedicos || 0, pacientes: nPacientes || 0 })
       setProfissionais(pros || [])
@@ -88,9 +90,9 @@ export function VisaoGeral() {
     alterados.forEach(k => { update[k] = form[k] })
     if (ehDemo()) { setClinica({ ...clinica, ...update }); avisoDemo(); return }
     setSalvando(true)
-    const { error } = await supabase.from('clinicas').update(update).eq('id', clinica.id)
-    if (error) {
-      notificar('Não foi possível salvar. Confira a conexão e tente de novo.', 'erro')
+    const falha = await salvarClinica(update)
+    if (falha) {
+      notificar(falha, 'erro')
     } else {
       notificar('Alterações salvas')
       setClinica({ ...clinica, ...update })
@@ -112,8 +114,8 @@ export function VisaoGeral() {
     const reader = new FileReader()
     reader.onload = async (e) => {
       const base64 = e.target?.result as string
-      const { error } = await supabase.from('clinicas').update({ logo_url: base64 }).eq('id', clinica.id)
-      if (error) notificar('Não foi possível salvar o logo. Tente uma imagem menor.', 'erro')
+      const falha = await salvarClinica({ logo_url: base64 })
+      if (falha) notificar(`O logo não foi salvo. ${falha}`, 'erro')
       else { setClinica((p: any) => ({ ...p, logo_url: base64 })); notificar('Logo salvo') }
       setUploadandoLogo(false)
     }

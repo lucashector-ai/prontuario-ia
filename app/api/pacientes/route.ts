@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseServidor as db } from '@/lib/servidor'
 import { contextoDaRequisicao, medicoDaClinica, naoAutenticado, podeExcluirPaciente, proibido, SO_GESTOR_EXCLUI } from '@/lib/acesso'
 import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
+import { lerTudo } from '@/lib/ler-tudo'
 
 const CAMPOS = ['nome', 'data_nascimento', 'sexo', 'genero', 'telefone', 'email', 'cpf', 'convenio', 'nr_carteirinha', 'endereco', 'cidade', 'alergias', 'comorbidades', 'medicamentos_uso', 'cids_cronicos', 'medico_id']
 
@@ -61,13 +62,15 @@ export async function GET(req: NextRequest) {
   } else return NextResponse.json({ pacientes: [] })
   if (filtroMedico && ctx.clinica_id && medicoIds.includes(filtroMedico) && req.nextUrl.searchParams.get('so_medico') === '1') medicoIds = [filtroMedico]
 
-  let q = db.from('pacientes').select('*, medico:medico_id(id, nome)').order('nome')
-  q = ctx.clinica_id
-    ? (medicoIds.length ? q.or(`clinica_id.eq.${ctx.clinica_id},medico_id.in.(${medicoIds.join(',')})`) : q.eq('clinica_id', ctx.clinica_id))
-    : q.eq('medico_id', ctx.medico_id!)
-  const { data, error } = await q
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ pacientes: data })
+  try {
+    const pacientes = await lerTudo((de, ate) => {
+      const q = db.from('pacientes').select('*, medico:medico_id(id, nome)', { count: 'exact' }).order('nome').order('id').range(de, ate)
+      return ctx.clinica_id
+        ? (medicoIds.length ? q.or(`clinica_id.eq.${ctx.clinica_id},medico_id.in.(${medicoIds.join(',')})`) : q.eq('clinica_id', ctx.clinica_id))
+        : q.eq('medico_id', ctx.medico_id!)
+    })
+    return NextResponse.json({ pacientes })
+  } catch (e: any) { return NextResponse.json({ error: e.message }, { status: 500 }) }
 }
 
 export async function DELETE(req: NextRequest) {

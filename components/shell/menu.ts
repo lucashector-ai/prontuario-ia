@@ -24,7 +24,7 @@ export function gruposDoMenu(p: Quem): GrupoMenu[] {
     { id: 'atendimento', label: 'Atendimento', items: [
       // Primeiro o posto de cada um; depois a fila da clínica inteira
       ...(p.enfermagem ? [{ href: '/atendimento/triagem', label: 'Triagem', icon: HeartPulse, busca: 'sinais vitais' }]
-        : clinico && !p.adminClinica && !p.gratis ? [{ href: '/atendimento/consultorio', label: 'Meu consultório', icon: Stethoscope, busca: 'chamar próximo' }] : []),
+        : clinico && !p.adminClinica && p.fila ? [{ href: '/atendimento/consultorio', label: 'Meu consultório', icon: Stethoscope, busca: 'chamar próximo' }] : []),
       { href: '/atendimento', label: 'Fila e salas', icon: ConciergeBell, busca: 'central recepção triagem senha painel tv totem' },
       ...(p.apoio || p.gestor ? [{ href: '/salas', label: 'Salas do dia', icon: Building2, busca: 'equipamentos' }] : []),
       ...(clinico ? [
@@ -45,7 +45,7 @@ export function gruposDoMenu(p: Quem): GrupoMenu[] {
     { id: 'gestao', label: 'Clínica', items: [
       ...(p.enfermagem ? [] : [{ href: '/faturamento', label: 'Convênios', icon: ReceiptText, busca: 'tiss guias lotes faturamento' }]),
       ...(p.gestor || p.enfermagem ? [{ href: '/estoque', label: 'Estoque', icon: Package, busca: 'insumos validade' }] : []),
-      ...(p.gestor && !p.gratis ? [{ href: '/gestao', label: 'Relatórios', icon: ChartColumnBig, busca: 'indicadores' }]
+      ...(p.gestor && p.fila ? [{ href: '/gestao', label: 'Relatórios', icon: ChartColumnBig, busca: 'indicadores' }]
         : clinico ? [{ href: '/relatorios', label: 'Relatórios', icon: ChartColumnBig, busca: 'meus números' }] : []),
     ] },
   ]
@@ -59,7 +59,7 @@ export function itensDeConfiguracao(p: Quem): ItemMenu[] {
   return [
     ...(p.gestor ? [
       { href: '/minha-clinica', label: 'Clínica', icon: Hospital, busca: 'dados canais whatsapp sofia automações tv totem' },
-      ...(p.gratis ? [] : [{ href: '/admin', label: 'Equipe e acessos', icon: UsersTwo }]),
+      { href: '/admin', label: 'Equipe e acessos', icon: UsersTwo },
     ] : []),
     ...(clinico ? [
       { href: '/configuracoes/agenda-publica', label: 'Agenda online', icon: CalendarCheck },
@@ -79,7 +79,7 @@ export function atalhosDoCelular(p: Quem): ItemMenu[] {
   const todos = gruposDoMenu(p).flatMap(g => g.items)
   const pega = (...hrefs: string[]) => hrefs.map(h => todos.find(i => i.href === h)).filter(Boolean) as ItemMenu[]
   if (p.atendente) return todos
-  if (p.gratis) return pega('/dashboard', '/agenda', '/pacientes', '/nova-consulta')
+  if (!p.fila && !p.apoio) return pega('/dashboard', '/agenda', '/pacientes', '/nova-consulta')
   if (p.enfermagem) return pega('/atendimento/triagem', '/atendimento', '/agenda', '/pacientes')
   if (p.apoio) return pega('/atendimento', '/agenda', '/chat', '/pacientes')
   if (p.adminClinica) return pega('/dashboard', '/atendimento', '/agenda', '/pacientes')

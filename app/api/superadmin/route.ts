@@ -16,7 +16,7 @@ const supabaseAdmin = createClient(
 )
 
 export async function POST(req: NextRequest) {
-  const { token, action, medico_id, clinica_id, plano, creditos } = await req.json().catch(() => ({}))
+  const { token, action, medico_id, clinica_id, plano, creditos, pedido_id } = await req.json().catch(() => ({}))
   if (!process.env.ADMIN_TOKEN) return NextResponse.json({ error: 'Painel fechado: falta configurar ADMIN_TOKEN na Vercel.' }, { status: 503 })
   if (!autorizado(token)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
 
@@ -54,6 +54,18 @@ export async function POST(req: NextRequest) {
       return { ...cl, medicos, consultas }
     }))
     return NextResponse.json({ clinicas: clinicasComStats })
+  }
+
+  if (action === 'list_pedidos') {
+    const { data, error } = await supabaseAdmin.from('notificacoes_admin').select('id, titulo, mensagem, lida, criado_em').order('criado_em', { ascending: false }).limit(200)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ pedidos: data || [] })
+  }
+  if (action === 'pedido_visto') {
+    if (!pedido_id) return NextResponse.json({ error: 'pedido_id obrigatório' }, { status: 400 })
+    const { error } = await supabaseAdmin.from('notificacoes_admin').update({ lida: true }).eq('id', pedido_id)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ ok: true })
   }
 
   if (action === 'list_medicos') {

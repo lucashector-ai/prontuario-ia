@@ -65,7 +65,9 @@ async function carregar(): Promise<PassoInicial[]> {
     const clinicaConfigurada = !!(clinica && clinica.telefone && (clinica.logo_url || clinica.email))
     const temPacientes = conta0(pacientes as any) > 0
 
+    const semProfissional = !idsMedicos.length
     const P = {
+      profissional: { id: 'profissional', titulo: 'Cadastre quem atende', apoio: 'Agenda, consultas e WhatsApp ficam no nome de um profissional', feito: !semProfissional, href: '/admin?add=medico' },
       clinica: { id: 'clinica', titulo: individual ? 'Complete os dados do consultório' : 'Complete os dados da clínica', apoio: clinicaConfigurada ? 'Dados completos' : 'Telefone, logo e endereço aparecem para o paciente', feito: clinicaConfigurada, href: '/minha-clinica' },
       equipe: { id: 'equipe', titulo: 'Convide a equipe', apoio: equipe > 1 ? `${equipe} pessoas com acesso` : 'Médicos, recepção e enfermagem, cada um com seu acesso', feito: equipe > 1, href: '/admin?add=medico' },
       salas: { id: 'salas', titulo: 'Salas de espera e TV', apoio: conta0(setores as any) > 0 ? 'Recepção e painel prontos' : 'Cadastre a sala, os consultórios e abra o painel na TV', feito: conta0(setores as any) > 0, href: '/minha-clinica?aba=atendimento' },
@@ -75,7 +77,7 @@ async function carregar(): Promise<PassoInicial[]> {
       consulta: { id: 'consulta', titulo: 'Faça uma consulta de teste', apoio: conta0(consultas as any) > 0 ? 'Prontuário pela IA funcionando' : 'Fale um minuto e veja o prontuário', feito: conta0(consultas as any) > 0, href: '/nova-consulta' },
     }
     return individual
-      ? [P.clinica, P.importar, P.consulta, P.whatsapp]
+      ? [...(semProfissional ? [P.profissional] : []), P.clinica, P.importar, P.consulta, P.whatsapp]
       : [P.clinica, P.equipe, P.salas, P.whatsapp, P.sofia, P.importar]
 
 }

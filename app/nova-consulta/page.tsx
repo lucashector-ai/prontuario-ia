@@ -52,7 +52,7 @@ function NovaConsulta() {
   const [minimizada, setMinimizada] = useState(false)
   const [aba, setAba] = useState<AbaDaConsulta>(consultaUrl && soDocumentos ? 'receita' : 'prontuario')
   const [escolhendo, setEscolhendo] = useState(false), [escrevendo, setEscrevendo] = useState(false)
-  const [naoAbriu, setNaoAbriu] = useState(false)
+  const [naoAbriu, setNaoAbriu] = useState(false), [semMedico, setSemMedico] = useState(false)
 
   const c = useConsulta({ medicoId: medico?.id, pacienteId: paciente?.id, especialidade: medico?.especialidade, modelo })
   const { pessoa: daFicha, bruto, anteriores, carregando } = usePessoa(paciente?.id || null)
@@ -84,7 +84,8 @@ function NovaConsulta() {
         const base = () => supabase.from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', conta.clinica_id).eq('ativo', true).not('cargo', 'in', FILTRO_APOIO)
         let { data } = await (pedido ? base().eq('id', pedido) : base()).order('criado_em', { ascending: true }).limit(1)
         if (pedido && !data?.length) ({ data } = await base().order('criado_em', { ascending: true }).limit(1))
-        med = data?.[0] || conta
+        if (!data?.length) { setSemMedico(true); return }
+        med = data[0]
       }
       setMedico(med)
       try {
@@ -160,6 +161,7 @@ function NovaConsulta() {
     setEscolhendo(true)
   }
   const assinar = async () => { if (await c.assinar()) { setAba('prontuario'); setTela('encerrada') } }
+  if (semMedico) return <div className="c360-pagina"><Card><EmptyState icon={UserPlus} titulo="Falta cadastrar quem atende" descricao="A consulta fica no nome de um profissional. Cadastre o primeiro para começar." acao={<Button onClick={() => router.push('/admin?add=medico')}>Cadastrar profissional</Button>} /></Card></div>
   if (naoAbriu) return <div className="c360-pagina"><Card><EmptyState icon={FileText} titulo="Não encontramos esta consulta" descricao="Ela pode ter sido excluída ou ser de outro médico." acao={<Button onClick={() => router.push(comDemo('/historico'))}>Ver consultas</Button>} /></Card></div>
   if (!medico || (consultaUrl && c.estado === 'inicio')) return <div className="c360-pagina nc" aria-busy="true"><EstilosDaConsulta /><style dangerouslySetInnerHTML={{ __html: CSS }} /><div className="c360-skel" style={{ height: 420, borderRadius: 16 }} /></div>
 

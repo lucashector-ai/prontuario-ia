@@ -13,7 +13,7 @@ import { NovoPaciente } from '@/components/pacientes/NovoPaciente'
 import { PreviaPaciente } from '@/components/pacientes/PreviaPaciente'
 import { juntarMarcos, situacaoDoPaciente, type FiltroSituacao, type Marcos } from '@/components/pacientes/situacao'
 import { registrarAcesso } from '@/lib/auditoria'
-import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
+import { ehApoio, FILTRO_APOIO, veClinicaToda } from '@/lib/cargos'
 import { normalizarConvenio } from '@/lib/convenios'
 import { avisoDemo, comDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { log } from '@/lib/logger'
@@ -93,7 +93,7 @@ export default function Pacientes() {
     const med = JSON.parse(m)
     setConta(med); carregar(); carregarMarcos(med)
     if (pediuImportar) setImportar(true)
-    if ((ca || ehApoio(med.cargo)) && med.clinica_id) {
+    if (veClinicaToda(med.cargo, !!ca) && med.clinica_id) {
       setEquipe(true)
       supabase.from('medicos').select('id, nome').eq('clinica_id', med.clinica_id).eq('ativo', true).not('cargo', 'in', FILTRO_APOIO).order('nome')
         .then(({ data, error }) => { if (error) log.error('Médicos da clínica não carregaram', error); setMedicos(data || []) })

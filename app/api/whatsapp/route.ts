@@ -10,7 +10,10 @@ import { importarHistorico, sincronizarContatos } from '@/lib/whatsapp/coexisten
 import { dispararConfirmacoes24h, detectarRespostaConfirmacao24h, notificarMedico, marcarConfirmadoVia, tratarRespostaListaEspera } from '@/lib/sofia/confirmacao'
 import { createClient } from '@supabase/supabase-js'
 import { MODELOS, textoDaResposta, semRaciocinio } from '@/lib/ai/models'
-import { cobrarConversaSofia } from '@/lib/creditos-servidor'
+import { chaveDoMedico, cobrarConversaSofia } from '@/lib/creditos-servidor'
+import { FILTRO_APOIO } from '@/lib/cargos'
+import { recursoLiberado } from '@/lib/planos'
+import { planoDaClinica } from '@/lib/planos-servidor'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -415,12 +418,6 @@ async function processarIA(mensagem: string, historico: any[]) {
   }
 }
 
-async function getMedicoIdFromDB(): Promise<string> {
-  if (MEDICO_ID_FALLBACK) return MEDICO_ID_FALLBACK
-  const { data } = await supabaseAdmin.from('medicos').select('id').eq('ativo', true).limit(1).maybeSingle()
-  return (data as any)?.id || ''
-}
-
 async function getMedicoId(phoneNumberId: string): Promise<string> {
   try {
     // Tenta achar pelo phone_number_id exato no banco
@@ -436,39 +433,15 @@ async function getMedicoId(phoneNumberId: string): Promise<string> {
       }
     }
 
-    // Fallback 1: env var WHATSAPP_MEDICO_ID
-    if (MEDICO_ID_FALLBACK) {
-      log.info('getMedicoId fallback env:', MEDICO_ID_FALLBACK)
-      return MEDICO_ID_FALLBACK
-    }
-
-    // Fallback 2: busca médico pelo WPP_PHONE_ID nas env vars
-    if (WPP_PHONE_ID) {
-      const { data } = await supabaseAdmin
-        .from('whatsapp_config')
-        .select('medico_id')
-        .eq('phone_number_id', WPP_PHONE_ID)
-        .maybeSingle()
-      if ((data as any)?.medico_id) return (data as any).medico_id
-    }
-
-    // Fallback 3: busca médicos diretamente — pega o primeiro ativo
-    const { data: medicos } = await supabaseAdmin
-      .from('medicos')
-      .select('id')
-      .eq('ativo', true)
-      .limit(1)
-      .maybeSingle()
-    if ((medicos as any)?.id) {
-      log.info('getMedicoId by medicos table:', (medicos as any).id)
-      return (medicos as any).id
-    }
+    // Número próprio da plataforma (variáveis da Vercel). Qualquer outro número desconhecido não é de
+    // ninguém: entregar a conversa a "algum" médico misturaria pacientes de clínicas diferentes.
+    if (MEDICO_ID_FALLBACK && phoneNumberId && phoneNumberId === WPP_PHONE_ID) return MEDICO_ID_FALLBACK
 
     log.error('getMedicoId: nenhum medico encontrado')
     return ''
   } catch (e) {
     log.error('getMedicoId error:', e)
-    return MEDICO_ID_FALLBACK
+    return ''
   }
 }
 
@@ -694,41 +667,24 @@ export async function POST(req: NextRequest) {
         metadata: { wamid: msg.id }
       })
 
-      // Acumula respostas de pre-consulta no proximo agendamento do paciente
-      const { data: agPre } = await supabase
-        .from('agendamentos')
-        .select('id, pre_consulta_contexto')
-        .eq('medico_id', MEDICO_ID)
-        .eq('pre_consulta_enviada', true)
-        .gte('data_hora', new Date().toISOString())
-        .order('data_hora')
-        .limit(1)
-        .maybeSingle()
-
-      if (agPre) {
-        const atual = (agPre as any).pre_consulta_contexto || ''
-        await supabase.from('agendamentos')
-          .update({ pre_consulta_contexto: atual ? atual + '\n' + texto : texto })
-          .eq('id', (agPre as any).id)
-      }
-
-      // Verifica se tem agendamento com pré-consulta enviada para este paciente
-      const { data: agendPreConsulta } = await supabase
-        .from('agendamentos')
-        .select('id, pre_consulta_contexto')
-        .eq('medico_id', MEDICO_ID)
-        .eq('pre_consulta_enviada', true)
-        .gte('data_hora', new Date().toISOString())
-        .order('data_hora')
-        .limit(1)
-        .maybeSingle()
-
-      if (agendPreConsulta) {
-        const contextoAtual = agendPreConsulta.pre_consulta_contexto || ''
-        const novoContexto = contextoAtual + (contextoAtual ? '\n' : '') + texto
-        await supabase.from('agendamentos')
-          .update({ pre_consulta_contexto: novoContexto })
-          .eq('id', agendPreConsulta.id)
+      // Resposta da pré-consulta: fica no próximo agendamento DESTE paciente, nunca no de outra pessoa
+      if (conversa.paciente_id) {
+        const { data: agPre } = await supabase
+          .from('agendamentos')
+          .select('id, pre_consulta_contexto')
+          .eq('medico_id', MEDICO_ID)
+          .eq('paciente_id', conversa.paciente_id)
+          .eq('pre_consulta_enviada', true)
+          .gte('data_hora', new Date().toISOString())
+          .order('data_hora')
+          .limit(1)
+          .maybeSingle()
+        if (agPre) {
+          const atual = (agPre as any).pre_consulta_contexto || ''
+          await supabase.from('agendamentos')
+            .update({ pre_consulta_contexto: atual ? atual + '\n' + texto : texto })
+            .eq('id', (agPre as any).id)
+        }
       }
 
       // === INTERCEPTADOR PRÉ-ATENDIMENTO ADAPTATIVO ===
@@ -884,6 +840,9 @@ export async function POST(req: NextRequest) {
       // === FIM INTERCEPTADOR ===
 
       if (conversa.modo === 'humano') continue
+      // Sofia fora do plano: a mensagem fica em Mensagens para a equipe responder
+      const clinicaDaConversa = await chaveDoMedico(MEDICO_ID)
+      if (!recursoLiberado(await planoDaClinica(clinicaDaConversa), 'sofia')) continue
 
       const historico = await getHistorico(conversa.id)
       // Enriquece contexto para a Sofia
@@ -929,7 +888,8 @@ export async function POST(req: NextRequest) {
         const { data: medicosDaClinica } = await supabase
           .from('medicos')
           .select('id, nome, especialidade')
-          .eq('ativo', true)
+          .eq('clinica_id', clinicaDaConversa || '00000000-0000-0000-0000-000000000000')
+          .eq('ativo', true).not('cargo', 'in', FILTRO_APOIO)
         const outros = (medicosDaClinica || []).filter((m: any) => m.id !== MEDICO_ID)
         if (outros.length > 0) {
           const listaMedicos = outros.map((m: any) => `${m.nome}${m.especialidade ? ' (' + m.especialidade + ')' : ''}`).join(', ')

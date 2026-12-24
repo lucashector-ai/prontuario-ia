@@ -1,6 +1,7 @@
 'use client'
 /** Evolução por período: indicadores, atendimentos por mês, CIDs, convênios e o PDF mensal (era o antigo Início). */
 
+import { FILTRO_APOIO } from '@/lib/cargos'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { LucideIcon } from '@/components/icones'
@@ -121,7 +122,7 @@ export function Evolucao({ abas }: { abas: React.ReactNode }) {
       setMedico(adminData)
       ;(async () => {
         const { data: meds } = await supabase
-          .from('medicos').select('id, nome').eq('clinica_id', adminData.clinica_id || adminData.id).eq('cargo', 'medico').eq('ativo', true)
+          .from('medicos').select('id, nome').eq('clinica_id', adminData.clinica_id || adminData.id).not('cargo', 'in', FILTRO_APOIO).eq('ativo', true)
         setMedicos(meds || [])
         if (!meds?.length) setCarregando(false)
       })()

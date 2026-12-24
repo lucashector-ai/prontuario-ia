@@ -106,7 +106,7 @@ export default function Inicio() {
   const iniciar = (l: LinhaDia) => {
     if (l.online) return ir('/teleconsulta')
     if (l.atendimento) return ir('/atendimento/consultorio')
-    const p = new URLSearchParams({ paciente_id: l.paciente?.id || '', paciente_nome: l.paciente?.nome || '', paciente_tel: l.paciente?.telefone || '' })
+    const p = new URLSearchParams({ paciente_id: l.paciente?.id || '', paciente_nome: l.paciente?.nome || '', paciente_tel: l.paciente?.telefone || '', medico_id: l.medico_id || '' })
     ir('/nova-consulta?' + p)
   }
   const agir = (l: LinhaDia) => l.acao === 'lembrar' ? ir('/chat') : ir(`/agenda?novo=1&paciente_id=${l.paciente?.id || ''}&medico_id=${l.medico_id}`)
