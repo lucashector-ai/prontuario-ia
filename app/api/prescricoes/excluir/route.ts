@@ -26,9 +26,10 @@ export async function POST(req: NextRequest) {
     const colunaParaBuscar = prescricao_id_numerico ? 'prescricao_id_numerico' : 'prescricao_id_memed'
 
     // O número da Memed pode se repetir em outra clínica: marca só as linhas que a sessão alcança
-    const { data: linhas } = await supabase.from('prescricoes').select('id').eq(colunaParaBuscar, String(idParaBuscar))
+    const { data: linhas } = await supabase.from('prescricoes').select('id, medico_id').eq(colunaParaBuscar, String(idParaBuscar))
     const minhas: string[] = []
-    for (const l of (linhas || []) as { id: string }[]) if (await linhaNoEscopo(ctx, 'prescricoes', l.id)) minhas.push(l.id)
+    // Só quem receitou (ou a conta da clínica) marca como excluída
+    for (const l of (linhas || []) as { id: string; medico_id: string }[]) if ((ctx.tipo === 'clinica' || (ctx.tipo === 'medico' && l.medico_id === ctx.medico_id)) && await linhaNoEscopo(ctx, 'prescricoes', l.id)) minhas.push(l.id)
     if (!minhas.length) return proibido()
 
     const { data, error } = await supabase

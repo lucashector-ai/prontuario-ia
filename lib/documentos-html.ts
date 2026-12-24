@@ -33,17 +33,17 @@ export type DadosDocumento = {
 
 /** Busca clínica, médico (da sessão ou o informado, desde que da clínica) e paciente (da clínica). */
 export async function dadosDoDocumento(ctx: Contexto, p: { medicoId?: string | null; pacienteId?: string | null; pacienteAvulso?: { nome?: string; cpf?: string; data_nascimento?: string } | null }): Promise<DadosDocumento | null> {
-  if (!ctx.clinica_id) return null
+  if (!ctx.clinica_id && ctx.tipo !== 'medico') return null   // médico que atende sozinho não tem clínica
   const medicoId = ctx.tipo === 'medico' ? ctx.medico_id : p.medicoId
   const [{ data: c }, { data: m }, pac] = await Promise.all([
-    db.from('clinicas').select('nome, endereco, telefone').eq('id', ctx.clinica_id).maybeSingle(),
+    ctx.clinica_id ? db.from('clinicas').select('nome, endereco, telefone').eq('id', ctx.clinica_id).maybeSingle() : Promise.resolve({ data: null }),
     medicoId ? db.from('medicos').select('nome, crm, especialidade, clinica_id').eq('id', medicoId).maybeSingle() : Promise.resolve({ data: null }),
     p.pacienteId ? db.from('pacientes').select('nome, cpf, data_nascimento, clinica_id, medico_id').eq('id', p.pacienteId).maybeSingle() : Promise.resolve({ data: null }),
   ])
   const med: any = m
   if (!med || (med.clinica_id && med.clinica_id !== ctx.clinica_id)) return null
   const pa: any = (pac as any)?.data
-  const pacienteOk = pa && (pa.clinica_id === ctx.clinica_id || pa.medico_id === medicoId)
+  const pacienteOk = pa && ((!!ctx.clinica_id && pa.clinica_id === ctx.clinica_id) || pa.medico_id === medicoId)
   const avulso = p.pacienteAvulso || null
   const endereco = (c as any)?.endereco || null
   return {

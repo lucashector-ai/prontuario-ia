@@ -18,6 +18,7 @@ import { supabase } from '@/lib/supabase'
 import { lerAoVivo } from '@/lib/transcricao/aoVivo'
 import { lerConversa } from '@/lib/transcricao/papeis'
 import { useTranscricao } from '@/lib/transcricao/useTranscricao'
+import type { Ditos } from '@/lib/consulta/ditos'
 import { podeAssinar, salvarProntuario, textoParaSalvar, type Assinatura } from './assinatura'
 import { consultasDoDemo } from './demo'
 
@@ -26,7 +27,9 @@ export type CampoSoap = 'subjetivo' | 'objetivo' | 'avaliacao' | 'plano'
 export type Prontuario = {
   subjetivo?: string; objetivo?: string; avaliacao?: string; plano?: string; receita?: string | null
   cids?: { codigo: string; descricao: string; justificativa?: string }[]; hipoteses?: { nome: string; probabilidade?: string; justificativa?: string }[]
-  alertas?: string[]; resumo_copiloto?: string; secoes?: { titulo: string; conteudo: string }[]; [k: string]: any
+  alertas?: string[]; resumo_copiloto?: string; secoes?: { titulo: string; conteudo: string }[]
+  ditos?: Ditos   // atestado e exames falados: valem só nesta tela, não vão para o banco
+  [k: string]: any
 }
 export const PARTES: { campo: CampoSoap; titulo: string }[] = [
   { campo: 'subjetivo', titulo: 'Queixa e história' }, { campo: 'objetivo', titulo: 'Exame físico' }, { campo: 'avaliacao', titulo: 'Avaliação' }, { campo: 'plano', titulo: 'Conduta' },
@@ -172,7 +175,7 @@ export function useConsulta({ medicoId, pacienteId, especialidade, chave, modelo
     try {
       const r = await fetch('/api/consultas', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...p, medico_id: medicoId, transcricao: texto, paciente_id: pacienteId || null, ...camposConsentimento(daGravacao && autorizou) }),
+        body: JSON.stringify({ ...p, ditos: undefined, medico_id: medicoId, transcricao: texto, paciente_id: pacienteId || null, ...camposConsentimento(daGravacao && autorizou) }),
       })
       const d = await r.json().catch(() => null)
       if (!d?.id) throw new Error(d?.error)
@@ -195,7 +198,7 @@ export function useConsulta({ medicoId, pacienteId, especialidade, chave, modelo
   }
   const edicao = useRef(0)
   const mudar = (f: (p: Prontuario) => Prontuario) => { edicao.current++; setProntuario(p => p && f(p)); setEditado(true) }
-  const editar = (campo: CampoSoap, valor: string) => mudar(p => ({ ...p, [campo]: valor }))
+  const editar = (campo: CampoSoap | 'receita', valor: string) => mudar(p => ({ ...p, [campo]: valor }))
   const editarSecao = (i: number, conteudo: string) => mudar(p => ({ ...p, secoes: (p.secoes || []).map((s, j) => j === i ? { ...s, conteudo } : s) }))
 
   /** Salva o que está na tela. Devolve o id da consulta, ou null se não deu. */

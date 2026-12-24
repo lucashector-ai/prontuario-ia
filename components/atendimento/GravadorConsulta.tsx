@@ -81,7 +81,7 @@ export function GravadorConsulta({ chave, medico, paciente, pessoa, abrirLogo, o
             <Button size="lg" variant="ghost" icon={Type} onClick={() => setEscrevendo(true)}>Escrever ou colar o texto</Button>
             <Button size="lg" variant="ghost" icon={ClipboardList} aria-expanded={documentos} onClick={() => setDocumentos(d => !d)}>Receita, atestado e exames</Button>
           </div>
-          {documentos && <div className="nc-guardado"><BotaoMemed onClick={receita.receitar} /><ExamesEAtestado medico={medico} pacienteId={pacienteId} avulso={receita.avulso} prontuario={null} /></div>}
+          {documentos && <div className="nc-guardado"><BotaoMemed onClick={() => receita.receitar()} /><ExamesEAtestado medico={medico} pacienteId={pacienteId} avulso={receita.avulso} prontuario={null} /></div>}
         </Card>
       )}
       {c.estado === 'ouvindo' && <CartaoOuvindo c={c} onTelaCheia={() => setMinimizada(false)} />}

@@ -34,7 +34,8 @@ export async function POST(req: NextRequest) {
     if (!ctx) return naoAutenticado()
     if (ctx.tipo === 'atendente') return proibido()
     const body: Record<string, any> = await req.json()
-    for (const c of ['id', 'criado_em', 'assinado_em', 'assinado_por']) delete body[c]
+    // `ditos` (atestado e exames falados) serve só para a tela
+    for (const c of ['id', 'criado_em', 'assinado_em', 'assinado_por', 'ditos']) delete body[c]
     body.assinatura = 'rascunho'
     // Médico: da sessão (médico) ou da clínica da sessão; paciente: da mesma clínica
     if (ctx.tipo === 'medico' && !ctx.clinica_id) body.medico_id = ctx.medico_id

@@ -190,7 +190,9 @@ export async function fazerCheckin(ctx: Contexto, p: {
       const e = existente as any, agora = new Date().toISOString()
       const status = !e.risco && await usaTriagem(ctx, e.setor_id) ? 'aguardando_triagem' : 'aguardando'
       await db.from('atendimentos').update({ status, chegada_em: agora, chamado_em: null, chamadas: 0, atualizado_em: agora }).eq('id', e.id).eq('status', 'cancelado')
-      return { atendimento: await carregarAtendimento(ctx, e.id), jaExistia: false }
+      const de_volta = await carregarAtendimento(ctx, e.id)
+      await avisarMedicoDaChegada(ctx, de_volta)
+      return { atendimento: de_volta, jaExistia: false }
     }
 
     const { data: ag } = await db.from('agendamentos').select('id, medico_id, paciente_id, data_hora, status').eq('id', p.agendamentoId).maybeSingle()
@@ -236,8 +238,26 @@ export async function fazerCheckin(ctx: Contexto, p: {
   if (p.agendamentoId) {
     await db.from('agendamentos').update({ status: 'confirmado' }).eq('id', p.agendamentoId).in('status', ['agendado', 'confirmacao_enviada'])
   }
-  return { atendimento: await carregarAtendimento(ctx, (data as any).id), jaExistia: false }
+  const novo = await carregarAtendimento(ctx, (data as any).id)
+  await avisarMedicoDaChegada(ctx, novo)
+  return { atendimento: novo, jaExistia: false }
 }
+
+/** O paciente chegou: o médico dele (e só ele) recebe o aviso no canto da tela e no sino, esteja onde estiver. */
+async function avisarMedicoDaChegada(ctx: Contexto, at: Atendimento) {
+  if (ctx.medicoId === at.medico_id && !['whatsapp', 'portal'].includes(at.origem)) return   // foi o próprio médico que confirmou
+  const hora = at.horario_previsto ? new Date(at.horario_previsto).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : null
+  const { error } = await db.from('notificacoes_medico').insert({
+    medico_id: at.medico_id, paciente_id: at.paciente_id, agendamento_id: at.agendamento_id, tipo: 'paciente_chegou', lida: false,
+    titulo: `${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || 'Seu paciente'} chegou`,
+    descricao: `${hora ? `Marcado para ${hora}` : 'Encaixe'}. ${at.status === 'aguardando_triagem' ? 'Vai passar pela triagem antes.' : 'Está esperando você chamar.'}`,
+    link: '/atendimento/consultorio',
+  })
+  if (error) log.warn('[atendimento] aviso de chegada', error.message)
+}
+/** Depois de chamado, o aviso de chegada não tem mais o que dizer. */
+const lerAvisos = (tipos: string[], at: { medico_id: string; paciente_id: string | null }) => at.paciente_id
+  ? db.from('notificacoes_medico').update({ lida: true }).in('tipo', tipos).eq('medico_id', at.medico_id).eq('paciente_id', at.paciente_id).eq('lida', false) : null
 
 // ── Chamada ──────────────────────────────────────────────────────────────────
 
@@ -275,6 +295,7 @@ export async function chamar(ctx: Contexto, p: {
   }
 
   const at = await carregarAtendimento(ctx, alvo.id)
+  await lerAvisos(['paciente_chegou'], at)
   const pecas = await pecasDaClinica(ctx.clinica)
   const local = consultorio?.nome || at.consultorio?.nome || null
   if (!pecas.tv || !(await registrarChamada(ctx, at, consultorio, pecas))) await avisarRecepcaoDaChamada(ctx, at, local)
@@ -377,9 +398,8 @@ export async function mudarAtendimento(ctx: Contexto, id: string, acao: AcaoAten
   const { data } = await db.from('atendimentos').update(campos).eq('id', id).in('status', t.de).select('id').maybeSingle()
   if (!data) throw new ErroAtendimento(`Não dá para ${acao.replace('_', ' ')}: o atendimento está "${atual.status}".`, 409)
 
-  // O paciente já entrou, faltou ou saiu da fila: o aviso "Chamar Fulano" da recepção perde o sentido
-  if (atual.paciente_id) await db.from('notificacoes_medico').update({ lida: true })
-    .eq('tipo', 'paciente_chamado').eq('medico_id', atual.medico_id).eq('paciente_id', atual.paciente_id).eq('lida', false)
+  // O paciente já entrou, faltou ou saiu da fila: os avisos "Chamar Fulano" e "Fulano chegou" perdem o sentido
+  await lerAvisos(['paciente_chamado', 'paciente_chegou'], atual)
 
   if (acao === 'finalizar') {
     if (atual.agendamento_id) await db.from('agendamentos').update({ status: 'realizado' }).eq('id', atual.agendamento_id)
@@ -724,7 +744,7 @@ export async function fichaCompleta(ctx: Contexto, pacienteId: string) {
       faltas,
       comparecimento: passados.length ? Math.round(((passados.length - faltas) / passados.length) * 100) : null,
       ultima_consulta: consultas.data?.[0]?.data_hora || consultas.data?.[0]?.criado_em || null,
-      proximo: ags.filter((a: any) => new Date(a.data_hora).getTime() >= agora && !['cancelado', 'faltou'].includes(a.status)).at(-1) || null,
+      proximo: ags.filter((a: any) => new Date(a.data_hora).getTime() >= agora && !['cancelado', 'faltou', 'realizado'].includes(a.status)).at(-1) || null,
     },
   }
 }

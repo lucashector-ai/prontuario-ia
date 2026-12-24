@@ -220,7 +220,7 @@ function Detalhe({ linha, medico, nomeMedico, onMudou, onAssinou, onExcluir, onV
           </div>
         )}
         {c.falhou && <p className="hs-erro" role="alert"><CircleAlert size={17} aria-hidden /><span>{c.falhou}</span><Button size="sm" variant="secondary" onClick={() => c.salvar()} disabled={c.salvando}>Salvar de novo</Button></p>}
-        <div className="hs-abas"><Tabs style={{ marginBottom: 0 }} ativa={aba} onChange={setAba} tabs={[{ id: 'pront', label: 'Prontuário' }, ...(receita ? [{ id: 'rx', label: 'Prescrição' }] : []), ...(conversa ? [{ id: 'tx', label: 'Transcrição' }] : [])]} /></div>
+        <div className="hs-abas"><Tabs style={{ marginBottom: 0 }} ativa={aba} onChange={setAba} tabs={[{ id: 'pront', label: 'Prontuário' }, ...(receita ? [{ id: 'rx', label: 'Remédios ditos' }] : []), ...(conversa ? [{ id: 'tx', label: 'Transcrição' }] : [])]} /></div>
         <div className="hs-miolo">
           {aba === 'pront' && <ProntuarioCard prontuario={p} onEditar={escreve ? c.editar : undefined} onEditarSecao={escreve ? c.editarSecao : undefined} />}
           {aba === 'rx' && <p className="hs-texto">{receita}</p>}

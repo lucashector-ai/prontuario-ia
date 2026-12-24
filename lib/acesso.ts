@@ -10,6 +10,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { sessaoDaRequisicao } from '@/lib/sessao-servidor'
+import { ehApoio } from '@/lib/cargos'
 import { supabaseServidor as db } from '@/lib/servidor'
 
 export type Contexto = {
@@ -53,6 +54,17 @@ export async function alcancaPaciente(ctx: Contexto, pacienteId: unknown): Promi
   const { data } = await db.from('pacientes').select('clinica_id, medico_id').eq('id', pacienteId).maybeSingle()
   if (!data) return false
   return (!!ctx.clinica_id && data.clinica_id === ctx.clinica_id) || alcancaMedico(ctx, data.medico_id)
+}
+
+/**
+ * Receita, atestado e pedido de exames saem no nome de um médico: só ele mesmo ou a conta da clínica dele.
+ * Recepção e enfermagem têm login na tabela de médicos, mas não emitem; colega e atendente do chat também não.
+ */
+export async function podeEmitir(ctx: Contexto, medicoId: unknown): Promise<boolean> {
+  if (ctx.tipo === 'atendente' || typeof medicoId !== 'string' || !medicoId) return false
+  if (ctx.tipo === 'medico' && ctx.medico_id !== medicoId) return false
+  const { data } = await db.from('medicos').select('cargo, clinica_id').eq('id', medicoId).maybeSingle()
+  return !!data && !ehApoio(data.cargo) && (ctx.tipo === 'medico' || (!!ctx.clinica_id && data.clinica_id === ctx.clinica_id))
 }
 
 /** Excluir paciente apaga o histórico: só o gestor da clínica, o profissional do paciente ou o autônomo. */

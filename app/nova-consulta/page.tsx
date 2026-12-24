@@ -219,7 +219,7 @@ function NovaConsulta() {
           {paciente?.id && <ResumoPreConsulta pacienteId={paciente.id} medicoId={medico.id} demo={ehDemo()} />}
           <Card titulo="Sem gravar">
             <p className="nc-apoio" style={{ margin: '0 0 12px' }}>Receita, atestado e pedido de exames não precisam de gravação.</p>
-            <BotaoMemed onClick={receita.receitar} />
+            <BotaoMemed onClick={() => receita.receitar()} />
             <ExamesEAtestado medico={medico} pacienteId={paciente?.id || null} avulso={receita.avulso} prontuario={null} />
           </Card>
         </>}

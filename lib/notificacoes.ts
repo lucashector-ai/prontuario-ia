@@ -43,6 +43,7 @@ export function estiloDaNotificacao(n: Pick<Notificacao, 'tipo' | 'titulo'>): { 
     case 'resumo_dia': return { icon: Sun, cor: T.data.orange }
     case 'saida_recepcao': return { icon: DoorOpen, cor: T.data.orange }
     case 'paciente_chamado': return { icon: Megaphone, cor: T.brand.primary }
+    case 'paciente_chegou': return { icon: DoorOpen, cor: T.brand.primary }
     case 'triagem_urgente': return { icon: Siren, cor: T.status.danger }
     case 'atraso_medico': return { icon: AlarmClock, cor: T.data.orange }
     default: return { icon: Bell, cor: T.brand.primary }

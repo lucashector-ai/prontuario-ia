@@ -58,6 +58,13 @@ export async function anexosDoPaciente(pacienteId: string, comLink = false) {
   }))
 }
 
+/** Para a ficha: tudo que foi emitido, liberado no portal ou não. */
+export async function documentosDaFicha(pacienteId: string) {
+  const { data } = await db.from('documentos_paciente').select('id, tipo, titulo, criado_em, liberado_portal')
+    .eq('paciente_id', pacienteId).order('criado_em', { ascending: false }).limit(30)
+  return (data || []) as any[]
+}
+
 export async function documentosLiberados(pacienteId: string) {
   const { data } = await db.from('documentos_paciente').select('id, tipo, titulo, criado_em')
     .eq('paciente_id', pacienteId).eq('liberado_portal', true).order('criado_em', { ascending: false }).limit(30)
@@ -69,8 +76,8 @@ export async function documentoDoPaciente(pacienteId: string, documentoId: strin
   return (data as any)?.html as string | undefined
 }
 
-/** Guarda o documento emitido para o paciente ver no portal (pedido pela tela com liberar_portal). */
-export async function guardarDocumento(ctx: ContextoAcesso, p: { pacienteId?: string | null; medicoId?: string | null; tipo: string; titulo: string; html: string }) {
+/** Guarda o documento emitido na ficha. `liberado`: o paciente também vê no portal. */
+export async function guardarDocumento(ctx: ContextoAcesso, p: { pacienteId?: string | null; medicoId?: string | null; tipo: string; titulo: string; html: string; liberado: boolean }) {
   if (!p.pacienteId) return
   const { data: pac } = await db.from('pacientes').select('clinica_id, medico_id').eq('id', p.pacienteId).maybeSingle()
   const pa: any = pac
@@ -80,5 +87,6 @@ export async function guardarDocumento(ctx: ContextoAcesso, p: { pacienteId?: st
     || (ctx.clinica_id && pa.medico_id && (await medicoDaClinica(pa.medico_id, ctx.clinica_id)))
   if (!daClinica) return
   // O botão "Imprimir" no topo do documento não faz sentido no portal: vira impressão do próprio paciente
-  await db.from('documentos_paciente').insert({ paciente_id: p.pacienteId, clinica_chave: chave, medico_id: p.medicoId || ctx.medico_id || null, tipo: p.tipo, titulo: p.titulo, html: p.html })
+  const { error } = await db.from('documentos_paciente').insert({ liberado_portal: p.liberado, paciente_id: p.pacienteId, clinica_chave: chave, medico_id: p.medicoId || ctx.medico_id || null, tipo: p.tipo, titulo: p.titulo, html: p.html })
+  if (error) throw error
 }

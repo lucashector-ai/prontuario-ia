@@ -1,201 +1,49 @@
 'use client'
-import { log } from '@/lib/logger'
-
-import { useEffect, useState } from 'react'
+/** Abre a receita da Memed para um paciente. O módulo em si (script, avisos, envio) está em lib/memed/modulo. */
+import { useEffect, useRef, useState } from 'react'
+import { notificar } from '@/components/ui/dialogos'
+import type { ItemReceita } from '@/lib/consulta/ditos'
 import { tokens } from '@/lib/design-tokens'
+import { log } from '@/lib/logger'
+import { abrirMemed, ErroMemed, faltaNoCadastro, fecharMemed, type PacienteMemed } from '@/lib/memed/modulo'
 
-const MEMED_SCRIPT_URL = process.env.NEXT_PUBLIC_MEMED_SCRIPT_URL ||
-  'https://integrations.memed.com.br/modulos/plataforma.sinapse-prescricao/build/sinapse-prescricao.min.js'
-
-declare global {
-  interface Window {
-    MdSinapsePrescricao?: any
-    MdHub?: any
-  }
-}
-
-interface PacienteMemed {
-  /** ID externo do paciente (UUID do Clinical 360) */
-  id: string
-  nome: string
-  cpf?: string | null
-  data_nascimento?: string | null  // ISO YYYY-MM-DD
-  sexo?: string | null
-  telefone?: string | null
-  email?: string | null
-  endereco?: string | null
-  cidade?: string | null
-}
+const NAO_ABRIU = 'Não foi possível abrir a receita Memed agora. Tente de novo em instantes. Se continuar, fale com o suporte.'
 
 interface Props {
   medicoId: string
   paciente: PacienteMemed
+  /** Remédios ditos na consulta: entram como rascunho e o médico confere na Memed. */
+  itens?: ItemReceita[]
   onClose?: () => void
+  /** Pode ser chamado mais de uma vez: o médico corrige e emite de novo sem fechar. */
   onPrescricaoGerada?: (dados: any) => void
 }
 
-export function MemedPrescricao({ medicoId, paciente, onClose, onPrescricaoGerada }: Props) {
+export function MemedPrescricao({ medicoId, paciente, itens, onClose, onPrescricaoGerada }: Props) {
   const [estado, setEstado] = useState<'carregando' | 'pronto' | 'erro'>('carregando')
   const [erro, setErro] = useState('')
+  const fechar = useRef(onClose); fechar.current = onClose
 
   useEffect(() => {
-    let abortou = false
-
-    const carregar = async () => {
+    let saiu = false
+    ;(async () => {
       try {
-        // 1. Busca token do prescritor
-        const tokRes = await fetch('/api/memed/prescritor', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ medico_id: medicoId }),
-        })
-        const tokData = await tokRes.json()
-        if (abortou) return
-        if (!tokRes.ok || !tokData.token) {
-          setErro(tokData.error || 'Não foi possível abrir a receita Memed agora. Tente de novo em instantes. Se continuar, fale com o suporte.')
-          setEstado('erro')
-          return
-        }
-
-        // 2. Carrega script Memed com data-token
-        // Remove qualquer script Memed anterior (caso paciente trocou)
-        const scriptAnterior = document.querySelector('script[data-memed]')
-        if (scriptAnterior) scriptAnterior.remove()
-
-        const script = document.createElement('script')
-        script.src = MEMED_SCRIPT_URL
-        script.async = true
-        script.setAttribute('data-token', tokData.token)
-        script.setAttribute('data-memed', 'true')
-
-        script.onerror = () => {
-          if (abortou) return
-          log.error('[Memed] falha ao carregar o script')
-          setErro('Não foi possível abrir a receita Memed agora. Tente de novo em instantes. Se continuar, fale com o suporte.')
-          setEstado('erro')
-        }
-
-        document.body.appendChild(script)
-
-        // 3. Aguarda evento 'core:moduleInit' pra saber quando módulo prescrição está pronto
-        const checkReady = setInterval(() => {
-          if (abortou) { clearInterval(checkReady); return }
-          if (window.MdSinapsePrescricao?.event?.add) {
-            clearInterval(checkReady)
-            inicializarPrescricao(tokData.token)
-          }
-        }, 200)
-
-        // Timeout de 30s pra não ficar travado (mas usa flag local pra evitar race condition)
-        let prontoOuErro = false
-        const timeoutId = setTimeout(() => {
-          clearInterval(checkReady)
-          if (!abortou && !prontoOuErro) {
-            log.error('[Memed] timeout de 30s ao carregar')
-            setErro('A receita Memed demorou demais para abrir. Feche e abra de novo.')
-            setEstado('erro')
-          }
-        }, 30000)
-        // Marca quando o módulo carrega — usado dentro do core:moduleInit pra cancelar timeout
-        ;(window as any).__memedReadyMark = () => { prontoOuErro = true; clearTimeout(timeoutId) }
-      } catch (e: any) {
-        if (abortou) return
-        log.error('[Memed] erro ao iniciar:', e)
-        setErro('Não foi possível abrir a receita Memed agora. Tente de novo em instantes. Se continuar, fale com o suporte.')
-        setEstado('erro')
+        const r = await fetch('/api/memed/prescritor', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ medico_id: medicoId }) })
+        const d = await r.json().catch(() => null)
+        if (saiu) return
+        if (!r.ok || !d?.token) throw new ErroMemed(d?.error || NAO_ABRIU)
+        await abrirMemed({ medicoId, token: d.token, paciente, itens, desistiu: () => saiu, aoGerar: onPrescricaoGerada, aoFechar: () => fechar.current?.() })
+        if (saiu) return
+        setEstado('pronto')
+        const falta = faltaNoCadastro(paciente)
+        if (falta.length) notificar(`Falta ${falta.join(' e ')} no cadastro. A receita digital precisa disso para ser emitida.`, 'info')
+      } catch (e) {
+        if (saiu) return
+        log.error('[Memed] não abriu:', e)
+        setErro(e instanceof ErroMemed ? e.message : NAO_ABRIU); setEstado('erro')
       }
-    }
-
-    const inicializarPrescricao = (token: string) => {
-      const md = window.MdSinapsePrescricao
-      if (!md) return
-
-      md.event.add('core:moduleInit', async (module: any) => {
-        if (module.name !== 'plataforma.prescricao') return
-        if (abortou) return
-
-        try {
-          // Configura paciente
-          const sexoMemed = paciente.sexo === 'F' ? 'Feminino' : paciente.sexo === 'M' ? 'Masculino' : (paciente.sexo || 'Masculino')
-
-          const dataNasc = paciente.data_nascimento
-            ? formatDataMemed(paciente.data_nascimento)
-            : undefined
-
-          const cpfLimpo = (paciente.cpf || '').replace(/\D/g, '')
-          const telLimpo = (paciente.telefone || '').replace(/\D/g, '')
-
-          const dadosPaciente: any = {
-            idExterno: paciente.id,
-            nome: paciente.nome,
-            sexo: sexoMemed,
-          }
-          if (cpfLimpo.length === 11) dadosPaciente.cpf = cpfLimpo
-          if (dataNasc) dadosPaciente.data_nascimento = dataNasc
-          if (telLimpo) dadosPaciente.telefone = telLimpo
-          if (paciente.email) dadosPaciente.email = paciente.email
-          if (paciente.endereco) dadosPaciente.endereco = paciente.endereco
-          if (paciente.cidade) dadosPaciente.cidade = paciente.cidade
-
-          await window.MdHub.command.send('plataforma.prescricao', 'setPaciente', dadosPaciente)
-
-          // Marca como pronto pra cancelar timeout pendente
-          if ((window as any).__memedReadyMark) (window as any).__memedReadyMark()
-
-          // Mostra módulo de prescrição
-          window.MdHub.module.show('plataforma.prescricao')
-
-          // Listener pra capturar prescrição gerada
-          if (window.MdHub.event?.add) {
-            window.MdHub.event.add('prescricaoImpressa', (dados: any) => {
-              log.info('[Memed] Prescrição gerada:', dados)
-              if (onPrescricaoGerada) onPrescricaoGerada(dados)
-            })
-
-            // Listener pra prescricao excluida (Memed compliance)
-            // Memed envia: numero (id numerico) OU objeto { prescricao: { id, prescriptionUuid } }
-            window.MdHub.event.add('prescricaoExcluida', (dados: any) => {
-              log.info('[Memed] Prescrição excluída:', dados)
-              
-              // Detecta se é numero ou objeto
-              let idNumerico: string | null = null
-              let uuid: string | null = null
-              
-              if (typeof dados === 'number' || typeof dados === 'string') {
-                idNumerico = String(dados)
-              } else if (typeof dados === 'object' && dados !== null) {
-                idNumerico = dados?.prescricao?.id ? String(dados.prescricao.id) : (dados?.id ? String(dados.id) : null)
-                uuid = dados?.prescricao?.prescriptionUuid || dados?.prescriptionUuid || null
-              }
-              
-              if (idNumerico || uuid) {
-                fetch('/api/prescricoes/excluir', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    prescricao_id_memed: uuid,
-                    prescricao_id_numerico: idNumerico,
-                    dados_memed: dados,
-                  }),
-                }).catch(err => log.error('Erro ao marcar prescricao como excluida:', err))
-              }
-            })
-          }
-
-          setEstado('pronto')
-        } catch (err: any) {
-          log.error('[Memed] erro setPaciente:', err)
-          setErro('Não foi possível enviar os dados do paciente para a Memed. Feche e abra de novo.')
-          setEstado('erro')
-        }
-      })
-    }
-
-    carregar()
-
-    return () => {
-      abortou = true
-    }
+    })()
+    return () => { saiu = true; fecharMemed() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [medicoId, paciente.id])
 
@@ -263,18 +111,4 @@ export function MemedPrescricao({ medicoId, paciente, onClose, onPrescricaoGerad
       )}
     </div>
   )
-}
-
-// Memed exige formato DD/MM/YYYY
-function formatDataMemed(iso: string): string | undefined {
-  try {
-    const d = new Date(iso)
-    if (isNaN(d.getTime())) return undefined
-    const dd = String(d.getDate()).padStart(2, '0')
-    const mm = String(d.getMonth() + 1).padStart(2, '0')
-    const yyyy = d.getFullYear()
-    return `${dd}/${mm}/${yyyy}`
-  } catch {
-    return undefined
-  }
 }

@@ -1,10 +1,10 @@
 'use client'
-/** Ficha do paciente: arquivos que ele enviou pelo portal e documentos liberados para ele. */
+/** Ficha do paciente: arquivos que ele enviou pelo portal e documentos emitidos para ele. */
 import { useEffect, useState } from 'react'
 import { FileText, Paperclip } from '@/components/icones'
 import { Card, Icon } from '@/components/ui'
 
-type Dados = { anexos: { id: string; nome_arquivo: string; criado_em: string; url: string | null }[]; documentos: { id: string; titulo: string; criado_em: string }[] }
+type Dados = { anexos: { id: string; nome_arquivo: string; criado_em: string; url: string | null }[]; documentos: { id: string; titulo: string; criado_em: string; liberado_portal?: boolean }[] }
 
 export function ArquivosDoPaciente({ pacienteId }: { pacienteId: string }) {
   const [d, setD] = useState<Dados | null>(null)
@@ -20,7 +20,7 @@ export function ArquivosDoPaciente({ pacienteId }: { pacienteId: string }) {
         {d.anexos.map(a => <li key={a.id} style={LINHA}><Icon icon={Paperclip} size={17} color="var(--icone)" />
           <span style={NOME}>{a.url ? <a href={a.url} target="_blank" rel="noreferrer" style={{ color: 'var(--azul-texto)', fontWeight: 500 }}>{a.nome_arquivo}</a> : a.nome_arquivo}</span>
           <span style={{ color: 'var(--texto-3)', fontSize: 13 }}>Enviado pelo paciente em {data(a.criado_em)}</span></li>)}
-        {d.documentos.map(x => <li key={x.id} style={LINHA}><Icon icon={FileText} size={17} color="var(--icone)" /><span style={NOME}>{x.titulo}</span><span style={{ color: 'var(--texto-3)', fontSize: 13 }}>No portal desde {data(x.criado_em)}</span></li>)}
+        {d.documentos.map(x => <li key={x.id} style={LINHA}><Icon icon={FileText} size={17} color="var(--icone)" /><span style={NOME}>{x.titulo}</span><span style={{ color: 'var(--texto-3)', fontSize: 13 }}>{x.liberado_portal === false ? 'Feito em' : 'No portal desde'} {data(x.criado_em)}</span></li>)}
       </ul>
     </Card>
   )

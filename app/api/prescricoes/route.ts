@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { foraDoEscopo } from '@/lib/escopo'
 import { createClient } from '@supabase/supabase-js'
-import { contextoDaRequisicao, regraDoProntuario } from '@/lib/acesso'
+import { contextoDaRequisicao, podeEmitir, proibido, regraDoProntuario } from '@/lib/acesso'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -20,6 +20,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'paciente_id e medico_id sao obrigatorios' }, { status: 400 })
     }
 
+    // Receita é ato do médico: ele guarda a própria, ou a conta da clínica guarda a que foi feita nela
+    const ctx = await contextoDaRequisicao(req)
+    if (!ctx || !(await podeEmitir(ctx, medico_id))) return proibido('Só o médico que receitou pode guardar esta receita.')
+
     // Extrai IDs Memed da prescricao
     // Estrutura: { alterada, prescricao: { id (numerico), prescriptionUuid, documents[], medicamentos[], ... }, reimpressao }
     const presc = dados_memed?.prescricao || dados_memed || {}
@@ -28,19 +32,15 @@ export async function POST(req: NextRequest) {
     
     const pdf_url = presc.url_pdf || presc.pdf_url || null
 
-    const { data, error } = await supabase
-      .from('prescricoes')
-      .insert({
-        paciente_id,
-        medico_id,
-        clinica_id: clinica_id || null,
-        prescricao_id_memed,
-        prescricao_id_numerico,
-        dados_memed: dados_memed || null,
-        pdf_url,
-      })
-      .select()
-      .single()
+    // Reimprimir a mesma receita na Memed avisa de novo: atualiza a linha em vez de repetir na ficha
+    const { data: ja } = prescricao_id_numerico
+      ? await supabase.from('prescricoes').select('id').eq('prescricao_id_numerico', prescricao_id_numerico).eq('medico_id', medico_id).eq('paciente_id', paciente_id).limit(1).maybeSingle()
+      : { data: null }
+    const { data, error } = ja
+      ? await supabase.from('prescricoes').update({ dados_memed: dados_memed || null, ...(pdf_url ? { pdf_url } : {}) }).eq('id', (ja as any).id).select().single()
+      : await supabase.from('prescricoes').insert({
+          paciente_id, medico_id, clinica_id: clinica_id || null, prescricao_id_memed, prescricao_id_numerico, dados_memed: dados_memed || null, pdf_url,
+        }).select().single()
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ prescricao: data })

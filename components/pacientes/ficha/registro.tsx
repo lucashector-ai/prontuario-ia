@@ -42,7 +42,8 @@ export function Registro({ c, medico, pdf, children }: { c: any; medico?: string
         {pdf}
       </header>
       {Array.isArray(c.alertas) && c.alertas.length > 0 && <p className="alerta"><b>Alertas:</b> {c.alertas.map((a: any) => typeof a === 'string' ? a : a?.texto || a?.descricao || '').filter(Boolean).join('; ')}</p>}
-      <dl>{SECOES.map(([k, t]) => <div key={k}><dt>{t}</dt><dd>{c[k] || <span style={{ color: 'var(--texto-3)' }}>Não preenchido</span>}</dd></div>)}</dl>
+      <dl>{SECOES.map(([k, t]) => <div key={k}><dt>{t}</dt><dd>{c[k] || <span style={{ color: 'var(--texto-3)' }}>Não preenchido</span>}</dd></div>)}
+        {c.receita?.trim() && <div><dt>Remédios ditos na consulta</dt><dd>{c.receita}</dd></div>}</dl>
       <HipotesesCard hipoteses={c.hipoteses} />
       {c.cids?.length > 0 && <div><div className="rotulo">CID-10</div><Cids cids={c.cids} completo /></div>}
       {c.transcricao && (

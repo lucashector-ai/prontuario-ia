@@ -31,10 +31,12 @@ async function escopoDaSessao(req: NextRequest): Promise<{ medicos: string[]; oc
     const { data } = await supabase.from('medicos').select('id').eq('clinica_id', s.clinica_id)
     return (data || []).map((m: any) => m.id)
   }
-  if (s.tipo === 'clinica') return { medicos: await daClinica(), ocultar: [] }
+  // "Fulano chegou" é só para o médico dele: quem confirmou a chegada já sabe
+  if (s.tipo === 'clinica') return { medicos: await daClinica(), ocultar: ['paciente_chegou'] }
   if (!s.medico_id) return { medicos: [], ocultar: [] }
   const { data: eu } = await supabase.from('medicos').select('cargo').eq('id', s.medico_id).maybeSingle()
-  if (eu?.cargo === 'recepcionista' || eu?.cargo === 'admin') return { medicos: await daClinica(), ocultar: [] }
+  if (eu?.cargo === 'recepcionista') return { medicos: await daClinica(), ocultar: ['paciente_chegou'] }
+  if (eu?.cargo === 'admin') return { medicos: await daClinica(), ocultar: [] }
   return { medicos: [s.medico_id], ocultar: ['saida_recepcao', 'atraso_medico', 'paciente_chamado'] }
 }
 

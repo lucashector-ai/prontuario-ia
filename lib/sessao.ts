@@ -4,6 +4,7 @@
  */
 
 import { sairDoDemo } from '@/lib/demo'
+import { sairDaMemed } from '@/lib/memed/modulo'
 
 /** Atendente da equipe de chat (login em /login-atendente): só tem acesso ao Chat. */
 export function ehAtendente(): boolean {
@@ -28,6 +29,7 @@ export function guardarToken(token?: string | null) {
 export function sairDaConta(): string {
   const atendente = ehAtendente()
   sairDoDemo()
+  sairDaMemed()
   fetch('/api/logout', { method: 'POST', keepalive: true }).catch(() => {})
   for (const k of ['medico', 'clinica_admin', 'clinica', 'atendente', 'c360_token', 'c360_dev']) {
     try { localStorage.removeItem(k) } catch {}
