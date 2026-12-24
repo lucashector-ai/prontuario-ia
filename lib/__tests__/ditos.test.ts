@@ -1,6 +1,6 @@
 /** O que foi dito na consulta vira rascunho: nada inventado, nada escondido. */
 import { describe, expect, it } from 'vitest'
-import { faltaEmitir, itensDaReceita, receitaComAlergia, separarDitos } from '../consulta/ditos'
+import { comRetencao, faltaEmitir, itensDaReceita, receitaComAlergia, separarDitos } from '../consulta/ditos'
 
 describe('o que a IA ouviu vira rascunho', () => {
   it('dose, uso e duração não ditos ficam marcados, nunca preenchidos', () => {
@@ -26,6 +26,14 @@ describe('depois de emitir', () => {
     const emitidos = itensDaReceita('Amoxicilina 500 mg: 8/8h\nParacetamol 750 mg: se dor')
     expect(faltaEmitir('Amoxicilina 500 mg: 8/8h\nParacetamol 750 mg: se dor', emitidos)).toEqual([])
     expect(faltaEmitir('Amoxicilina 500 mg:  8/8h\nParacetamol 750 mg: se dor, por 3 dias', emitidos)).toEqual([{ nome: 'Paracetamol 750 mg', posologia: 'se dor, por 3 dias' }])
+  })
+})
+
+describe('receita com retenção', () => {
+  it('aponta antibiótico e controlado, e não os comuns', () => {
+    expect(comRetencao('Amoxicilina 500 mg: 8/8h\nParacetamol 750 mg: se dor\nAzitromicina 500 mg: 1 ao dia\nClonazepam 2 mg: à noite')).toEqual(['Amoxicilina 500 mg', 'Azitromicina 500 mg', 'Clonazepam 2 mg'])
+    expect(comRetencao('Ibuprofeno 400 mg\nLosartana 50 mg\nOmeprazol 20 mg\nDipirona 1 g\nCefaliv\nCiclobenzaprina 10 mg')).toEqual([])
+    expect(comRetencao('Cefalexina 500 mg\nCiprofloxacino 500 mg\nDoxiciclina 100 mg\nSertralina 50 mg\nEritromicina')).toHaveLength(5)
   })
 })
 

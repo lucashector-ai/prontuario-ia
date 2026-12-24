@@ -76,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (!tokenSessao()) {
         const destino = logado ? sairDaConta() + '?expirou=1' : '/login'
         // Espera a Memed limpar o que guardou do médico neste computador
-        irDepoisDeSair(destino, d => window.location.replace(d))
+        irDepoisDeSair(destino, d => window.location.replace(d), true)
       }
     } catch {}
   }, [pathname, ehPublica])

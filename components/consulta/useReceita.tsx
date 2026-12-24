@@ -12,8 +12,9 @@ export function useReceita({ medico, medicoId, paciente }: { medico: any; medico
   const [avulso, setAvulso] = useState<any>(null)
   const [aberto, setAberto] = useState<'dados' | 'memed' | null>(null)
   const [texto, setTexto] = useState('')         // remédios ditos na consulta, já conferidos pelo médico
-  const [emitidos, setEmitidos] = useState<ItemReceita[]>([])   // o que já saiu em receita: reabrir não leva de novo
-  const quem = medicoId || medico?.id
+  const [saiu, setSaiu] = useState<{ de?: string; itens: ItemReceita[] }>({ itens: [] })   // o que já saiu em receita, e de quem: reabrir não leva de novo
+  const quem = medicoId || medico?.id, pessoa: string | undefined = paciente?.id || avulso?.id
+  const emitidos = saiu.de === pessoa ? saiu.itens : []
   const modais = <>
     {aberto === 'dados' && (
       <ModalDadosPacienteAvulso onFechar={() => setAberto(null)} onConfirmar={d => { setAvulso({ id: 'avulso-' + Date.now(), ...d, telefone: null, email: null, endereco: null }); setAberto('memed') }} />
@@ -22,7 +23,7 @@ export function useReceita({ medico, medicoId, paciente }: { medico: any; medico
       <MemedPrescricao medicoId={quem} onClose={() => setAberto(null)} itens={faltaEmitir(texto, emitidos)}
         paciente={paciente ? { id: paciente.id, nome: paciente.nome, cpf: paciente.cpf, data_nascimento: paciente.data_nascimento, sexo: paciente.sexo, telefone: paciente.telefone, email: paciente.email, endereco: paciente.endereco, cidade: paciente.cidade } : avulso}
         onPrescricaoGerada={dados => {
-          setEmitidos(l => [...l, ...itensDaReceita(texto)])
+          setSaiu(s => ({ de: pessoa, itens: [...(s.de === pessoa ? s.itens : []), ...itensDaReceita(texto)] }))
           if (!paciente?.id) { notificar('Receita feita. Como o paciente não tem cadastro, ela fica guardada só na Memed.', 'info'); return }
           // Guarda a receita no banco (exigência da Memed)
           fetch('/api/prescricoes', {
@@ -38,5 +39,5 @@ export function useReceita({ medico, medicoId, paciente }: { medico: any; medico
     if (ehDemo()) { avisoDemo('Demonstração: a receita Memed abre só na conta real.'); return }
     setTexto(remedios || ''); setAberto(paciente ? 'memed' : 'dados')
   }
-  return { receitar, modais, avulso, limpar: () => { setAvulso(null); setAberto(null); setTexto(''); setEmitidos([]) } }
+  return { receitar, modais, avulso, limpar: () => { setAvulso(null); setAberto(null); setTexto(''); setSaiu({ itens: [] }) } }
 }

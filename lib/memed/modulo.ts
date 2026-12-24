@@ -156,8 +156,9 @@ let saida: Promise<void> | null = null
  * Leva para o login depois de sair. Se a Memed foi usada, abre a página do zero: o módulo dela fica preso
  * ao médico anterior até a página recarregar, e a próxima pessoa não conseguiria receitar.
  */
-export async function irDepoisDeSair(destino: string, navegar: (d: string) => void) {
+export async function irDepoisDeSair(destino: string, navegar: (d: string) => void, jaRecarrega = false) {
   if (!saida) { navegar(destino); return }
   await Promise.race([saida, new Promise(ok => setTimeout(ok, 800))])
-  window.location.assign(destino)
+  if (jaRecarrega) navegar(destino)   // quem chama já abre a página do zero (e sem deixar a tela vencida no Voltar)
+  else window.location.assign(destino)
 }

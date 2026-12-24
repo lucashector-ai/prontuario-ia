@@ -86,6 +86,8 @@ describe('módulo da Memed', () => {
     expect(navegar).toHaveBeenCalledWith('/login')
     await abrir(JOANA); m.sairDaMemed(); await m.irDepoisDeSair('/login', navegar)
     expect([navegar.mock.calls.length, assign.mock.calls]).toEqual([1, [['/login']]])
+    const trocar = vi.fn(); await m.irDepoisDeSair('/login?expirou=1', trocar, true)
+    expect([trocar.mock.calls, assign.mock.calls.length]).toEqual([[['/login?expirou=1']], 1])
   })
   it('não abre no nome de outro médico sem recarregar a página', async () => {
     await abrir(JOANA)

@@ -8,7 +8,7 @@ import { ProntuarioCard } from '@/components/ProntuarioCard'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import ConversaConsulta from '@/components/ia/ConversaConsulta'
 import { registrarAcesso } from '@/lib/auditoria'
-import { receitaComAlergia } from '@/lib/consulta/ditos'
+import { comRetencao, receitaComAlergia } from '@/lib/consulta/ditos'
 import { copiarTexto } from '@/lib/copiar'
 import { avisoDemo, ehDemo } from '@/lib/demo'
 import { SeloAssinatura, seguirComRascunho } from './assinatura'
@@ -70,6 +70,7 @@ export function CartaoRevisao({ c, aba, onAba, medico, pessoa, pacienteId, avuls
   const situacao = c.salvando ? 'Salvando…' : c.falhou ? '' : c.editado ? 'Mudanças por salvar' : c.assinatura === 'rascunho' ? 'Salvo' : ''
   const alergias = pessoa?.alergias || []
   const conflitos = receitaComAlergia(p.receita, alergias)
+  const retidos = comRetencao(p.receita)
   const emTexto = conflitos.map(x => `${x.remedio} (alergia a ${x.alergia})`).join('; ')
   const receitar = async () => {
     if (conflitos.length && !(await confirmar({ titulo: 'Remédio com alergia registrada', mensagem: `${pessoa!.primeiro}: ${emTexto}. Confira antes de continuar.`, confirmar: 'Levar mesmo assim', cancelar: 'Voltar e corrigir', perigo: true }))) return
@@ -121,7 +122,8 @@ export function CartaoRevisao({ c, aba, onAba, medico, pessoa, pacienteId, avuls
                 <Textarea value={p.receita || ''} onChange={e => c.editar('receita', e.target.value)} rows={4} placeholder={'Um por linha. Ex.: Paracetamol 750 mg: 1 comprimido de 8 em 8 horas, por 3 dias'} style={{ lineHeight: 1.6, fontWeight: 400 }} />
               </label>
             ) : p.receita?.trim() && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{p.receita}</p>}
-            <p className="nc-apoio" style={{ margin: 0 }}>{p.receita?.trim() ? 'Este texto ainda não é a receita. Confira remédio, dose e uso: ele vai para a Memed, e lá você revisa, assina e envia. Na Memed os itens entram como texto livre, sem aviso de alergia nem de interação. Para remédio controlado, escolha o item na busca da Memed.' : 'A receita digital é feita na Memed, com assinatura válida e envio direto ao paciente.'}</p>
+            {!!retidos.length && <p className="nc-antes" style={{ margin: 0, justifySelf: 'stretch' }}><CircleAlert size={18} aria-hidden /><span><b>{retidos.join(', ')}: receita com retenção.</b> Na Memed, apague este item e escolha o remédio em “Adicionar à prescrição”. Como texto, ele sai em receita simples e a farmácia pode recusar.</span></p>}
+            <p className="nc-apoio" style={{ margin: 0 }}>{p.receita?.trim() ? 'Este texto ainda não é a receita. Confira remédio, dose e uso: ele vai para a Memed, e lá você revisa, assina e envia. Na Memed os itens entram como texto livre, sem aviso de alergia nem de interação. Antibiótico e controlado: escolha o item na busca da Memed.' : 'A receita digital é feita na Memed, com assinatura válida e envio direto ao paciente.'}</p>
             <BotaoMemed onClick={receitar} />
           </div>
         )}

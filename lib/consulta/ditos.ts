@@ -71,6 +71,14 @@ const PARENTES: [RegExp, RegExp][] = [
   [/penicilina|amoxicilina|ampicilina|benzetacil/, /cilina|benzetacil|amoxil|clavulin/],
   [/\baas\b|aspirina|acetilsalicilico/, /\baas\b|aspirina|acetilsalicilico|somalgin/],
 ]
+/**
+ * Antibióticos e controlados mais comuns. Como texto livre a Memed emite "Receituário Simples", sem a retenção
+ * que a farmácia exige: esses o médico escolhe na busca de lá. Lista curta: não achar não quer dizer que é livre.
+ */
+const COM_RETENCAO = /cilina\b|\bcef(?:alexina|adroxila?|uroxima|triaxona|aclor|ixima|podoxima|prozila?|azolina|epima|tazidima|otaxima)|floxacin[oa]?\b|tromicina\b|espiramicina|clindamicina|gentamicina|amicacina|neomicina|ciclina\b|sulfametoxazol|bactrim|metronidazol|nitrofurantoina|fosfomicina|clavulin|amoxil|benzetacil|azitro|zepam\b|zolam\b|zolpidem|zopiclona|fenidato|ritalina|venvanse|lisdexanfetamina|tramadol|codeina|morfina|oxicodona|metadona|fentanil|fluoxetina|sertralina|citalopram|paroxetina|venlafaxina|duloxetina|bupropiona|trazodona|mirtazapina|triptilina|clomipramina|quetiapina|risperidona|olanzapina|aripiprazol|haloperidol|clorpromazina|carbonato de litio|carbamazepina|valpro|lamotrigina|topiramato|fenitoina|fenobarbital|pregabalina|gabapentina|rivotril|isotretinoina|testosterona|sibutramina|semaglutida|liraglutida|tirzepatida|ozempic|wegovy|mounjaro|saxenda/
+/** Remédios do texto que precisam de receita com retenção. */
+export const comRetencao = (texto?: string | null) => itensDaReceita(texto).map(i => i.nome).filter(n => COM_RETENCAO.test(semAcento(n)))
+
 /** Linhas da receita que batem com alguma alergia do cadastro. Não achar nada não quer dizer que é seguro. */
 export function receitaComAlergia(texto: string | null | undefined, alergias: string[]): { remedio: string; alergia: string }[] {
   return itensDaReceita(texto).flatMap(({ nome }) => {
