@@ -195,7 +195,16 @@ export async function fazerCheckin(ctx: Contexto, p: {
     if (existente) {
       const e = existente as any, agora = new Date().toISOString()
       const status = !e.risco && await usaTriagem(ctx, e.setor_id) ? 'aguardando_triagem' : 'aguardando'
-      await db.from('atendimentos').update({ status, chegada_em: agora, chamado_em: null, chamadas: 0, atualizado_em: agora }).eq('id', e.id).eq('status', 'cancelado')
+      const campos: Record<string, any> = { status, chegada_em: agora, chamado_em: null, chamadas: 0, atualizado_em: agora }
+      // Consulta remarcada para outro dia: a chegada passa para hoje, com o médico, o horário e a senha de agora
+      if (e.dia !== dia) {
+        const med = await garantirMedico(ctx, ag.medico_id)
+        const { data: senha, error: eSenha } = await db.rpc('c360_proxima_senha', { p_clinica: ctx.clinica, p_dia: dia, p_prefixo: prefixoSenha(e.prioridade) })
+        if (eSenha) throw eSenha
+        Object.assign(campos, { dia, senha, medico_id: ag.medico_id, consultorio_id: med.consultorio_id || null, horario_previsto: ag.data_hora })
+      }
+      const { error } = await db.from('atendimentos').update(campos).eq('id', e.id).eq('status', 'cancelado')
+      if (error) throw error
       return { atendimento: await carregarAtendimento(ctx, e.id), jaExistia: false }
     }
     medicoId = ag.medico_id; pacienteId = ag.paciente_id; horario = ag.data_hora

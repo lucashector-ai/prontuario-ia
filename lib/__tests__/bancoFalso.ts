@@ -31,5 +31,9 @@ export function criarBancoFalso(estado: { banco: Record<string, any[]> }) {
     for (const m of ['select', 'order', 'limit', 'gte', 'lte', 'gt', 'lt', 'range', 'not']) q[m] = () => q
     return q
   }
-  return { from }
+  /** Só a senha da fila: cada chamada devolve o próximo número do prefixo. */
+  let senhas = 0
+  const rpc = async (nome: string, a: any) => nome === 'c360_proxima_senha'
+    ? { data: a.p_prefixo + String(100 + ++senhas), error: null } : { data: null, error: { message: 'rpc não simulado: ' + nome } }
+  return { from, rpc }
 }

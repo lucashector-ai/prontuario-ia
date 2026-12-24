@@ -111,6 +111,17 @@ describe('chegada tirada da fila', () => {
   })
 })
 
+describe('chegada de consulta remarcada', () => {
+  it('entra na fila de hoje, com o médico e a senha de agora', async () => {
+    Object.assign(h.banco.atendimentos[0], { status: 'cancelado', agendamento_id: 'ag8', dia: '2026-01-05' })
+    const quando = new Date().toISOString()
+    h.banco.agendamentos = [{ id: 'ag8', medico_id: 'm2', paciente_id: 'p1', data_hora: quando, status: 'confirmado' }]
+    await fazerCheckin(ctx, { agendamentoId: 'ag8' })
+    expect(h.banco.atendimentos[0]).toMatchObject({ dia: hojeSP(), medico_id: 'm2', horario_previsto: quando, status: 'aguardando' })
+    expect(h.banco.atendimentos[0].senha).not.toBe('A001')
+  })
+})
+
 describe('chegada de consulta cancelada', () => {
   it('não volta para a fila', async () => {
     Object.assign(h.banco.atendimentos[0], { status: 'cancelado', agendamento_id: 'ag9' })

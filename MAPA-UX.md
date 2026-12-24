@@ -22,9 +22,9 @@ Fontes: `FUNCOES-CLINICAL360.md`, `components/Sidebar.tsx`, `components/BottomNa
 | Pacientes | `/retornos` (Retornos, Reativação, Campanhas) | Dono, médico, recepção | Menu |
 | Pacientes | `/formularios`, `/formularios/[id]`, `/formularios/respostas/[envioId]` | Dono, médico, recepção | Menu |
 | Consulta | `/nova-consulta`, `/teleconsulta` → `/sala/[id]`, `/exames`, `/ditado`, `/assistente-ia` (botão do topo) | Médico e dono | Menu "Consulta e IA" |
-| Gestão | `/gestao` ("Atendimento do dia") + aba `/relatorios` (Visão geral, **Por médico com receita**, Faltas, Ocupação, Convênios) | Gestor; o médico vê "Meus números" | Menu |
+| Gestão | `/relatorios`, com as abas Gestão (Visão geral, **Por médico com receita**, Faltas, Ocupação, Convênios), Atendimento (`?aba=atendimento`) e Evolução; `/gestao` redireciona para a aba Atendimento | Gestor; o médico vê "Meus números" | Menu |
 | Convênios | `/faturamento` (Guias, Lotes, **Recebimentos com recurso de glosa**, Operadoras) | Todos menos enfermagem | Menu "Convênios (TISS)" |
-| Ajustes | `/minha-clinica` (Visão geral, Unidades, Recepção e painel, Canais, Procedimentos, Sofia, Automações, Privacidade e LGPD), `/admin` (Equipe, atendentes do chat) | Gestor | Menu e menu da conta |
+| Ajustes | `/minha-clinica` (Dados da clínica, Unidades, Recepção, Salas e equipamentos, Procedimentos, Canais, Sofia, Mensagens automáticas, Privacidade e LGPD), `/admin` (Equipe, atendentes do chat) | Gestor | Menu e menu da conta |
 | Ajustes | `/modelos-prontuario`, `/dicionario`, `/configuracoes/agenda-publica` | Quem atende | Menu "Configurações" |
 | Conta | `/perfil`, `/planos`, `/notificacoes`, `/lgpd` | Todos | Menu da conta, sino, Perfil |
 | Paciente (links públicos) | `/agenda/[medico]` ou `/agenda/[clinica]/[medico]`, `/formulario/[clinica]/[token]`, **`/p/[token]`**, `/sala/[sala_id]`, `/totem/[token]`, `/painel/[token]` (TV) | Paciente | Link da clínica ou tela física |
