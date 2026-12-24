@@ -1,6 +1,6 @@
 'use client'
 import React, { useMemo, useState } from 'react'
-import { Wallet, CircleSlash, Clock, RotateCcw, HandCoins, CalendarClock, Gavel } from 'lucide-react'
+import { Wallet, CircleSlash, Clock, RotateCcw, HandCoins, CalendarClock, Gavel } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Button, Card, KpiCard, Modal, Field, Input, Textarea, SegmentedControl, Chip } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
@@ -145,15 +145,15 @@ export function AbaRecebimentos({ fat, abrirGuia }: { fat: Faturamento; abrirGui
                         const em = g.recurso.status === 'em_recurso'
                         const d = em ? diasAte(g.recurso.prazo) : 0
                         const cor = !em ? (g.recurso.status === 'negado' ? T.status.danger : T.status.success) : d <= 5 ? T.status.danger : T.text.quaternary
-                        return <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5, color: cor, fontWeight: em && d <= 5 ? 600 : 400 }}>
+                        return <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: cor, fontWeight: em && d <= 5 ? 600 : 400 }}>
                           <Gavel size={12} strokeWidth={1.6} />
                           {em ? `Em recurso · prazo ${dataBR(g.recurso.prazo)}${d < 0 ? ' (vencido)' : d <= 5 ? ` (${d === 0 ? 'hoje' : d === 1 ? 'amanhã' : `${d} dias`})` : ''}` : `${NOME_RESULTADO[g.recurso.status]}${g.recurso.valor_recuperado ? ` · ${brl(g.recurso.valor_recuperado)}` : ''}`}
                         </span>
                       })()
                       : g.motivo_glosa && (g.status === 'glosada' || g.status === 'paga_parcial')
-                      ? <span style={{ display: 'block', fontSize: 11.5, color: T.status.danger }}>{g.motivo_glosa}</span>
+                      ? <span style={{ display: 'block', fontSize: 12, color: T.status.danger }}>{g.motivo_glosa}</span>
                       : prev && g.status === 'enviada'
-                        ? <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5, color: atrasada ? T.status.warning : T.text.quaternary }}>
+                        ? <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: atrasada ? T.status.warning : T.text.quaternary }}>
                           <CalendarClock size={12} strokeWidth={1.6} /> {atrasada ? 'Prazo vencido em' : 'Previsão'} {dataBR(prev)}
                         </span>
                         : null}

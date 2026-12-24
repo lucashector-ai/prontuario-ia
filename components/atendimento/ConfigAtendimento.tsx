@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Copy, DoorOpen, ExternalLink, MonitorPlay, Plus, RefreshCw, Stethoscope, Trash2, UserCheck, Megaphone } from 'lucide-react'
+import { Copy, DoorOpen, ExternalLink, MonitorPlay, Plus, RefreshCw, Stethoscope, Trash2, UserCheck, Megaphone } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Button, Card, EmptyState, Field, IconButton, Input, SegmentedControl, Switch } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
@@ -34,7 +34,7 @@ export default function ConfigAtendimento() {
 
   if (erro?.migration) return <Card><EmptyState icon={MonitorPlay} titulo="O módulo de atendimento ainda não está ativo" descricao="Recepção, fila e painel da TV precisam ser liberados na sua conta. Fale com o suporte do Clinical 360 para liberar." /></Card>
   if (erro) return <Card><EmptyState icon={MonitorPlay} titulo="Não foi possível carregar" descricao={erro.msg} acao={<Button variant="secondary" onClick={recarregar}>Tentar de novo</Button>} /></Card>
-  if (!config) return <Card><span className="c360-skel" style={{ display: 'block', height: 120, borderRadius: 12 }} /></Card>
+  if (!config) return <Card><span className="c360-skel" style={{ display: 'block', height: 120, borderRadius: 10 }} /></Card>
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 920 }}>
@@ -46,9 +46,9 @@ export default function ConfigAtendimento() {
             { icon: Stethoscope, t: '3. Consultório', d: 'O médico chama o próximo e finaliza com o retorno.', href: '/atendimento/consultorio' },
           ].map(p => (
             <div key={p.t} style={{ display: 'flex', gap: 12 }}>
-              <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary }}><p.icon size={18} /></span>
+              <span style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary }}><p.icon size={18} /></span>
               <div>
-                <div style={{ fontSize: 14, fontWeight: 700 }}>{p.t}</div>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{p.t}</div>
                 <div style={{ fontSize: 12.5, color: T.text.secondary, marginTop: 2, lineHeight: 1.45 }}>{p.d}</div>
                 {p.href && <button onClick={() => router.push(p.href! + (ehDemo() ? '?demo=1' : ''))} style={linkBtn}>Abrir {p.t.slice(3).toLowerCase()} →</button>}
               </div>
@@ -131,9 +131,9 @@ function CartaoSetor({ setor, consultorios, salvar, recarregar }: {
   return (
     <Card padding={0}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 18px', borderBottom: `1px solid ${T.border.muted}` }}>
-        <span style={{ width: 36, height: 36, borderRadius: 11, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary, flexShrink: 0 }}><MonitorPlay size={18} /></span>
+        <span style={{ width: 36, height: 36, borderRadius: 10, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary, flexShrink: 0 }}><MonitorPlay size={18} /></span>
         <Input value={nome} onChange={e => setNome(e.target.value)} onBlur={() => nome.trim() && nome !== setor.nome && patch({ nome }, 'Nome salvo')}
-          aria-label="Nome da sala de espera" style={{ fontWeight: 700, fontSize: 15, maxWidth: 360 }} />
+          aria-label="Nome da sala de espera" style={{ fontWeight: 600, fontSize: 15, maxWidth: 360 }} />
         <span style={{ flex: 1 }} />
         <Switch checked={setor.ativo} onChange={v => patch({ ativo: v })} label={setor.ativo ? 'Ativa' : 'Desativada'} />
         <IconButton icon={Trash2} tone="danger" size={32} title="Excluir sala de espera" onClick={excluirSetor} />
@@ -159,7 +159,7 @@ function CartaoSetor({ setor, consultorios, salvar, recarregar }: {
           <Switch checked={!!setor.usa_triagem} onChange={v => patch({ usa_triagem: v }, v ? 'Triagem ligada: depois do check-in, o paciente vai para a triagem' : 'Triagem desligada')} label="Triagem antes do médico" descricao="Enfermagem registra sinais vitais e a cor de risco; a fila do médico ordena pela gravidade." />
         </div>
 
-        <div style={{ padding: 12, borderRadius: 12, border: `1px solid ${T.border.default}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ padding: 12, borderRadius: 10, border: `1px solid ${T.border.default}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Switch checked={!!setor.totem_ativo} onChange={v => patch({ totem_ativo: v }, v ? 'Totem ligado — abra o link no tablet da entrada' : 'Totem desligado')}
             label="Totem de autoatendimento" descricao="Tablet na entrada: o paciente confirma a chegada pelo CPF ou pega senha para o balcão." />
           {setor.totem_ativo && linkTotem && (

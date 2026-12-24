@@ -6,7 +6,7 @@
  *   <AcessosDoPaciente pacienteId={id} limite={8} onVerTodos={() => ...} />
  */
 import { useEffect, useState } from 'react'
-import { ShieldCheck, ChevronRight } from 'lucide-react'
+import { ShieldCheck, ChevronRight } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Avatar, Button, Card } from '@/components/ui'
 import type { RegistroAuditoria } from '@/lib/auditoria'
@@ -47,7 +47,7 @@ export default function AcessosDoPaciente({ pacienteId, limite = 5, demo, onVerT
   return (
     <Card padding={0}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '16px 18px 10px' }}>
-        <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 700, color: T.text.primary }}>Últimos acessos a este prontuário</h3>
+        <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600, color: T.text.primary }}>Últimos acessos a este prontuário</h3>
         {onVerTodos && registros.length > 0 && (
           <Button variant="ghost" size="sm" iconRight={ChevronRight} onClick={onVerTodos}>Ver todos</Button>
         )}
@@ -76,11 +76,11 @@ export default function AcessosDoPaciente({ pacienteId, limite = 5, demo, onVerT
                 <p style={{ margin: 0, fontSize: 12.5, color: T.text.strong, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   <b style={{ fontWeight: 600, color: T.text.primary }}>{r.usuario_nome || 'Usuário'}</b> {fraseAcesso(r)}
                 </p>
-                <p style={{ margin: '1px 0 0', fontSize: 11.5, color: T.text.quaternary }}>
+                <p style={{ margin: '1px 0 0', fontSize: 12, color: T.text.quaternary }}>
                   {ROTULO_USUARIO[r.usuario_tipo] || r.usuario_tipo}{r.ip ? <> · <span className="mono">{r.ip}</span></> : null}
                 </p>
               </div>
-              <span style={{ fontSize: 11.5, color: T.text.tertiary, whiteSpace: 'nowrap' }}>{fmtRelativo(r.criado_em)}</span>
+              <span style={{ fontSize: 12, color: T.text.tertiary, whiteSpace: 'nowrap' }}>{fmtRelativo(r.criado_em)}</span>
             </div>
           ))}
         </div>

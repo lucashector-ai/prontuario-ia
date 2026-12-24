@@ -5,7 +5,7 @@
  * ?demo=1 mostra dados de exemplo sem gravar nada. ?guia=<id> abre a guia no editor.
  */
 import React, { useEffect, useState } from 'react'
-import { FileText, Layers, Wallet, Building2, Info } from 'lucide-react'
+import { FileText, Layers, Wallet, Building2, Info } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Tabs, Icon } from '@/components/ui'
 import { usePageHeader } from '@/components/shell/header-context'

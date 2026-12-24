@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Pill, TriangleAlert, FileText } from 'lucide-react'
+import { Pill, TriangleAlert, FileText } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Icon, Modal, Overline } from '@/components/ui'
 import { ehDemo } from '@/lib/demo'
@@ -46,7 +46,7 @@ export function SidebarContextoPaciente({ pacienteId, medicoId }: Props) {
 
   if (!pacienteId) {
     return (
-      <div style={{ padding: 16, background: T.bg.page, borderRadius: 12, border: `1px dashed ${T.border.strong}`, textAlign: 'center' }}>
+      <div style={{ padding: 16, background: T.bg.page, borderRadius: 10, border: `1px dashed ${T.border.strong}`, textAlign: 'center' }}>
         <p style={{ fontSize: 12.5, color: T.text.tertiary, margin: 0, lineHeight: 1.5 }}>
           Vincule um paciente<br />
           para ver contexto clínico
@@ -142,7 +142,7 @@ export function SidebarContextoPaciente({ pacienteId, medicoId }: Props) {
                   <Icon icon={Pill} size={14} color={T.brand.primary} style={{ marginTop: 2 }} />
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
                     <span style={{ fontSize: 12.5, fontWeight: 600, color: T.text.strong }}>{nome}</span>
-                    {posologia && <span style={{ fontSize: 11.5, color: T.text.secondary, lineHeight: 1.4 }}>{posologia}</span>}
+                    {posologia && <span style={{ fontSize: 12, color: T.text.secondary, lineHeight: 1.4 }}>{posologia}</span>}
                   </div>
                 </div>
               )
@@ -154,7 +154,7 @@ export function SidebarContextoPaciente({ pacienteId, medicoId }: Props) {
       <div style={secao}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Overline>Últimas consultas</Overline>
-          {consultas.length > 0 && <span style={{ fontSize: 11.5, color: T.text.tertiary }}>{consultas.length}</span>}
+          {consultas.length > 0 && <span style={{ fontSize: 12, color: T.text.tertiary }}>{consultas.length}</span>}
         </div>
         {consultas.length === 0 ? (
           <p style={{ fontSize: 12.5, color: T.text.tertiary, margin: 0 }}>Primeira consulta</p>
@@ -170,9 +170,9 @@ export function SidebarContextoPaciente({ pacienteId, medicoId }: Props) {
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ fontSize: 12, fontWeight: 600, color: T.text.primary }}>{fmtData(c.criado_em)}</span>
-                    {cid && <span className="mono" style={{ fontSize: 10.5, fontWeight: 500, color: T.brand.primary, background: T.brand.primarySubtle, padding: '1px 5px', borderRadius: 5 }}>{cid.codigo || cid}</span>}
+                    {cid && <span className="mono" style={{ fontSize: 11.5, fontWeight: 500, color: T.brand.primary, background: T.brand.primarySubtle, padding: '1px 5px', borderRadius: 5 }}>{cid.codigo || cid}</span>}
                   </span>
-                  {hip && <span style={{ fontSize: 11.5, color: T.text.secondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{hip}</span>}
+                  {hip && <span style={{ fontSize: 12, color: T.text.secondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{hip}</span>}
                 </button>
               )
             })}

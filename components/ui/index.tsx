@@ -1,37 +1,27 @@
 'use client'
 /**
- * Design system — componentes base do Clinical 360 (v2, handoff "redesign moderno").
+ * Design system da Clinical 360: componentes base do modo claro.
+ * Regras em design/clinical360/DESIGN.md; valores em lib/design-tokens.ts. As telas azuis usam components/azul.
  *
- * Construídos sobre os tokens de lib/design-tokens.ts. Use estes componentes
- * em vez de reescrever estilos inline, para manter a plataforma consistente.
- *
- * Regras visuais (resumo — ver .design-handoff/design_system/readme.md):
- *   - Cards: branco, borda 1px #EBEAEF, raio 16, SEM sombra em repouso.
- *     Clicáveis: no hover a borda some, sombra suave e sobem 2px.
- *   - Roxo só em ação primária, item ativo, foco, links e realces de IA.
- *   - Ícones Lucide com stroke 1.6 (ver <Icon>), hover com mola + fill 22%.
- *   - Texto em sentence case; MAIÚSCULAS só em overlines e cabeçalhos de tabela.
- *
- * Componentes:
- *   Layout/superfície : Card, Panel, PageHeader, Modal, ModalAcoes, Drawer
- *   Ações             : Button, IconButton
- *   Formulário        : Input, Select, Textarea, Field, SearchInput, SegmentedControl, Switch, Checkbox, Chip
- *   Sinalização       : Badge, ProgressBar
- *   Navegação         : Tabs
- *   Conteúdo          : EmptyState, MetricCard, KpiCard, Avatar, Icon, IconTile, Overline
+ *   - Cartão: borda de 1px, raio 16, sem sombra. Sombra só no que flutua (menus, janelas).
+ *   - Azul só em ação principal, item ativo, foco e link. Um botão principal por tela.
+ *   - Situação sempre com ponto e texto. Rótulos nunca em caixa-alta. Pesos 400, 500 e 600.
+ *   - Ícones Solar (components/icones), cinza em repouso, nunca em quadradinho colorido.
  */
-import React, { useState } from 'react'
-import type { LucideIcon } from 'lucide-react'
-import { X, ArrowUpRight, ArrowDownRight, Minus, Search, Check } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { LucideIcon } from '@/components/icones'
+import { X, ArrowUpRight, ArrowDownRight, Minus, Search, Check } from '@/components/icones'
 import { tokens, tint } from '@/lib/design-tokens'
-import { usePageHeader } from '@/components/shell/header-context'
+import { usePageHeader, useAcoesDoCabecalho } from '@/components/shell/header-context'
 
 const T = tokens
-const SPRING = `transform .35s ${T.motion.spring}`
+const ICONE = '#5B6472'
+const APAGADO = 'rgba(20,30,50,0.042)'
 
-// ── Icon — Lucide padronizado (stroke 1.6, fill 22% quando ativo) ─────────────
+// ── Icon: contorno em repouso, preenchido quando ativo ───────────────────────
 
-export function Icon({ icon: I, size = 18, active, color, style, strokeWidth = 1.6 }: {
+export function Icon({ icon: I, size = 18, active, color, style }: {
   icon: LucideIcon
   size?: number
   active?: boolean
@@ -39,21 +29,11 @@ export function Icon({ icon: I, size = 18, active, color, style, strokeWidth = 1
   style?: React.CSSProperties
   strokeWidth?: number
 }) {
-  return (
-    <I
-      size={size}
-      strokeWidth={strokeWidth}
-      color={color ?? 'currentColor'}
-      fill={active ? 'currentColor' : 'none'}
-      fillOpacity={active ? 0.22 : 0}
-      style={{ flexShrink: 0, transition: 'fill-opacity .25s', ...style }}
-      aria-hidden
-    />
-  )
+  return <I size={size} strokeWidth={1.6} color={color} fill={active ? 'currentColor' : 'none'} style={{ flexShrink: 0, ...style }} aria-hidden />
 }
 
-/** Quadrado de ícone com tint da cor (KPIs, listas, estados vazios). */
-export function IconTile({ icon, color = T.brand.primary, size = 38, iconSize, radius = 12, active, style }: {
+/** Ícone de lista ou cartão: solto e cinza. Só ganha cor quando informa uma situação. */
+export function IconTile({ icon, color, size = 38, iconSize, active, style }: {
   icon: LucideIcon
   color?: string
   size?: number
@@ -62,15 +42,11 @@ export function IconTile({ icon, color = T.brand.primary, size = 38, iconSize, r
   active?: boolean
   style?: React.CSSProperties
 }) {
-  const bg = color.startsWith('oklch') ? tint(color, active ? 0.18 : 0.1) : `color-mix(in oklch, ${color} ${active ? 18 : 10}%, white)`
+  const situacao = color === T.status.danger || color === T.status.warning || color === T.status.success
+  const lado = iconSize ?? (size >= 44 ? 24 : 19)
   return (
-    <span style={{
-      width: size, height: size, borderRadius: radius, flexShrink: 0,
-      display: 'grid', placeItems: 'center', color, background: bg,
-      transition: SPRING, transform: active ? 'rotate(-8deg) scale(1.06)' : 'none',
-      ...style,
-    }}>
-      <Icon icon={icon} size={iconSize ?? Math.round(size * 0.47)} active={active} />
+    <span style={{ ...style, width: lado, height: lado, background: 'none', border: 'none', flexShrink: 0, display: 'grid', placeItems: 'center', color: situacao ? color : active ? T.brand.primary : ICONE }}>
+      <Icon icon={icon} size={lado} active={active} />
     </span>
   )
 }
@@ -89,25 +65,25 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const BTN_VARIANT: Record<ButtonVariant, React.CSSProperties> = {
-  primary: { background: T.brand.primary, color: '#fff', border: `1px solid ${T.brand.primary}` },
-  secondary: { background: T.bg.card, color: T.text.strong, border: `1px solid ${T.border.default}` },
-  ghost: { background: 'transparent', color: T.brand.primary, border: '1px solid transparent' },
-  danger: { background: T.bg.card, color: T.status.danger, border: `1px solid ${T.border.default}` },
-  dangerSolid: { background: T.status.danger, color: '#fff', border: `1px solid ${T.status.danger}` },
-  dark: { background: T.night[800], color: '#fff', border: `1px solid ${T.night[800]}` },
+  primary: { background: T.brand.primary, color: '#fff', border: '1px solid transparent' },
+  secondary: { background: '#fff', color: T.text.primary, border: '1px solid rgba(20,30,50,0.10)' },
+  ghost: { background: 'transparent', color: T.brand.primaryDark, border: '1px solid transparent' },
+  danger: { background: '#fff', color: T.status.danger, border: '1px solid rgba(20,30,50,0.10)' },
+  dangerSolid: { background: T.status.danger, color: '#fff', border: '1px solid transparent' },
+  dark: { background: T.night[900], color: '#fff', border: '1px solid transparent' },
 }
 const BTN_HOVER: Record<ButtonVariant, string> = {
   primary: T.brand.primaryHover,
-  secondary: T.bg.page,
+  secondary: '#fff',
   ghost: T.brand.primarySubtle,
   danger: T.status.dangerBg,
-  dangerSolid: '#A93732',
-  dark: '#2E2C36',
+  dangerSolid: T.status.dangerHover,
+  dark: T.night[800],
 }
 const BTN_SIZE: Record<ButtonSize, React.CSSProperties> = {
-  sm: { height: 32, padding: '0 11px', fontSize: 12.5, borderRadius: 9 },
-  md: { height: 36, padding: '0 14px', fontSize: 13, borderRadius: 10 },
-  lg: { height: 44, padding: '0 18px', fontSize: 14, borderRadius: 12 },
+  sm: { height: 30, padding: '0 10px', fontSize: 13, borderRadius: 8 },
+  md: { height: 34, padding: '0 12px', fontSize: 13, borderRadius: 10 },
+  lg: { height: 40, padding: '0 16px', fontSize: 13.5, borderRadius: 10 },
 }
 
 export function Button({ variant = 'primary', size = 'md', icon, iconRight, block, style, disabled, children, onMouseEnter, onMouseLeave, ...props }: ButtonProps) {
@@ -115,14 +91,15 @@ export function Button({ variant = 'primary', size = 'md', icon, iconRight, bloc
   return (
     <button
       {...props}
+      className={`c360-botao ${props.className || ''}`}
       disabled={disabled}
       onMouseEnter={(e) => { setH(true); onMouseEnter?.(e) }}
       onMouseLeave={(e) => { setH(false); onMouseLeave?.(e) }}
       style={{
         boxSizing: 'border-box', cursor: disabled ? 'not-allowed' : 'pointer',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-        whiteSpace: 'nowrap', fontFamily: 'inherit', fontWeight: 600,
-        transition: 'background .2s, border-color .2s', opacity: disabled ? 0.45 : 1,
+        whiteSpace: 'nowrap', fontFamily: 'inherit', fontWeight: 500, lineHeight: 1,
+        opacity: disabled ? 0.45 : 1,
         width: block ? '100%' : undefined,
         ...BTN_SIZE[size],
         ...BTN_VARIANT[variant],
@@ -130,9 +107,9 @@ export function Button({ variant = 'primary', size = 'md', icon, iconRight, bloc
         ...style,
       }}
     >
-      {icon && <Icon icon={icon} size={size === 'lg' ? 17 : 15} />}
+      {icon && <Icon icon={icon} size={size === 'sm' ? 16 : 17} />}
       {children}
-      {iconRight && <Icon icon={iconRight} size={14} />}
+      {iconRight && <Icon icon={iconRight} size={16} />}
     </button>
   )
 }
@@ -140,7 +117,7 @@ export function Button({ variant = 'primary', size = 'md', icon, iconRight, bloc
 // ── IconButton — botão só-ícone ─────────────────────────────────────────────
 // Aceita `icon` (Lucide, com mola no hover) ou children (svg legado).
 
-export function IconButton({ icon, children, active, tone, size = 36, variant = 'ghost', badge, style, onMouseEnter, onMouseLeave, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+export function IconButton({ icon, children, active, tone, size = 34, variant = 'ghost', badge, style, onMouseEnter, onMouseLeave, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: LucideIcon
   active?: boolean
   tone?: 'default' | 'danger'
@@ -150,44 +127,38 @@ export function IconButton({ icon, children, active, tone, size = 36, variant = 
 }) {
   const [h, setH] = useState(false)
   const danger = tone === 'danger'
-  const corAtiva = danger ? T.status.danger : T.brand.primary
-  const bgHover = danger ? T.status.dangerBg : T.brand.primaryLight
   return (
     <button
+      type="button"
       {...props}
+      aria-label={props['aria-label'] || props.title}
       onMouseEnter={(e) => { setH(true); onMouseEnter?.(e) }}
       onMouseLeave={(e) => { setH(false); onMouseLeave?.(e) }}
       style={{
-        position: 'relative', width: size, height: size, borderRadius: size >= 40 ? 12 : 10,
-        display: 'inline-grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0,
-        color: active || h ? corAtiva : danger ? T.status.danger : T.text.secondary,
-        background: active ? T.brand.primaryLight : h ? bgHover : variant === 'outline' ? T.bg.card : 'transparent',
-        border: variant === 'outline' ? `1px solid ${T.border.default}` : 'none',
-        transition: 'background .2s, color .2s',
+        position: 'relative', width: size, height: size, borderRadius: size < 32 ? 8 : 10, padding: 0,
+        display: 'inline-grid', placeItems: 'center', cursor: props.disabled ? 'not-allowed' : 'pointer', flexShrink: 0,
+        color: danger ? T.status.danger : active || h ? T.brand.primary : ICONE,
+        background: active ? T.brand.primaryLight : h ? (danger ? T.status.dangerBg : APAGADO) : variant === 'outline' ? '#fff' : 'transparent',
+        border: variant === 'outline' ? '1px solid rgba(20,30,50,0.10)' : 'none',
+        opacity: props.disabled ? 0.45 : 1, transition: 'background .2s, color .2s',
         ...style,
       }}
     >
-      {icon ? (
-        <span style={{ display: 'inline-grid', transition: SPRING, transform: h ? 'rotate(-8deg) scale(1.06)' : 'none' }}>
-          <Icon icon={icon} size={size >= 40 ? 18 : 16} active={h || active} />
-        </span>
-      ) : children}
+      {icon ? <Icon icon={icon} size={size < 32 ? 16 : 18} active={active} /> : children}
       {badge ? (
         <span style={{
-          position: 'absolute', top: 3, right: 3, minWidth: 17, height: 17, padding: '0 4px', boxSizing: 'border-box',
-          borderRadius: 9, background: T.brand.primary, color: '#fff', fontSize: 10.5, fontWeight: 700,
-          lineHeight: '13px', textAlign: 'center', border: `2px solid ${T.bg.page}`,
+          position: 'absolute', top: 1, right: 0, minWidth: 16, height: 16, padding: '0 4px', boxSizing: 'border-box',
+          borderRadius: 8, background: T.brand.primary, color: '#fff', fontSize: 10.5, fontWeight: 600, lineHeight: '16px', textAlign: 'center',
         }}>{badge}</span>
       ) : null}
     </button>
   )
 }
 
-// ── Card ────────────────────────────────────────────────────────────────────
-// Sem sombra em repouso. Com onClick/hover: borda some, sombra e sobe 2px.
-// `titulo`/`acao` opcionais renderizam o cabeçalho padrão (15/700).
+// ── Card: borda de 1px, sem sombra. Clicável: a borda fica mais forte ao passar. ──
+// `titulo`/`acao` opcionais renderizam o cabeçalho padrão (15/600).
 
-export function Card({ style, onClick, padding = 18, radius, hover, titulo, acao, children, onMouseEnter, onMouseLeave, ...props }: Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> & {
+export function Card({ style, onClick, padding = 20, radius, hover, titulo, acao, children, onMouseEnter, onMouseLeave, ...props }: Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> & {
   padding?: number | string
   radius?: number
   hover?: boolean
@@ -195,34 +166,34 @@ export function Card({ style, onClick, padding = 18, radius, hover, titulo, acao
   acao?: React.ReactNode
 }) {
   const [h, setH] = useState(false)
-  const clicavel = !!onClick || hover
-  const on = clicavel && h
+  const on = (!!onClick || hover) && h
   const semPadding = padding === 0 || padding === '0' || padding === '0px'
+  const teclado = onClick && !props.role ? {
+    role: 'button', tabIndex: 0,
+    onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.currentTarget.click() }
+    },
+  } : {}
   return (
     <div
+      {...teclado}
       {...props}
       onClick={onClick}
       onMouseEnter={(e) => { setH(true); onMouseEnter?.(e) }}
       onMouseLeave={(e) => { setH(false); onMouseLeave?.(e) }}
       style={{
-        background: T.bg.card,
-        border: `1px solid ${on ? 'transparent' : T.border.default}`,
-        borderRadius: radius ?? T.radius['2xl'],
-        padding,
-        boxShadow: on ? T.shadow.cardHover : 'none',
-        transform: on ? 'translateY(-2px)' : 'none',
-        transition: 'all .2s',
-        cursor: onClick ? 'pointer' : undefined,
-        ...style,
+        background: T.bg.card, border: `1px solid ${on ? 'rgba(20,30,50,0.18)' : T.border.default}`,
+        borderRadius: radius ?? T.radius['2xl'], padding, transition: 'border-color .2s',
+        cursor: onClick ? 'pointer' : undefined, ...style,
       }}
     >
       {(titulo || acao) && (
-        // Card sem padding (tabelas/listas até a borda): o cabeçalho ganha o próprio respiro
+        // Cartão sem respiro (tabelas e listas até a borda): o cabeçalho ganha o próprio
         <div style={{
-          display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
-          ...(semPadding ? { padding: '14px 16px', borderBottom: `1px solid ${T.border.muted}` } : { marginBottom: 12 }),
+          display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', minHeight: 30,
+          ...(semPadding ? { padding: '14px 20px', borderBottom: `1px solid ${T.border.muted}` } : { marginBottom: 12 }),
         }}>
-          <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>{titulo}</h3>
+          <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600, color: T.text.primary }}>{titulo}</h3>
           {acao}
         </div>
       )}
@@ -245,14 +216,15 @@ export function Panel({ style, padding = 16, children, ...props }: React.HTMLAtt
 
 export type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'pending' | 'accent'
 
-const BADGE_TONE: Record<BadgeTone, { bg: string; fg: string }> = {
-  neutral: { bg: T.border.muted, fg: T.text.secondary },
-  info: { bg: T.status.infoBg, fg: T.status.infoStrong },
-  success: { bg: T.status.successBg, fg: T.status.success },
-  warning: { bg: T.status.warningBg, fg: T.status.warning },
-  pending: { bg: '#FBF3DF', fg: '#8A6A1F' },
-  danger: { bg: T.status.dangerBg, fg: T.status.danger },
-  accent: { bg: T.brand.primarySubtle, fg: T.brand.primary },
+// Situação = ponto e texto, sem fundo. `neutral` e `accent` são etiquetas (categoria, contagem), com fundo apagado.
+const SITUACAO: Record<BadgeTone, { fg: string; ponto?: string; bg?: string }> = {
+  neutral: { fg: T.text.secondary, ponto: '#B8B8BE', bg: APAGADO },
+  accent: { fg: T.brand.primaryDark, ponto: T.brand.primary, bg: T.brand.primarySubtle },
+  info: { fg: T.brand.primaryDark, ponto: T.brand.primary },
+  success: { fg: T.status.success, ponto: '#2E9E68' },
+  warning: { fg: T.status.warning, ponto: '#DB8A1C' },
+  pending: { fg: T.status.warning, ponto: '#DB8A1C' },
+  danger: { fg: T.status.danger, ponto: '#D9534A' },
 }
 
 export function Badge({ tone = 'neutral', children, style, dot, icon }: {
@@ -262,30 +234,30 @@ export function Badge({ tone = 'neutral', children, style, dot, icon }: {
   dot?: boolean
   icon?: LucideIcon
 }) {
-  const c = BADGE_TONE[tone]
+  const c = SITUACAO[tone]
+  const etiqueta = !!c.bg && !dot
   return (
     <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5,
-      fontSize: 11.5, fontWeight: 600, padding: '3px 9px', borderRadius: 99,
-      background: c.bg, color: c.fg, whiteSpace: 'nowrap', ...style,
+      display: 'inline-flex', alignItems: 'center', gap: etiqueta ? 5 : 8, fontSize: 13, fontWeight: 400, lineHeight: 1.4,
+      color: c.fg, whiteSpace: 'nowrap', ...(etiqueta ? { fontSize: 12, padding: '2px 8px', borderRadius: 6, background: c.bg } : {}), ...style,
+      ...(etiqueta ? {} : { background: 'none', border: 'none', padding: 0 }),
     }}>
-      {dot && <span style={{ width: 7, height: 7, borderRadius: '50%', background: c.fg }} />}
-      {icon && <Icon icon={icon} size={12} />}
+      {icon ? <Icon icon={icon} size={14} /> : !etiqueta && <span style={{ width: 6, height: 6, borderRadius: '50%', background: c.ponto, flexShrink: 0 }} />}
       {children}
     </span>
   )
 }
 
 // ── Form: Input / Select / Textarea / Field ─────────────────────────────────
-// Altura 40, raio 12, borda #EBEAEF; foco = borda lilás + ring 4px.
+// Altura 40, raio 12, borda #E7E9EC; foco = borda lilás + ring 4px.
 
 const campoBase: React.CSSProperties = {
-  width: '100%', minHeight: 40, padding: '9px 12px', borderRadius: T.radius.input,
+  width: '100%', minHeight: 38, padding: '8px 12px', borderRadius: T.radius.input,
   border: `1px solid ${T.border.default}`, fontSize: 13.5, outline: 'none',
   boxSizing: 'border-box', background: T.bg.card, color: T.text.primary, fontFamily: 'inherit',
   transition: 'border-color .15s, box-shadow .15s',
 }
-const focar = (el: HTMLElement) => { el.style.borderColor = T.brand.primaryAccent; el.style.boxShadow = T.shadow.focusRing }
+const focar = (el: HTMLElement) => { el.style.borderColor = T.brand.primary; el.style.boxShadow = T.shadow.focusRing }
 // Ao sair do campo volta para a borda definida pelo uso (ex.: vermelho de erro) ou a padrão
 const desfocar = (el: HTMLElement, borda?: string) => { el.style.borderColor = borda || T.border.default; el.style.boxShadow = 'none' }
 
@@ -330,9 +302,9 @@ export function Field({ label, children, style, hint }: {
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, ...style }}>
-      <label style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary }}>{label}</label>
+      <label style={{ fontSize: 13, fontWeight: 500, color: T.text.primary }}>{label}</label>
       {children}
-      {hint && <span style={{ fontSize: 12, color: T.text.quaternary }}>{hint}</span>}
+      {hint && <span style={{ fontSize: 12.5, color: T.text.quaternary }}>{hint}</span>}
     </div>
   )
 }
@@ -351,8 +323,8 @@ export function SearchInput({ value, onChange, placeholder = 'Buscar…', style,
   const [f, setF] = useState(false)
   return (
     <label style={{
-      display: 'flex', alignItems: 'center', gap: 10, height: 40, padding: '0 12px', borderRadius: T.radius.input,
-      background: T.bg.card, border: `1px solid ${f ? T.brand.primaryAccent : T.border.default}`,
+      display: 'flex', alignItems: 'center', gap: 8, height: 34, padding: '0 12px', borderRadius: T.radius.input,
+      background: T.bg.card, border: `1px solid ${f ? T.brand.primary : 'rgba(20,30,50,0.10)'}`,
       boxShadow: f ? T.shadow.focusRing : 'none', color: T.text.tertiary, cursor: 'text',
       transition: 'border-color .15s, box-shadow .15s', ...style,
     }}>
@@ -366,13 +338,22 @@ export function SearchInput({ value, onChange, placeholder = 'Buscar…', style,
         onFocus={() => setF(true)}
         onBlur={() => setF(false)}
         placeholder={placeholder}
+        aria-label={placeholder}
         className="c360-campo-interno"
-        style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', fontSize: 13.5, color: T.text.primary, padding: 0, minHeight: 0, boxShadow: 'none' }}
+        style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', fontSize: 13, color: T.text.primary, padding: 0, minHeight: 0, boxShadow: 'none' }}
       />
       {trailing}
     </label>
   )
 }
+
+// Abas e filtros: trilho apagado, opção ativa branca
+const trilho: React.CSSProperties = { display: 'flex', padding: 2, gap: 2, background: APAGADO, borderRadius: 10, boxSizing: 'border-box', maxWidth: '100%', overflowX: 'auto', scrollbarWidth: 'none' }
+const aba = (on: boolean, size: 'sm' | 'md' = 'md'): React.CSSProperties => ({
+  display: 'flex', alignItems: 'center', gap: 7, flex: 'none', whiteSpace: 'nowrap', cursor: 'pointer', height: size === 'sm' ? 26 : 30,
+  padding: size === 'sm' ? '0 10px' : '0 12px', borderRadius: 8, border: 'none', fontSize: 13, fontFamily: 'inherit', fontWeight: 500,
+  color: on ? T.text.primary : T.text.secondary, background: on ? '#fff' : 'transparent', boxShadow: on ? T.shadow.md : 'none', transition: 'background .2s, color .2s',
+})
 
 // ── SegmentedControl — Hoje/Semana/Mês, Dia/Semana/Mês ───────────────────────
 
@@ -385,23 +366,11 @@ export function SegmentedControl<V extends string>({ options, value, onChange, s
   style?: React.CSSProperties
 }) {
   return (
-    <div style={{
-      display: 'flex', padding: 3, gap: 2, background: T.bg.page, border: `1px solid ${T.border.default}`,
-      borderRadius: 12, width: stretch ? '100%' : 'fit-content', boxSizing: 'border-box', ...style,
-    }}>
+    <div role="group" className="c360-abas" style={{ ...trilho, width: stretch ? '100%' : 'fit-content', ...style }}>
       {options.map((o) => {
         const v = (typeof o === 'string' ? o : o.value) as V
         const l = typeof o === 'string' ? o : o.label
-        const on = v === value
-        return (
-          <button key={v} type="button" onClick={() => onChange(v)} style={{
-            flex: stretch ? 1 : 'none', textAlign: 'center', whiteSpace: 'nowrap', cursor: 'pointer',
-            padding: size === 'sm' ? '4px 11px' : '6px 14px', borderRadius: 9, border: 'none',
-            fontSize: size === 'sm' ? 12.5 : 13, fontFamily: 'inherit', fontWeight: on ? 600 : 500,
-            color: on ? T.text.primary : T.text.quaternary, background: on ? '#fff' : 'transparent',
-            boxShadow: on ? T.shadow.md : 'none', transition: 'background .15s, color .15s',
-          }}>{l}</button>
-        )
+        return <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} style={{ ...aba(v === value, size), flex: stretch ? 1 : 'none', justifyContent: 'center' }}>{l}</button>
       })}
     </div>
   )
@@ -419,7 +388,7 @@ export function Switch({ checked, onChange, label, descricao, disabled }: {
   const t = (
     <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} style={{
       width: 36, height: 20, borderRadius: 99, border: 'none', padding: 0, flexShrink: 0, position: 'relative',
-      background: checked ? T.brand.primary : '#DCDAE3', cursor: disabled ? 'not-allowed' : 'pointer',
+      background: checked ? T.brand.primary : '#D9DDE2', cursor: disabled ? 'not-allowed' : 'pointer',
       transition: 'background .2s', opacity: disabled ? 0.5 : 1,
     }}>
       <span style={{
@@ -432,7 +401,7 @@ export function Switch({ checked, onChange, label, descricao, disabled }: {
   return (
     <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{label}</span>
+        <span style={{ fontSize: 13.5, fontWeight: 500, color: T.text.primary }}>{label}</span>
         {descricao && <span style={{ fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>{descricao}</span>}
       </div>
       {t}
@@ -450,7 +419,7 @@ export function Checkbox({ checked, onChange, label, color = T.brand.primary }: 
     <label style={{ display: 'flex', alignItems: 'center', gap: 9, cursor: 'pointer', fontSize: 13, color: T.text.strong }}>
       <span onClick={(e) => { e.preventDefault(); onChange(!checked) }} style={{
         width: 16, height: 16, borderRadius: 5, flexShrink: 0, display: 'grid', placeItems: 'center',
-        background: checked ? color : '#fff', border: `1.5px solid ${checked ? color : '#DCDAE3'}`, color: '#fff',
+        background: checked ? color : '#fff', border: `1.5px solid ${checked ? color : '#D9DDE2'}`, color: '#fff',
         transition: 'background .15s, border-color .15s',
       }}>{checked && <Check size={11} strokeWidth={3} />}</span>
       {label && <span onClick={(e) => { e.preventDefault(); onChange(!checked) }}>{label}</span>}
@@ -466,15 +435,14 @@ export function Chip({ ativo, onClick, children, icon, style }: {
   style?: React.CSSProperties
 }) {
   return (
-    <button type="button" onClick={onClick} style={{
-      display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 99,
-      fontSize: 12.5, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
-      border: `1px solid ${ativo ? T.brand.primaryAccentSoft : T.border.default}`,
-      background: ativo ? T.brand.primarySubtle : '#fff',
-      color: ativo ? T.brand.primary : T.text.muted,
-      transition: 'all .15s', ...style,
+    <button type="button" onClick={onClick} aria-pressed={ativo} style={{
+      display: 'inline-flex', alignItems: 'center', gap: 7, height: 34, padding: '0 12px', borderRadius: 10,
+      fontSize: 13, fontWeight: 500, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap',
+      border: `1px solid ${ativo ? T.brand.primary : 'rgba(20,30,50,0.10)'}`,
+      background: ativo ? T.brand.primarySubtle : '#fff', color: ativo ? T.brand.primaryDark : T.text.primary,
+      transition: 'background .2s, border-color .2s, color .2s', ...style,
     }}>
-      {icon && <Icon icon={icon} size={14} />}
+      {icon && <Icon icon={icon} size={16} />}
       {children}
     </button>
   )
@@ -482,7 +450,7 @@ export function Chip({ ativo, onClick, children, icon, style }: {
 
 // ── ProgressBar ──────────────────────────────────────────────────────────────
 
-export function ProgressBar({ valor, cor = T.brand.primary, altura = 6, trilho = T.brand.primaryLight }: {
+export function ProgressBar({ valor, cor = T.brand.primary, altura = 6, trilho = 'rgba(20,30,50,0.07)' }: {
   valor: number // 0–100
   cor?: string
   altura?: number
@@ -506,36 +474,25 @@ export function Avatar({ nome, iniciais, size = 36, forma = 'circle', tom = 'pur
   src?: string | null
 }) {
   const ini = iniciais || (nome || '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
-  const P = {
-    purple: [T.brand.primary, T.brand.primaryLight],
-    pink: ['#C0397A', '#FCEBF3'],
-    blue: ['#1F6FB2', '#E8F1FB'],
-    green: [T.status.success, T.status.successBg],
-    dark: ['#fff', T.night[800]],
-  }[tom]
+  const P = tom === 'dark' ? ['#fff', T.night[800]] : ['#465061', '#EBEEF2'] // iniciais sempre neutras
   const radius = forma === 'square' ? Math.round(size * 0.3) : '50%'
   if (src) return <img src={src} alt="" style={{ width: size, height: size, borderRadius: radius, objectFit: 'cover', flexShrink: 0 }} />
   return (
     <span style={{
       width: size, height: size, borderRadius: radius, background: P[1], color: P[0], flexShrink: 0,
-      display: 'inline-grid', placeItems: 'center', fontSize: Math.round(size * 0.34), fontWeight: 700,
+      display: 'inline-grid', placeItems: 'center', fontSize: Math.max(10.5, Math.round(size * 0.38 * 2) / 2), fontWeight: 600,
     }}>{ini}</span>
   )
 }
 
-// ── Overline — rótulo de seção (MAIÚSCULAS 11/700 +.05em) ─────────────────────
+// ── Overline: rótulo de seção ────────────────────────────────────────────────
 
 export function Overline({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return (
-    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.tertiary, ...style }}>
-      {children}
-    </div>
-  )
+  return <div style={{ fontSize: 12.5, fontWeight: 400, color: T.text.tertiary, ...style }}>{children}</div>
 }
 
 // ── PageHeader ──────────────────────────────────────────────────────────────
-// O título e a descrição vão para o cabeçalho do app (fora do painel).
-// Aqui dentro só sobra a linha de ações (se houver).
+// Título, descrição e ações vão para o cabeçalho do app (components/Topbar.tsx).
 
 export function PageHeader({ titulo, descricao, acao }: {
   titulo: string
@@ -543,15 +500,18 @@ export function PageHeader({ titulo, descricao, acao }: {
   acao?: React.ReactNode
 }) {
   usePageHeader(titulo, descricao)
-  if (!acao) return null
-  return (
-    <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-      {acao}
-    </div>
-  )
+  const alvo = useAcoesDoCabecalho()
+  if (!acao || !alvo) return null
+  return createPortal(acao, alvo)
 }
 
-// ── Tabs — navegação por abas (sublinhado roxo na ativa) ─────────────────────
+/** Põe botões no cabeçalho do app sem mexer no título da página. */
+export function AcoesDoCabecalho({ children }: { children: React.ReactNode }) {
+  const alvo = useAcoesDoCabecalho()
+  return alvo ? createPortal(children, alvo) : null
+}
+
+// ── Tabs: mesmas abas do filtro, para trocar de seção ────────────────────────
 
 export function Tabs({ tabs, ativa, onChange, style }: {
   tabs: { id: string; label: string; icon?: React.ReactNode }[]
@@ -560,28 +520,13 @@ export function Tabs({ tabs, ativa, onChange, style }: {
   style?: React.CSSProperties
 }) {
   return (
-    <div style={{ display: 'flex', gap: 4, borderBottom: `1px solid ${T.border.default}`, marginBottom: 20, ...style }}>
-      {tabs.map(t => {
-        const isAtiva = t.id === ativa
-        return (
-          <button
-            key={t.id}
-            onClick={() => onChange(t.id)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 7,
-              padding: '10px 12px', border: 'none', background: 'transparent',
-              cursor: 'pointer', fontSize: 13.5, fontFamily: 'inherit', whiteSpace: 'nowrap',
-              fontWeight: isAtiva ? 600 : 500,
-              color: isAtiva ? T.text.primary : T.text.quaternary,
-              borderBottom: `2px solid ${isAtiva ? T.brand.primary : 'transparent'}`,
-              marginBottom: -1, transition: 'color .15s',
-            }}
-          >
-            {t.icon && <span style={{ display: 'inline-grid', color: isAtiva ? T.brand.primary : 'inherit' }}>{t.icon}</span>}
-            {t.label}
-          </button>
-        )
-      })}
+    <div role="tablist" className="c360-abas" style={{ ...trilho, width: 'fit-content', marginBottom: 16, ...style }}>
+      {tabs.map(t => (
+        <button key={t.id} type="button" role="tab" aria-selected={t.id === ativa} onClick={() => onChange(t.id)} style={aba(t.id === ativa)}>
+          {t.icon && <span style={{ display: 'inline-grid', color: t.id === ativa ? T.brand.primary : ICONE }}>{t.icon}</span>}
+          {t.label}
+        </button>
+      ))}
     </div>
   )
 }
@@ -601,23 +546,17 @@ export function EmptyState({ icon, titulo, descricao, acao }: {
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       padding: '40px 20px', textAlign: 'center', gap: 8,
     }}>
-      {icon && (
-        <span style={{
-          width: 48, height: 48, borderRadius: 15, marginBottom: 4,
-          background: T.brand.primaryLight, color: T.brand.primary,
-          display: 'grid', placeItems: 'center',
-        }}>{ehLucide ? <Icon icon={icon as LucideIcon} size={22} /> : (icon as React.ReactNode)}</span>
-      )}
-      <p style={{ fontSize: 14.5, fontWeight: 700, color: T.text.primary, margin: 0 }}>{titulo}</p>
-      {descricao && <p style={{ fontSize: 12.5, color: T.text.quaternary, margin: 0, maxWidth: 340, lineHeight: 1.45 }}>{descricao}</p>}
+      {icon ? <span style={{ color: ICONE, display: 'grid', placeItems: 'center', marginBottom: 4 }}>{ehLucide ? <Icon icon={icon as LucideIcon} size={26} /> : (icon as React.ReactNode)}</span> : null}
+      <p style={{ fontSize: 15, fontWeight: 600, color: T.text.primary, margin: 0 }}>{titulo}</p>
+      {descricao && <p style={{ fontSize: 13.5, color: T.text.secondary, margin: 0, maxWidth: 360 }}>{descricao}</p>}
       {acao && <div style={{ marginTop: 8 }}>{acao}</div>}
     </div>
   )
 }
 
-// ── KpiCard — padrão do dashboard (rótulo, tile colorido, número, variação) ──
+// ── KpiCard: rótulo, número e variação ───────────────────────────────────────
 
-export function KpiCard({ label, valor, delta, tendencia = 'up', comparacao = 'vs. mês anterior', icon, cor = T.data.purple, carregando }: {
+export function KpiCard({ label, valor, delta, tendencia = 'up', comparacao = 'vs. mês anterior', icon, carregando }: {
   label: string
   valor: React.ReactNode
   delta?: string
@@ -627,40 +566,25 @@ export function KpiCard({ label, valor, delta, tendencia = 'up', comparacao = 'v
   cor?: string
   carregando?: boolean
 }) {
-  const [h, setH] = useState(false)
-  const TR = {
-    up: [T.status.success, T.status.successBg, ArrowUpRight],
-    down: [T.status.danger, T.status.dangerBg, ArrowDownRight],
-    flat: [T.text.quaternary, T.border.muted, Minus],
-  }[tendencia] as [string, string, LucideIcon]
+  const TR = { up: [T.status.success, ArrowUpRight], down: [T.status.danger, ArrowDownRight], flat: [T.text.tertiary, Minus] }[tendencia] as [string, LucideIcon]
   return (
-    <div
-      onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)}
-      style={{
-        flex: '1 1 170px', minWidth: 0, background: '#fff', borderRadius: 16, padding: '18px 18px 18px 20px',
-        border: `1px solid ${h ? 'transparent' : T.border.default}`,
-        boxShadow: h ? T.shadow.cardHover : 'none', transform: h ? 'translateY(-2px)' : 'none', transition: 'all .25s',
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-        <span style={{ paddingTop: 10, fontSize: 13.5, fontWeight: 700, color: T.text.strong }}>{label}</span>
-        <IconTile icon={icon} color={cor} active={h} />
+    <div style={{ flex: '1 1 170px', minWidth: 0, background: '#fff', borderRadius: 16, padding: '16px 20px', border: `1px solid ${T.border.default}` }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <span style={{ fontSize: 12.5, color: T.text.secondary }}>{label}</span>
+        <Icon icon={icon} size={18} color={ICONE} />
       </div>
       {carregando ? (
         <>
-          <div className="c360-skel" style={{ marginTop: 14, height: 28, width: '55%', borderRadius: 8 }} />
-          <div className="c360-skel" style={{ marginTop: 12, height: 24, width: '75%', borderRadius: 8 }} />
+          <div className="c360-skel" style={{ marginTop: 10, height: 26, width: '50%', borderRadius: 8 }} />
+          <div className="c360-skel" style={{ marginTop: 8, height: 16, width: '70%', borderRadius: 6 }} />
         </>
       ) : (
         <>
-          <div style={{ marginTop: 14, fontSize: 28, fontWeight: 700, letterSpacing: '-.03em', lineHeight: 1, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{valor}</div>
+          <div style={{ marginTop: 6, fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.3, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{valor}</div>
           {delta !== undefined && (
-            <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-              {delta !== '' && <span style={{
-                display: 'inline-flex', alignItems: 'center', gap: 3, height: 24, padding: '0 8px 0 6px', borderRadius: 8,
-                background: TR[1], color: TR[0], fontSize: 12.5, fontWeight: 600,
-              }}><Icon icon={TR[2]} size={13} />{delta}</span>}
-              <span style={{ fontSize: 12.5, color: T.text.tertiary }}>{comparacao}</span>
+            <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: T.text.tertiary }}>
+              {delta !== '' && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: TR[0], fontWeight: 500 }}><Icon icon={TR[1]} size={14} />{delta}</span>}
+              <span>{comparacao}</span>
             </div>
           )}
         </>
@@ -684,10 +608,10 @@ export function MetricCard({ label, valor, delta, deltaTone, sublabel }: {
   return (
     <div style={{
       background: T.bg.card, border: `1px solid ${T.border.default}`,
-      borderRadius: T.radius['2xl'], padding: '16px 18px',
+      borderRadius: T.radius['2xl'], padding: '16px 20px',
     }}>
-      <p style={{ fontSize: 13, fontWeight: 600, color: T.text.secondary, margin: 0 }}>{label}</p>
-      <p style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-.03em', color: T.text.primary, margin: '8px 0 0', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{valor}</p>
+      <p style={{ fontSize: 12.5, color: T.text.secondary, margin: 0 }}>{label}</p>
+      <p style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.02em', color: T.text.primary, margin: '6px 0 0', lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>{valor}</p>
       {(delta || sublabel) && (
         <p style={{ fontSize: 12.5, color: deltaColor, margin: '6px 0 0' }}>
           {delta}{sublabel ? (delta ? ' · ' : '') + sublabel : ''}
@@ -695,6 +619,25 @@ export function MetricCard({ label, valor, delta, deltaTone, sublabel }: {
       )}
     </div>
   )
+}
+
+/** Esc fecha só a janela de cima; o foco entra na janela e volta para onde estava. */
+const abertas: symbol[] = []
+export function useJanela(onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null)
+  const fechar = useRef(onClose); fechar.current = onClose
+  useEffect(() => {
+    const id = Symbol(); abertas.push(id)
+    const antes = document.activeElement as HTMLElement | null
+    if (ref.current && !ref.current.contains(antes)) ref.current.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || abertas[abertas.length - 1] !== id) return
+      e.preventDefault(); fechar.current()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => { abertas.splice(abertas.indexOf(id), 1); window.removeEventListener('keydown', onKey); antes?.focus?.({ preventScroll: true }) }
+  }, [])
+  return ref
 }
 
 // ── Modal / Drawer ──────────────────────────────────────────────────────────
@@ -706,6 +649,7 @@ export function Modal({ titulo, children, onClose, largura = 480, rodape }: {
   largura?: number
   rodape?: React.ReactNode
 }) {
+  const ref = useJanela(onClose)
   return (
     <div
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
@@ -714,13 +658,13 @@ export function Modal({ titulo, children, onClose, largura = 480, rodape }: {
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
       }}
     >
-      <div style={{
-        background: T.bg.card, borderRadius: T.radius['3xl'], width: `min(${largura}px, 100%)`,
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={titulo} tabIndex={-1} style={{
+        outline: 'none', background: T.bg.card, borderRadius: T.radius['3xl'], width: `min(${largura}px, 100%)`,
         maxHeight: 'calc(100vh - 40px)', overflowY: 'auto', boxShadow: T.shadow.modal,
       }}>
         {titulo && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '18px 20px 14px' }}>
-            <h2 style={{ flex: 1, fontSize: 16, fontWeight: 700, color: T.text.primary, margin: 0 }}>{titulo}</h2>
+            <h2 style={{ flex: 1, fontSize: 17, fontWeight: 600, letterSpacing: '-0.022em', color: T.text.primary, margin: 0 }}>{titulo}</h2>
             <IconButton icon={X} size={32} onClick={onClose} aria-label="Fechar" />
           </div>
         )}
@@ -748,16 +692,17 @@ export function Drawer({ titulo, children, onClose, largura = 440, rodape }: {
   largura?: number
   rodape?: React.ReactNode
 }) {
+  const ref = useJanela(onClose)
   return (
     <div onClick={(e) => { if (e.target === e.currentTarget) onClose() }} style={{
-      position: 'fixed', inset: 0, background: T.bg.overlay, zIndex: 200, display: 'flex', justifyContent: 'flex-end', padding: 12,
+      position: 'fixed', inset: 0, background: T.bg.overlay, zIndex: 200, display: 'flex', justifyContent: 'flex-end', padding: 8,
     }}>
-      <div style={{
-        width: `min(${largura}px, calc(100vw - 24px))`, height: '100%', background: '#fff', borderRadius: T.radius['3xl'],
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={typeof titulo === 'string' ? titulo : undefined} tabIndex={-1} style={{
+        outline: 'none', width: `min(${largura}px, calc(100vw - 24px))`, height: '100%', background: '#fff', borderRadius: T.radius['3xl'],
         boxShadow: T.shadow.modal, display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '18px 20px 14px', borderBottom: `1px solid ${T.border.muted}` }}>
-          <div style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700 }}>{titulo}</div>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.022em' }}>{titulo}</div>
           <IconButton icon={X} size={32} onClick={onClose} aria-label="Fechar" />
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: 20 }}>{children}</div>

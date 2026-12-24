@@ -5,8 +5,8 @@
  *
  *   <ConversaConsulta texto={transcricao} parcial={parcial} />
  */
-import { Stethoscope, UserRound, Users } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { Stethoscope, UserRound, Users } from '@/components/icones'
+import type { LucideIcon } from '@/components/icones'
 import { tokens as T, tint } from '@/lib/design-tokens'
 import { lerConversa, type Papel } from '@/lib/transcricao/papeis'
 
@@ -41,13 +41,13 @@ export default function ConversaConsulta({ texto, parcial, compacto }: { texto: 
         return (
           <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: direita ? 'flex-end' : 'flex-start', marginTop: mesmoAnterior ? -4 : 0 }}>
             {!mesmoAnterior && t.rotulo && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 650, color: e?.cor || T.text.secondary, margin: '0 6px 4px' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, color: e?.cor || T.text.secondary, margin: '0 6px 4px' }}>
                 {Icone && <Icone size={13} strokeWidth={1.8} />}{t.rotulo}
               </span>
             )}
             <div style={{
               maxWidth: 'min(85%, 640px)', padding: compacto ? '8px 12px' : '10px 14px',
-              borderRadius: 14, [direita ? 'borderTopRightRadius' : 'borderTopLeftRadius']: mesmoAnterior ? 14 : 4,
+              borderRadius: 12, [direita ? 'borderTopRightRadius' : 'borderTopLeftRadius']: mesmoAnterior ? 14 : 4,
               background: e?.fundo || T.bg.page, border: `1px solid ${e?.borda || T.border.default}`,
               fontSize: fonte, lineHeight: 1.6, color: T.text.primary, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
             }}>

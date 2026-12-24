@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import {
   Check, X, Copy, Globe, ExternalLink, CalendarDays, Clock, UserRound, FileText, AlertCircle, Stethoscope, Inbox,
-} from 'lucide-react'
+} from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import {
   Card, Button, IconButton, Switch, SegmentedControl, Select, Field, Tabs, Badge, EmptyState, Icon, Avatar, Overline,
@@ -118,7 +118,7 @@ export default function Conteudo(props: any) {
           {/* Mensagem global */}
           {mensagem && (
             <div style={{
-              padding: '12px 14px', borderRadius: 12, fontSize: 13.5, fontWeight: 600,
+              padding: '12px 14px', borderRadius: 10, fontSize: 13.5, fontWeight: 600,
               display: 'flex', alignItems: 'center', gap: 10,
               background: mensagem.tipo === 'ok' ? T.status.successBg : T.status.dangerBg,
               color: mensagem.tipo === 'ok' ? T.status.success : T.status.danger,
@@ -135,7 +135,7 @@ export default function Conteudo(props: any) {
               <Card style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <span style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>Página de agendamento</span>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Página de agendamento</span>
                     <span style={{ fontSize: 12.5, fontWeight: 600, color: ativa ? T.status.success : T.status.warning }}>
                       {ativa
                         ? 'Ativa · pacientes podem agendar pelo seu link'
@@ -270,7 +270,7 @@ export default function Conteudo(props: any) {
                 >
                   {loadingSolicitacoes ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      {[0, 1].map(i => <div key={i} className="c360-skel" style={{ height: 96, borderRadius: 12 }} />)}
+                      {[0, 1].map(i => <div key={i} className="c360-skel" style={{ height: 96, borderRadius: 10 }} />)}
                     </div>
                   ) : solicitacoes.length === 0 ? (
                     <EmptyState icon={Inbox} titulo="Nenhuma solicitação pendente" descricao="Quando um paciente pedir um horário, ele aparece aqui para você confirmar." />
@@ -438,7 +438,7 @@ function LinkBar({ link, copiado, onCopiar, desabilitado, acao }: {
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <div style={{
         flex: '1 1 240px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, height: 40,
-        padding: '0 5px 0 12px', borderRadius: 11, background: T.bg.page,
+        padding: '0 5px 0 12px', borderRadius: 10, background: T.bg.page,
       }}>
         <Icon icon={Globe} size={14} color={T.text.tertiary} />
         <span className="mono" style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 12.5, color: T.text.muted }}>
@@ -544,15 +544,15 @@ function PreviaAgenda({ medico, config, ativa, usarAlmoco }: { medico: any; conf
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, position: 'sticky', top: 0 }}>
       <Overline style={{ paddingLeft: 4 }}>Pré-visualização</Overline>
       <div style={{
-        border: `1px solid ${T.border.default}`, borderRadius: 22, overflow: 'hidden', background: '#fff',
+        border: `1px solid ${T.border.default}`, borderRadius: 20, overflow: 'hidden', background: '#fff',
         boxShadow: '0 18px 44px -24px rgba(28,27,34,.25)', opacity: ativa ? 1 : 0.5, transition: 'opacity .2s',
       }}>
         <div style={{ padding: 20, background: T.brand.primarySoftBg, borderBottom: '1px solid #F0EDFB', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ width: 44, height: 44, borderRadius: 13, background: T.night[800], color: '#fff', display: 'grid', placeItems: 'center', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>
+          <span style={{ width: 44, height: 44, borderRadius: 12, background: T.night[800], color: '#fff', display: 'grid', placeItems: 'center', fontSize: 14, fontWeight: 600, flexShrink: 0 }}>
             {iniciais || <Icon icon={UserRound} size={18} />}
           </span>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>{medico?.nome || 'Seu nome'}</span>
+            <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>{medico?.nome || 'Seu nome'}</span>
             <span style={{ fontSize: 12, color: T.text.quaternary }}>
               {[medico?.especialidade, medico?.crm ? 'CRM ' + medico.crm : null].filter(Boolean).join(' · ') || 'Agendamento online'}
             </span>
@@ -561,9 +561,9 @@ function PreviaAgenda({ medico, config, ativa, usarAlmoco }: { medico: any; conf
 
         <div style={{ padding: '18px 20px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 700, color: T.text.primary }}>1. Serviço</span>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: T.text.primary }}>1. Serviço</span>
             <div style={{
-              display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12,
+              display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10,
               border: `1.5px solid ${T.brand.primary}`, background: T.brand.primarySoftBg,
             }}>
               <Icon icon={Stethoscope} size={16} color={T.brand.primary} />
@@ -573,7 +573,7 @@ function PreviaAgenda({ medico, config, ativa, usarAlmoco }: { medico: any; conf
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 700, color: T.text.primary }}>2. Dia</span>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: T.text.primary }}>2. Dia</span>
             {dias.length === 0 ? (
               <span style={{ fontSize: 12.5, color: T.text.quaternary, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Icon icon={CalendarDays} size={14} /> Nenhum dia disponível com essas regras.
@@ -584,13 +584,13 @@ function PreviaAgenda({ medico, config, ativa, usarAlmoco }: { medico: any; conf
                   const on = dia === d
                   return (
                     <button key={i} type="button" onClick={() => { setDiaSel(i); setSlotSel(null); setAviso(null) }} style={{
-                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '8px 0', borderRadius: 11,
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '8px 0', borderRadius: 10,
                       cursor: 'pointer', fontFamily: 'inherit',
                       background: on ? T.brand.primary : '#fff', color: on ? '#fff' : T.text.primary,
                       border: `1px solid ${on ? T.brand.primary : T.border.default}`,
                     }}>
-                      <span style={{ fontSize: 10.5, fontWeight: 700, opacity: 0.8 }}>{DN[d.data.getDay()]}</span>
-                      <span style={{ fontSize: 15, fontWeight: 700 }}>{d.data.getDate()}</span>
+                      <span style={{ fontSize: 11.5, fontWeight: 600, opacity: 0.8 }}>{DN[d.data.getDay()]}</span>
+                      <span style={{ fontSize: 15, fontWeight: 600 }}>{d.data.getDate()}</span>
                     </button>
                   )
                 })}
@@ -600,7 +600,7 @@ function PreviaAgenda({ medico, config, ativa, usarAlmoco }: { medico: any; conf
 
           {dia && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <span style={{ fontSize: 12.5, fontWeight: 700, color: T.text.primary }}>3. Horário</span>
+              <span style={{ fontSize: 12.5, fontWeight: 600, color: T.text.primary }}>3. Horário</span>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
                 {dia.slots.slice(0, 12).map(h => {
                   const on = slotSel === h
@@ -614,7 +614,7 @@ function PreviaAgenda({ medico, config, ativa, usarAlmoco }: { medico: any; conf
                 })}
               </div>
               {dia.slots.length > 12 && (
-                <span style={{ fontSize: 11.5, color: T.text.tertiary }}>+{dia.slots.length - 12} horários</span>
+                <span style={{ fontSize: 12, color: T.text.tertiary }}>+{dia.slots.length - 12} horários</span>
               )}
             </div>
           )}
@@ -627,7 +627,7 @@ function PreviaAgenda({ medico, config, ativa, usarAlmoco }: { medico: any; conf
           )}
         </div>
       </div>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: T.text.tertiary, paddingLeft: 4 }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: T.text.tertiary, paddingLeft: 4 }}>
         <Icon icon={Clock} size={12} /> Prévia com as regras atuais. Horários já ocupados não aparecem aqui.
       </span>
     </div>

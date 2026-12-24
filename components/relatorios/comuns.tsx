@@ -1,8 +1,8 @@
 'use client'
 /** Peças compartilhadas pelas seções de Relatórios (seção, KPI, dica, skeleton). */
 import { useState } from 'react'
-import type { LucideIcon } from 'lucide-react'
-import { ArrowUpRight, ArrowDownRight, Minus, FileSpreadsheet, Info } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
+import { ArrowUpRight, ArrowDownRight, Minus, FileSpreadsheet, Info } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Button, IconTile, Icon } from '@/components/ui'
 
@@ -23,7 +23,7 @@ export function Secao({ id, titulo, descricao, acoes, onCsv, children }: {
     }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-          <h2 id={`${id}-titulo`} style={{ margin: 0, fontSize: 16, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>{titulo}</h2>
+          <h2 id={`${id}-titulo`} style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>{titulo}</h2>
           {descricao && <p style={{ margin: '3px 0 0', fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>{descricao}</p>}
         </div>
         <div className="rel-noprint" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -99,7 +99,7 @@ export function KpiRel({ label, valor, sub, delta, sinal = 0, bomQuando = 'maior
       border: `1px solid ${T.border.default}`, display: 'flex', flexDirection: 'column',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-        <span style={{ paddingTop: 8, fontSize: 13, fontWeight: 700, color: T.text.strong, display: 'flex', gap: 5, alignItems: 'flex-start' }}>
+        <span style={{ paddingTop: 8, fontSize: 13, fontWeight: 600, color: T.text.strong, display: 'flex', gap: 5, alignItems: 'flex-start' }}>
           {label}{dica && <InfoDica texto={dica} />}
         </span>
         <IconTile icon={icon} color={cor} size={34} />
@@ -112,12 +112,12 @@ export function KpiRel({ label, valor, sub, delta, sinal = 0, bomQuando = 'maior
       ) : (
         <>
           <div style={{ marginTop: 12, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-.03em', lineHeight: 1, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{valor}</span>
+            <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-.03em', lineHeight: 1, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{valor}</span>
             {sub && <span style={{ fontSize: 12.5, color: T.text.quaternary }}>{sub}</span>}
           </div>
           <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             {delta ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, padding: '0 7px 0 5px', borderRadius: 7, background: b, color: c, fontSize: 12, fontWeight: 600 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, padding: '0 7px 0 5px', borderRadius: 8, background: b, color: c, fontSize: 12, fontWeight: 600 }}>
                 <Icon icon={Seta} size={13} />{delta}
               </span>
             ) : (
@@ -135,7 +135,7 @@ export function SkeletonBloco({ altura = 200 }: { altura?: number }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-busy="true" aria-label="Carregando">
       <span className="c360-skel" style={{ height: 14, width: '40%', borderRadius: 6 }} />
-      <span className="c360-skel" style={{ height: altura, borderRadius: 12 }} />
+      <span className="c360-skel" style={{ height: altura, borderRadius: 10 }} />
     </div>
   )
 }

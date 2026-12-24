@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Check, ArrowLeft } from 'lucide-react'
+import { Plus, Check, ArrowLeft } from '@/components/icones'
 import { tokens, tint } from '@/lib/design-tokens'
 import { Modal, Button, Field, Input, Textarea, Icon, Overline } from '@/components/ui'
 import { TIPOS_FORMULARIO, tipoDoTemplate } from './tipos'
@@ -111,11 +111,11 @@ export default function ModalNovoTemplate({ clinicaId, onFechar, onCriado }: Pro
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Opção: começar do zero */}
           <OpcaoCard onClick={escolherEmBranco} destaque>
-            <span style={{ width: 40, height: 40, borderRadius: 12, background: T.brand.primary, color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+            <span style={{ width: 40, height: 40, borderRadius: 10, background: T.brand.primary, color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
               <Icon icon={Plus} size={18} />
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>Começar do zero</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>Começar do zero</span>
               <span style={{ fontSize: 12.5, color: T.text.quaternary }}>Crie um formulário totalmente personalizado.</span>
             </span>
           </OpcaoCard>
@@ -125,7 +125,7 @@ export default function ModalNovoTemplate({ clinicaId, onFechar, onCriado }: Pro
           {/* Lista de templates globais */}
           {loadingGlobais ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
-              {[0, 1, 2, 3].map(i => <div key={i} className="c360-skel" style={{ height: 64, borderRadius: 12 }} />)}
+              {[0, 1, 2, 3].map(i => <div key={i} className="c360-skel" style={{ height: 64, borderRadius: 10 }} />)}
             </div>
           ) : globais.length === 0 ? (
             <div style={{ padding: 24, textAlign: 'center', color: T.text.tertiary, fontSize: 13 }}>
@@ -158,7 +158,7 @@ export default function ModalNovoTemplate({ clinicaId, onFechar, onCriado }: Pro
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {baseSelecionada && (
             <div style={{
-              padding: '10px 12px', background: T.brand.primarySubtle, borderRadius: 12, fontSize: 13,
+              padding: '10px 12px', background: T.brand.primarySubtle, borderRadius: 10, fontSize: 13,
               color: T.brand.primary, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8,
             }}>
               <Icon icon={Check} size={14} />
@@ -211,7 +211,7 @@ function OpcaoCard({ children, onClick, destaque }: { children: React.ReactNode;
       onMouseLeave={() => setH(false)}
       style={{
         textAlign: 'left', padding: 12, display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer',
-        fontFamily: 'inherit', borderRadius: 14, width: '100%', boxSizing: 'border-box',
+        fontFamily: 'inherit', borderRadius: 12, width: '100%', boxSizing: 'border-box',
         border: `1.5px solid ${on ? T.brand.primary : T.border.default}`,
         background: on ? T.brand.primarySoftBg : '#fff',
         transition: 'border-color .15s, background .15s',

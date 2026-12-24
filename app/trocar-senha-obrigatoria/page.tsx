@@ -2,116 +2,52 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { LockKeyhole, Eye, EyeOff } from 'lucide-react'
-import { SenhaStrength, senhaEhForte } from '@/components/SenhaStrength'
-import { tokens } from '@/lib/design-tokens'
-import { TelaAcesso } from '@/components/TelaAcesso'
-import { Field, Input, Button } from '@/components/ui'
-
+import { senhaEhForte } from '@/components/SenhaStrength'
 import { primeiroNome } from '@/lib/nome'
-const T = tokens
+import { TelaAzul, TituloAzul, ColunaAzul, CampoAzul, AcaoAzul, AvisoAzul, RegrasDaSenha } from '@/components/azul'
 
+/** Primeiro acesso com senha provisória: a pessoa cria a própria senha. */
 export default function TrocarSenhaObrigatoria() {
   const router = useRouter()
   const [medico, setMedico] = useState<any>(null)
   const [senha, setSenha] = useState('')
   const [confirma, setConfirma] = useState('')
-  const [showSenha, setShowSenha] = useState(false)
   const [salvando, setSalvando] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
+  const [erro, setErro] = useState('')
 
   useEffect(() => {
-    const m = localStorage.getItem('medico')
+    const m = JSON.parse(localStorage.getItem('medico') || 'null')
     if (!m) { router.push('/login'); return }
-    const med = JSON.parse(m)
-    if (!med.senha_provisoria) {
-      router.push('/onboarding')
-      return
-    }
-    setMedico(med)
+    if (!m.senha_provisoria) { router.push('/onboarding'); return }
+    setMedico(m)
   }, [router])
 
-  const salvar = async () => {
-    setErro(null)
-    if (!senhaEhForte(senha)) return setErro('Senha não atende aos critérios de segurança')
-    if (senha !== confirma) return setErro('Senhas não coincidem')
-
+  const salvar = async (e: React.FormEvent) => {
+    e.preventDefault(); setErro('')
+    if (!senhaEhForte(senha)) return setErro('A senha ainda não atende a todas as regras.')
+    if (senha !== confirma) return setErro('As duas senhas não são iguais.')
     setSalvando(true)
     try {
-      const res = await fetch('/api/trocar-senha', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ medico_id: medico.id, senha_nova: senha }),
-      })
+      const res = await fetch('/api/trocar-senha', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ medico_id: medico.id, senha_nova: senha }) })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
-
-      // Atualiza localStorage com flag desligada
-      const novoMedico = { ...medico, senha_provisoria: false }
-      localStorage.setItem('medico', JSON.stringify(novoMedico))
+      localStorage.setItem('medico', JSON.stringify({ ...medico, senha_provisoria: false }))
       router.push('/onboarding')
-    } catch (e: any) {
-      setErro(e.message || 'Não foi possível salvar a senha. Tente de novo.')
-    } finally {
-      setSalvando(false)
-    }
+    } catch (e: any) { setErro(e.message || 'Não foi possível salvar a senha. Tente de novo.') }
+    finally { setSalvando(false) }
   }
 
-  if (!medico) return null
-
-  const naoConfere = !!confirma && senha !== confirma
-
+  if (!medico) return <div className="az" />
   return (
-    <TelaAcesso
-      largura={440}
-      titulo="Crie sua senha"
-      descricao={`Olá, ${primeiroNome(medico.nome)}! Defina uma senha forte para substituir a provisória.`}
-      icone={<LockKeyhole size={22} strokeWidth={1.6} />}
-    >
-      {erro && (
-        <div style={{ background: T.status.dangerBg, color: T.status.danger, padding: '10px 12px', borderRadius: 12, fontSize: 13 }}>
-          {erro}
-        </div>
-      )}
-
-      <Field label="Nova senha">
-        <div style={{ position: 'relative' }}>
-          <Input
-            type={showSenha ? 'text' : 'password'}
-            value={senha}
-            onChange={e => setSenha(e.target.value)}
-            placeholder="Crie uma senha forte"
-            autoFocus
-            style={{ minHeight: 44, paddingRight: 40 }}
-          />
-          <button type="button" onClick={() => setShowSenha(s => !s)}
-            aria-label={showSenha ? 'Ocultar senha' : 'Mostrar senha'}
-            style={{
-              position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-              background: 'none', border: 'none', cursor: 'pointer', color: T.text.tertiary,
-              padding: 0, display: 'flex', alignItems: 'center',
-            }}>
-            {showSenha ? <EyeOff size={16} strokeWidth={1.6} /> : <Eye size={16} strokeWidth={1.6} />}
-          </button>
-        </div>
-        <SenhaStrength senha={senha} />
-      </Field>
-
-      <Field label="Confirmar senha">
-        <Input
-          type={showSenha ? 'text' : 'password'}
-          value={confirma}
-          onChange={e => setConfirma(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && salvar()}
-          placeholder="Repita a senha"
-          style={{ minHeight: 44, ...(naoConfere ? { borderColor: T.status.dangerLightAlt } : {}) }}
-        />
-        {naoConfere && <span style={{ fontSize: 12, color: T.status.danger }}>Senhas não coincidem</span>}
-      </Field>
-
-      <Button size="lg" block onClick={salvar} disabled={salvando}>
-        {salvando ? 'Salvando…' : 'Criar senha e continuar'}
-      </Button>
-    </TelaAcesso>
+    <TelaAzul>
+      <TituloAzul largura="7em" apoio="A senha que você recebeu era provisória. Esta só você vai saber.">Olá, {primeiroNome(medico.nome)}. Crie a sua senha</TituloAzul>
+      <ColunaAzul onSubmit={salvar}>
+        {erro && <AvisoAzul>{erro}</AvisoAzul>}
+        <CampoAzul claro rotulo="Nova senha" type="password" autoComplete="new-password" autoFocus value={senha} onChange={e => setSenha(e.target.value)} />
+        <CampoAzul rotulo="Repita a senha" type="password" autoComplete="new-password" value={confirma} erro={!!confirma && senha !== confirma} onChange={e => setConfirma(e.target.value)} />
+        <RegrasDaSenha senha={senha} />
+        <AcaoAzul type="submit" carregando={salvando}>{salvando ? 'Salvando…' : 'Salvar e continuar'}</AcaoAzul>
+      </ColunaAzul>
+    </TelaAzul>
   )
 }

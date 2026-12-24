@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, DoorOpen, Cpu, Wrench, Settings2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, DoorOpen, Cpu, Wrench, Settings2 } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Button, Card, EmptyState } from '@/components/ui'
@@ -71,7 +71,7 @@ export default function SalasDoDia() {
         <Button variant="secondary" onClick={() => setDia(diaSP())}>Hoje</Button>
         <Button variant="ghost" icon={ChevronLeft} onClick={() => andar(-1)} aria-label="Dia anterior" />
         <Button variant="ghost" icon={ChevronRight} onClick={() => andar(1)} aria-label="Próximo dia" />
-        <span style={{ fontSize: 16, fontWeight: 700, color: T.text.primary }}>{new Date(dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        <span style={{ fontSize: 16, fontWeight: 600, color: T.text.primary }}>{new Date(dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
         <span style={{ flex: 1 }} />
         <Button variant="ghost" icon={Settings2} onClick={() => router.push(comDemo('/minha-clinica?aba=salas'))}>Salas e equipamentos</Button>
       </div>
@@ -84,7 +84,7 @@ export default function SalasDoDia() {
             <div style={{ display: 'grid', gridTemplateColumns: '190px 1fr', borderBottom: `1px solid ${T.border.default}` }}>
               <span />
               <div style={{ position: 'relative', height: 30 }}>
-                {horas.map(h => <span key={h} style={{ position: 'absolute', left: pos(h), top: 8, fontSize: 11, color: T.text.tertiary, transform: 'translateX(-50%)' }}>{h}h</span>)}
+                {horas.map(h => <span key={h} style={{ position: 'absolute', left: pos(h), top: 8, fontSize: 12, color: T.text.tertiary, transform: 'translateX(-50%)' }}>{h}h</span>)}
               </div>
             </div>
             {linhas.map(l => (
@@ -93,7 +93,7 @@ export default function SalasDoDia() {
                   <l.icone size={15} color={T.text.secondary} />
                   <span style={{ minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.nome}</span>
-                    {l.sub && <span style={{ display: 'block', fontSize: 11, color: T.text.tertiary }}>{l.sub}</span>}
+                    {l.sub && <span style={{ display: 'block', fontSize: 12, color: T.text.tertiary }}>{l.sub}</span>}
                   </span>
                 </div>
                 <div style={{ position: 'relative' }}>
@@ -107,7 +107,7 @@ export default function SalasDoDia() {
                       <div key={r.id} title={manut ? `Manutenção ${hhmm(r.inicio)}–${hhmm(r.fim)}${r.observacao ? ' · ' + r.observacao : ''}` : `${hhmm(r.inicio)}–${hhmm(r.fim)} · ${r.agendamento?.paciente?.nome || 'Paciente'} · ${r.agendamento?.medico?.nome || ''}`}
                         onClick={() => r.agendamento?.id && r.agendamento.id !== 'x' && router.push(comDemo('/agenda?ag=' + r.agendamento.id))}
                         style={{ position: 'absolute', top: 6, bottom: 6, left: pos(ini), width: `calc(${pos(fim)} - ${pos(ini)} - 2px)`, borderRadius: 8, padding: '3px 6px', overflow: 'hidden',
-                          background: manut ? T.status.warningBg : T.brand.primaryLight, borderLeft: `3px solid ${cor}`, cursor: r.agendamento ? 'pointer' : 'default', fontSize: 11, lineHeight: 1.25, color: T.text.primary }}>
+                          background: manut ? T.status.warningBg : T.brand.primaryLight, borderLeft: `3px solid ${cor}`, cursor: r.agendamento ? 'pointer' : 'default', fontSize: 12, lineHeight: 1.25, color: T.text.primary }}>
                         {manut ? <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontWeight: 600, color: T.status.warning }}><Wrench size={11} /> Manutenção</span>
                           : <><b style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.agendamento?.paciente?.nome || 'Paciente'}</b>
                             <span style={{ color: T.text.secondary, whiteSpace: 'nowrap' }}>{hhmm(r.inicio)} · {r.agendamento?.medico?.nome || ''}</span></>}

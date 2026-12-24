@@ -106,16 +106,16 @@ export default function ComandaPanel({ comandaId, usuarioId, onAtualizar }: Prop
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h3 style={{ fontSize: 16, fontWeight: 700, color: tokens.text.primary, margin: 0 }}>Comanda</h3>
+            <h3 style={{ fontSize: 16, fontWeight: 600, color: tokens.text.primary, margin: 0 }}>Comanda</h3>
             <Badge tone={STATUS_TONE[comanda.status]}>{STATUS_LABEL[comanda.status]}</Badge>
           </div>
-          <p style={{ fontSize: 11.5, color: tokens.text.tertiary, margin: '4px 0 0' }}>
+          <p style={{ fontSize: 12, color: tokens.text.tertiary, margin: '4px 0 0' }}>
             #{comanda.id.substring(0, 8)}
           </p>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <p style={{ fontSize: 10.5, color: tokens.text.tertiary, margin: '0 0 2px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total</p>
-          <p style={{ fontSize: 24, fontWeight: 700, color: tokens.text.primary, margin: 0, fontVariantNumeric: 'tabular-nums' }}>
+          <p style={{ fontSize: 11.5, color: tokens.text.tertiary, margin: '0 0 2px', fontWeight: 600, }}>Total</p>
+          <p style={{ fontSize: 24, fontWeight: 600, color: tokens.text.primary, margin: 0, fontVariantNumeric: 'tabular-nums' }}>
             {brl(comanda.valor_final)}
           </p>
         </div>
@@ -138,11 +138,11 @@ export default function ComandaPanel({ comandaId, usuarioId, onAtualizar }: Prop
                   <p style={{ fontSize: 13, fontWeight: 600, color: tokens.text.primary, margin: '0 0 2px' }}>
                     {it.descricao}
                   </p>
-                  <p style={{ fontSize: 11, color: tokens.text.tertiary, margin: 0 }}>
+                  <p style={{ fontSize: 12, color: tokens.text.tertiary, margin: 0 }}>
                     {TIPOS.find((t) => t.value === it.tipo)?.label || it.tipo} · {it.quantidade}× {brl(it.valor_unitario)}
                   </p>
                 </div>
-                <span style={{ fontSize: 13, fontWeight: 700, color: tokens.text.primary, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: tokens.text.primary, fontVariantNumeric: 'tabular-nums' }}>
                   {brl(it.valor_total)}
                 </span>
                 {editavel && (
@@ -198,7 +198,7 @@ export default function ComandaPanel({ comandaId, usuarioId, onAtualizar }: Prop
           <Button
             onClick={() => setModalFechar(true)}
             disabled={itens.length === 0}
-            style={{ width: '100%', padding: '12px', fontSize: 13.5, fontWeight: 700 }}
+            style={{ width: '100%', padding: '12px', fontSize: 13.5, fontWeight: 600 }}
           >
             Fechar comanda
           </Button>
@@ -249,11 +249,11 @@ export default function ComandaPanel({ comandaId, usuarioId, onAtualizar }: Prop
 }
 
 const btnX: React.CSSProperties = {
-  width: 26, height: 26, borderRadius: 7, border: 'none', background: 'transparent',
+  width: 26, height: 26, borderRadius: 8, border: 'none', background: 'transparent',
   color: tokens.text.tertiary, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
 }
 const btnAddItem: React.CSSProperties = {
-  width: '100%', marginTop: 10, padding: '9px', borderRadius: 9,
+  width: '100%', marginTop: 10, padding: '9px', borderRadius: 10,
   border: `1px dashed ${tokens.border.strong}`, background: 'transparent',
   color: tokens.brand.primary, fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
 }

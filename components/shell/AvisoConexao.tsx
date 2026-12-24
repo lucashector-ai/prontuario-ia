@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
-import { WifiOff, ServerCrash, RotateCw } from 'lucide-react'
+import { WifiOff, ServerCrash, RotateCw } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { ehDemo } from '@/lib/demo'
 
@@ -50,17 +50,17 @@ export function AvisoConexao() {
   const I = offline ? WifiOff : ServerCrash
   return (
     <div role="alert" style={{
-      display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px 9px 14px', borderRadius: 12, flexShrink: 0,
-      background: T.status.warningBg, border: '1px solid #F3D9AE', color: '#7A4A00', fontSize: 13,
+      display: 'flex', alignItems: 'center', gap: 10, padding: '10px 24px', flexShrink: 0,
+      background: T.status.warningBg, color: T.status.warning, fontSize: 13,
     }}>
       <I size={16} strokeWidth={1.8} style={{ flexShrink: 0 }} />
       <span style={{ flex: 1, minWidth: 0, lineHeight: 1.4 }}>
-        <strong style={{ fontWeight: 700 }}>{offline ? 'Você está sem internet.' : 'Sem conexão com o servidor de dados.'}</strong>{' '}
+        <strong style={{ fontWeight: 600 }}>{offline ? 'Você está sem internet.' : 'Sem conexão com o servidor de dados.'}</strong>{' '}
         {offline ? 'As informações vão atualizar quando a conexão voltar.' : 'As telas podem aparecer vazias até a conexão voltar.'}
       </span>
       <button onClick={checar} disabled={checando} style={{
-        display: 'flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderRadius: 8, border: '1px solid #EBC98E',
-        background: '#fff', color: '#7A4A00', fontSize: 12.5, fontWeight: 600, cursor: checando ? 'wait' : 'pointer', fontFamily: 'inherit', flexShrink: 0,
+        display: 'flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderRadius: 8, border: '1px solid rgba(20,30,50,0.10)',
+        background: '#fff', color: T.text.primary, fontSize: 12.5, fontWeight: 600, cursor: checando ? 'wait' : 'pointer', fontFamily: 'inherit', flexShrink: 0,
       }}>
         <RotateCw size={13} style={{ animation: checando ? 'spin .8s linear infinite' : 'none' }} />Tentar de novo
       </button>

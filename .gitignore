@@ -10,3 +10,9 @@ node_modules/
 # credenciais locais (não versionar)
 revisao-meta/
 contas-teste/
+
+# material de referência do design azul (17 MB); no git só os documentos
+design/clinical360/*
+!design/clinical360/DESIGN.md
+!design/clinical360/PROMPT.md
+!design/clinical360/design-system/

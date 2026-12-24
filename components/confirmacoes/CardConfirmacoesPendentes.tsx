@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, CheckCheck, MessageCircle } from 'lucide-react'
+import { Check, CheckCheck, MessageCircle } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase'
 import { Avatar, Badge, Button, Card, EmptyState } from '@/components/ui'

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, FileText, Pencil, Trash2, Eye } from 'lucide-react'
+import { Plus, FileText, Pencil, Trash2, Eye } from '@/components/icones'
 import { tokens, tint } from '@/lib/design-tokens'
 import {
   Tabs, Button, IconButton, SearchInput, SegmentedControl, Card, EmptyState, Drawer, Icon,
@@ -228,14 +228,14 @@ function CardTemplate({ template, onVisualizar, onDeletar }: { template: Templat
   return (
     <Card onClick={onVisualizar} padding={16} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-        <span style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', background: tint(cor, 0.12), color: cor, flexShrink: 0 }}>
+        <span style={{ width: 40, height: 40, borderRadius: 10, display: 'grid', placeItems: 'center', background: tint(cor, 0.12), color: cor, flexShrink: 0 }}>
           <Icon icon={icon} size={18} />
         </span>
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 99, background: tint(cor, 0.12), color: cor }}>{tipo}</span>
+        <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 99, background: tint(cor, 0.12), color: cor }}>{tipo}</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-        <span style={{ fontSize: 14.5, fontWeight: 700, color: T.text.primary }}>{template.nome}</span>
+        <span style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary }}>{template.nome}</span>
         <span style={{ fontSize: 12.5, color: T.text.quaternary }}>
           {numCampos} {numCampos === 1 ? 'pergunta' : 'perguntas'}
           {template.especialidade ? ' · ' + template.especialidade : ''}
@@ -247,7 +247,7 @@ function CardTemplate({ template, onVisualizar, onDeletar }: { template: Templat
         )}
       </div>
       <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 6, paddingTop: 10, borderTop: `1px solid ${T.border.muted}` }}>
-        <span style={{ flex: 1, fontSize: 11.5, color: T.text.tertiary }}>
+        <span style={{ flex: 1, fontSize: 12, color: T.text.tertiary }}>
           {template.criado_em ? 'Criado em ' + formatarDataCurta(template.criado_em) : ''}
         </span>
         <IconButton
@@ -286,7 +286,7 @@ function DrawerPrevia({ template, onClose, onEditar, onDeletar }: {
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontSize: 18, fontWeight: 700, color: T.text.primary }}>{template.nome}</span>
+          <span style={{ fontSize: 18, fontWeight: 600, color: T.text.primary }}>{template.nome}</span>
           <span style={{ fontSize: 12.5, color: T.text.quaternary }}>
             {tipo} · {campos.length} {campos.length === 1 ? 'pergunta' : 'perguntas'}
             {template.especialidade ? ' · ' + template.especialidade : ''}
@@ -315,7 +315,7 @@ function PreviaCampo({ campo }: { campo: Campo }) {
   const opcoes = (lista: string[]) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
       {lista.map((o, i) => (
-        <span key={i} style={{ padding: '6px 11px', borderRadius: 9, border: `1px solid ${T.border.default}`, fontSize: 12.5, color: T.text.muted }}>{o}</span>
+        <span key={i} style={{ padding: '6px 11px', borderRadius: 10, border: `1px solid ${T.border.default}`, fontSize: 12.5, color: T.text.muted }}>{o}</span>
       ))}
     </div>
   )

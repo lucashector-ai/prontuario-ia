@@ -4,8 +4,8 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { tokens } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
-import type { LucideIcon } from 'lucide-react'
-import { Check, Download, Eye, Lock, PenLine, ShieldCheck, Trash2, TriangleAlert, Upload } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
+import { Check, Download, Eye, Lock, PenLine, ShieldCheck, Trash2, TriangleAlert, Upload } from '@/components/icones'
 import { Button, Card, Field, IconTile, Input } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
@@ -131,7 +131,7 @@ export default function LGPD() {
                 <div key={d.titulo} style={itemLista}>
                   <IconTile icon={d.icon} size={30} radius={9} />
                   <div style={{ minWidth: 0 }}>
-                    <p style={{ fontSize: 13, fontWeight: 700, color: T.text.primary, margin: '0 0 2px' }}>{d.titulo}</p>
+                    <p style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, margin: '0 0 2px' }}>{d.titulo}</p>
                     <p style={{ fontSize: 12, color: T.text.secondary, margin: 0, lineHeight: 1.4 }}>{d.desc}</p>
                   </div>
                 </div>
@@ -220,7 +220,7 @@ function CabecalhoCard({ icon, titulo, sub, cor = T.brand.primary }: { icon: Luc
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
       <IconTile icon={icon} color={cor} size={36} radius={11} />
       <div style={{ minWidth: 0 }}>
-        <h3 style={{ fontSize: 15, fontWeight: 700, color: cor === T.brand.primary ? T.text.primary : cor, margin: 0, letterSpacing: '-.01em' }}>{titulo}</h3>
+        <h3 style={{ fontSize: 15, fontWeight: 600, color: cor === T.brand.primary ? T.text.primary : cor, margin: 0, letterSpacing: '-.01em' }}>{titulo}</h3>
         <p style={{ fontSize: 12.5, color: T.text.quaternary, margin: '2px 0 0' }}>{sub}</p>
       </div>
     </div>

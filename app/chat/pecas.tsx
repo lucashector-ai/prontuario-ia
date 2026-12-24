@@ -1,9 +1,9 @@
 'use client'
 import { useEffect, useRef } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
 import {
   MailOpen, Archive, ArchiveRestore, Pin, PinOff, BellOff, Bell, Ban, Download, Eraser, Trash2, UserRound,
-} from 'lucide-react'
+} from '@/components/icones'
 import { tokens, tint } from '@/lib/design-tokens'
 import type { Canal, Conversa, EtapaId } from './tipos'
 import { ETAPAS, canalDe, iniciais, nomeDe, silenciada } from './tipos'
@@ -64,7 +64,7 @@ export function AvatarConversa({ c, size = 46 }: { c: Conversa; size?: number })
     <span style={{ position: 'relative', flexShrink: 0, width: size, height: size }}>
       {c.foto_url
         ? <img src={c.foto_url} alt="" style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover' }} />
-        : <span style={{ width: size, height: size, borderRadius: '50%', background: T.bg.hoverStrong, color: T.text.muted, display: 'grid', placeItems: 'center', fontSize: Math.round(size * 0.34), fontWeight: 700 }}>{iniciais(c.nome_contato || c.telefone)}</span>}
+        : <span style={{ width: size, height: size, borderRadius: '50%', background: T.bg.hoverStrong, color: T.text.muted, display: 'grid', placeItems: 'center', fontSize: Math.round(size * 0.34), fontWeight: 600 }}>{iniciais(c.nome_contato || c.telefone)}</span>}
       <span style={{ position: 'absolute', right: -2, bottom: -2, borderRadius: '50%', border: '2px solid #fff', display: 'inline-flex', background: '#fff' }}>
         <CanalIcone canal={canalDe(c)} size={Math.max(14, Math.round(size * 0.36))} />
       </span>
@@ -76,7 +76,7 @@ export function EtapaBadge({ etapa, onClick }: { etapa: EtapaId; onClick?: (e: R
   const e = ETAPAS.find(x => x.id === etapa)!
   return (
     <span onClick={onClick} style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 600, padding: '2px 8px', borderRadius: 99,
+      display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99,
       color: `color-mix(in oklch, ${e.cor} 75%, black)`, background: tint(e.cor, 0.12), whiteSpace: 'nowrap', cursor: onClick ? 'pointer' : undefined,
     }}>
       <span style={{ width: 6, height: 6, borderRadius: '50%', background: e.cor }} />{e.label}
@@ -101,7 +101,7 @@ export function Popover({ aberto, onFechar, children, style }: {
   if (!aberto) return null
   return (
     <div ref={ref} onClick={e => e.stopPropagation()} style={{
-      position: 'absolute', zIndex: 60, background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 14,
+      position: 'absolute', zIndex: 60, background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 12,
       boxShadow: T.shadow.lg, padding: 6, ...style,
     }}>{children}</div>
   )
@@ -111,7 +111,7 @@ export function ItemMenu({ icon, label, onClick, perigo, ativo }: { icon?: Lucid
   const I = icon
   return (
     <button onClick={onClick} style={{
-      display: 'flex', alignItems: 'center', gap: 11, width: '100%', padding: '9px 10px', borderRadius: 9, border: 'none',
+      display: 'flex', alignItems: 'center', gap: 11, width: '100%', padding: '9px 10px', borderRadius: 10, border: 'none',
       background: ativo ? T.brand.primarySubtle : 'transparent', cursor: 'pointer', fontSize: 13.5, fontFamily: 'inherit', textAlign: 'left',
       color: perigo ? T.status.danger : ativo ? T.brand.primary : T.text.strong, whiteSpace: 'nowrap',
     }}

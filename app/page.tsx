@@ -237,7 +237,7 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
               </div>
               <div style={{ background: '#fff', borderRadius: 12, padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', boxShadow: 'inset 0 0 0 1px #f1f1f6' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'rgb(235,232,250)', boxShadow: 'inset 0 0 0 1px rgb(179,167,236)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 12, color: 'rgb(80,75,154)' }}>MA</div>
+                  <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'rgb(235,232,250)', boxShadow: 'inset 0 0 0 1px rgb(179,167,236)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 12, color: 'rgb(80,75,154)' }}>MA</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <span style={{ fontWeight: 600, fontSize: 13, color: 'rgb(80,75,154)', letterSpacing: '-0.02em' }}>Maria Aparecida Souza</span>
                     <span style={{ fontSize: 10, color: 'rgb(107,112,123)' }}>44 anos · Última consulta: 29 de abril de 2026</span>
@@ -254,13 +254,13 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
               </div>
               <div className="c360-mockbody" style={{ display: 'flex', gap: 12, marginTop: 12, alignItems: 'stretch' }}>
                 <div className="c360-ctx" style={{ width: 248, flex: 'none', background: '#fff', borderRadius: 14, padding: 12, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10, boxShadow: 'inset 0 0 0 1px #f3f3f8' }}>
-                  <span style={{ fontWeight: 700, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(163,168,178)' }}>CONTEXTO DO PACIENTE</span>
+                  <span style={{ fontWeight: 600, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(163,168,178)' }}>CONTEXTO DO PACIENTE</span>
                   <div style={{ borderRadius: 10, padding: 12, boxShadow: 'inset 0 0 0 1px #f4f4f9', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(107,112,123)' }}>RESUMO IA</span>
+                    <span style={{ fontWeight: 600, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(107,112,123)' }}>RESUMO IA</span>
                     <span style={{ fontSize: 11, lineHeight: 1.4, color: 'rgb(107,112,123)' }}>Hipertensão arterial sistêmica e Diabetes tipo 2, em uso de 3 medicações, última consulta há 12 dias.</span>
                   </div>
                   <div style={{ borderRadius: 10, padding: 12, boxShadow: 'inset 0 0 0 1px #f4f4f9', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(107,112,123)' }}>ALERTAS</span>
+                    <span style={{ fontWeight: 600, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(107,112,123)' }}>ALERTAS</span>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'rgb(192,57,43)' }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'rgb(227,48,51)' }} />Alergia: Penicilina</span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'rgb(107,112,123)' }}><span style={{ width: 6, height: 6, borderRadius: '50%', background: LAV_BORDER }} />Hipertensão arterial sistêmica</span>
@@ -268,14 +268,14 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
                     </div>
                   </div>
                   <div style={{ borderRadius: 10, padding: 12, boxShadow: 'inset 0 0 0 1px #f4f4f9', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(107,112,123)' }}>MEDICAÇÕES ATIVAS</span>
+                    <span style={{ fontWeight: 600, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(107,112,123)' }}>MEDICAÇÕES ATIVAS</span>
                     <span style={{ fontSize: 11, lineHeight: 1.55, color: 'rgb(107,112,123)' }}>Losartana 50mg 1x/dia (manhã)<br />AAS 100mg 1x/dia (manhã)<br />Metformina 500mg 2x/dia (refeições)</span>
                   </div>
                 </div>
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ background: '#fff', borderRadius: 12, padding: '12px 14px', boxShadow: 'inset 0 0 0 1px #f3f3f8', display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'rgb(227,48,51)', animation: 'c360pulse 1.6s ease-in-out infinite' }} />
-                    <span style={{ fontWeight: 700, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(227,48,51)' }}>GRAVANDO</span>
+                    <span style={{ fontWeight: 600, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(227,48,51)' }}>GRAVANDO</span>
                     <span style={{ marginLeft: 'auto', fontSize: 10, color: 'rgb(163,168,178)' }}>02:14</span>
                   </div>
                   <div style={{ background: '#fff', borderRadius: 12, padding: 16, boxShadow: 'inset 0 0 0 1px #f3f3f8', display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>
@@ -296,7 +296,7 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
               </div>
             </div>
             <div className="c360-suggest" style={{ position: 'absolute', right: 18, bottom: -46, width: 316, background: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 30px 60px -16px rgba(45,28,95,0.28),0 8px 20px -8px rgba(45,28,95,0.12)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 12, animation: 'c360float 6s ease-in-out infinite' }}>
-              <span style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, background: LAV, color: LAV_TEXT, borderRadius: 7, padding: '5px 10px', fontWeight: 700, fontSize: 9, letterSpacing: '0.16em' }}>
+              <span style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, background: LAV, color: LAV_TEXT, borderRadius: 7, padding: '5px 10px', fontWeight: 600, fontSize: 9, letterSpacing: '0.16em' }}>
                 <svg width="9" height="11" viewBox="0 0 9 11" fill="none"><path d="M5 0L0 6.5h3.5L4 11l5-6.5H5.5L5 0z" fill={LAV_TEXT} /></svg>
                 SUGESTÃO IA
               </span>
@@ -331,12 +331,12 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
                 <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 7 }}>
                   {[['S', 'Subjetivo', 'Cefaleia hemicraniana há 3 dias, fotofobia e emese.'], ['A', 'Avaliação', 'Quadro compatível com crise de enxaqueca.'], ['P', 'Plano', 'Aferir PA. Diário de dor e revisar medicação.']].map(([k, t, d]) => (
                     <div key={k} style={{ borderRadius: 6, boxShadow: `inset 0 0 0 1px ${FAINT}`, padding: 8, display: 'flex', gap: 7 }}>
-                      <span style={{ width: 14, height: 14, borderRadius: 4, background: LAV, color: LAV_TEXT, fontWeight: 700, fontSize: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{k}</span>
-                      <div><div style={{ fontSize: 8, fontWeight: 700, color: INK }}>{t}</div><div style={{ fontSize: 7, color: 'rgb(149,153,161)', marginTop: 2, lineHeight: 1.4 }}>{d}</div></div>
+                      <span style={{ width: 14, height: 14, borderRadius: 4, background: LAV, color: LAV_TEXT, fontWeight: 600, fontSize: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{k}</span>
+                      <div><div style={{ fontSize: 8, fontWeight: 600, color: INK }}>{t}</div><div style={{ fontSize: 7, color: 'rgb(149,153,161)', marginTop: 2, lineHeight: 1.4 }}>{d}</div></div>
                     </div>
                   ))}
                   <div style={{ borderRadius: 6, boxShadow: `inset 0 0 0 1px ${FAINT}`, padding: 8 }}>
-                    <div style={{ fontSize: 7, fontWeight: 700, letterSpacing: '0.15em', color: 'rgb(107,112,123)', marginBottom: 6 }}>CIDS SUGERIDOS</div>
+                    <div style={{ fontSize: 7, fontWeight: 600, letterSpacing: '0.15em', color: 'rgb(107,112,123)', marginBottom: 6 }}>CIDS SUGERIDOS</div>
                     <div style={{ display: 'flex', gap: 6 }}><span style={{ background: LAV, boxShadow: `inset 0 0 0 1px ${LAV_BORDER}`, color: LAV_TEXT, borderRadius: 5, padding: '4px 7px', fontSize: 8 }}>G43.9 Enxaqueca</span><span style={{ background: LAV, boxShadow: `inset 0 0 0 1px ${LAV_BORDER}`, color: LAV_TEXT, borderRadius: 5, padding: '4px 7px', fontSize: 8 }}>I10 HAS</span></div>
                   </div>
                 </div>
@@ -401,7 +401,7 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
                 <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: MUTED, letterSpacing: '-0.02em' }}>Vários médicos, uma operação. Compare a produtividade da equipe, padronize prontuários e centralize a agenda de todas as unidades.</p>
               </div>
               <div style={{ flex: 'none', width: 230, background: 'rgb(250,250,250)', borderRadius: 18, padding: 20, boxSizing: 'border-box', boxShadow: `inset 0 0 0 1px ${FAINT}` }}>
-                <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.16em', color: 'rgb(163,168,178)', marginBottom: 16 }}>CONSULTAS / MÉDICO</div>
+                <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.16em', color: 'rgb(163,168,178)', marginBottom: 16 }}>CONSULTAS / MÉDICO</div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, height: 110 }}>
                   {[['Dr. A', 62, LAV_BORDER], ['Dr. B', 92, PURPLE], ['Dr. C', 48, LAV_BORDER], ['Dr. D', 78, PURPLE]].map(([n, hh, c]) => (
                     <div key={n as string} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}><div style={{ width: '100%', height: hh as number, borderRadius: 6, background: c as string }} /><span style={{ fontSize: 9, color: 'rgb(149,153,161)' }}>{n}</span></div>
@@ -432,7 +432,7 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
               <div style={{ background: '#fff', borderRadius: 14, padding: 14, boxShadow: '0 18px 40px rgba(99,85,170,0.12)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', gap: 12, borderBottom: `1px solid ${FAINT}`, paddingBottom: 8, fontSize: 10 }}><span style={{ color: LAV_TEXT, fontWeight: 600, borderBottom: `1.5px solid ${LAV_TEXT}`, paddingBottom: 6 }}>Prontuário</span><span style={{ color: 'rgb(163,168,178)' }}>Resumo</span><span style={{ color: 'rgb(163,168,178)' }}>Documentos</span></div>
                 {[['S', 'Subjetivo', 'Cefaleia hemicraniana há 3 dias, fotofobia e emese.'], ['A', 'Avaliação', 'Quadro compatível com crise de enxaqueca.']].map(([k, t, d]) => (
-                  <div key={k} style={{ display: 'flex', gap: 8 }}><span style={{ width: 18, height: 18, borderRadius: 5, background: LAV, color: LAV_TEXT, fontWeight: 700, fontSize: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{k}</span><div><div style={{ fontSize: 10, fontWeight: 700, color: INK }}>{t}</div><div style={{ fontSize: 9, color: 'rgb(149,153,161)', marginTop: 2 }}>{d}</div></div></div>
+                  <div key={k} style={{ display: 'flex', gap: 8 }}><span style={{ width: 18, height: 18, borderRadius: 5, background: LAV, color: LAV_TEXT, fontWeight: 600, fontSize: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>{k}</span><div><div style={{ fontSize: 10, fontWeight: 600, color: INK }}>{t}</div><div style={{ fontSize: 9, color: 'rgb(149,153,161)', marginTop: 2 }}>{d}</div></div></div>
                 ))}
                 <div style={{ display: 'flex', gap: 6, marginTop: 2 }}><span style={{ background: LAV, boxShadow: `inset 0 0 0 1px ${LAV_BORDER}`, color: LAV_TEXT, borderRadius: 6, padding: '4px 8px', fontSize: 9 }}>G43.9 Enxaqueca</span><span style={{ background: LAV, boxShadow: `inset 0 0 0 1px ${LAV_BORDER}`, color: LAV_TEXT, borderRadius: 6, padding: '4px 8px', fontSize: 9 }}>I10 HAS</span></div>
               </div>
@@ -510,15 +510,15 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
           <div style={{ position: 'relative', height: 440 }}>
             <div style={{ position: 'absolute', inset: 20, borderRadius: 32, background: 'radial-gradient(circle at 60% 40%,rgba(137,114,255,0.16),transparent 70%)' }} />
             <div style={{ position: 'absolute', top: 30, left: 20, width: 300, background: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 24px 50px rgba(99,85,170,0.18)', transform: 'rotate(-4deg)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}><span style={{ width: 9, height: 9, borderRadius: '50%', background: 'rgb(227,48,51)', animation: 'c360pulse 1.6s ease-in-out infinite' }} /><span style={{ fontWeight: 700, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(227,48,51)' }}>GRAVANDO</span><span style={{ marginLeft: 'auto', fontSize: 10, color: 'rgb(163,168,178)' }}>02:14</span></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}><span style={{ width: 9, height: 9, borderRadius: '50%', background: 'rgb(227,48,51)', animation: 'c360pulse 1.6s ease-in-out infinite' }} /><span style={{ fontWeight: 600, fontSize: 9, letterSpacing: '0.2em', color: 'rgb(227,48,51)' }}>GRAVANDO</span><span style={{ marginLeft: 'auto', fontSize: 10, color: 'rgb(163,168,178)' }}>02:14</span></div>
               <div style={{ background: 'rgb(247,247,250)', borderRadius: '10px 10px 10px 2px', padding: '9px 11px', fontSize: 11, lineHeight: 1.45, color: 'rgb(82,86,95)', maxWidth: '80%', marginBottom: 8 }}>Doutor, dor de cabeça forte do lado direito há três dias...</div>
               <div style={{ background: LAV, borderRadius: '10px 10px 2px 10px', padding: '9px 11px', fontSize: 11, color: 'rgb(80,75,154)', maxWidth: '80%', marginLeft: 'auto' }}>A pressão está controlada?</div>
             </div>
             <div style={{ position: 'absolute', bottom: 20, right: 10, width: 300, background: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 30px 60px rgba(99,85,170,0.22)', transform: 'rotate(3deg)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}><svg width="14" height="16" viewBox="0 0 9 11"><path d="M5 0L0 6.5h3.5L4 11l5-6.5H5.5L5 0z" fill={LAV_TEXT} /></svg><span style={{ fontWeight: 700, fontSize: 9, letterSpacing: '0.16em', color: LAV_TEXT }}>PRONTUÁRIO GERADO</span></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}><svg width="14" height="16" viewBox="0 0 9 11"><path d="M5 0L0 6.5h3.5L4 11l5-6.5H5.5L5 0z" fill={LAV_TEXT} /></svg><span style={{ fontWeight: 600, fontSize: 9, letterSpacing: '0.16em', color: LAV_TEXT }}>PRONTUÁRIO GERADO</span></div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ display: 'flex', gap: 8 }}><span style={{ width: 18, height: 18, borderRadius: 5, background: LAV, color: LAV_TEXT, fontWeight: 700, fontSize: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>S</span><div style={{ fontSize: 10, color: MUTED, lineHeight: 1.4 }}>Cefaleia hemicraniana, fotofobia e emese.</div></div>
-                <div style={{ display: 'flex', gap: 8 }}><span style={{ width: 18, height: 18, borderRadius: 5, background: LAV, color: LAV_TEXT, fontWeight: 700, fontSize: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>A</span><div style={{ fontSize: 10, color: MUTED, lineHeight: 1.4 }}>Crise de enxaqueca. Investigar gatilhos.</div></div>
+                <div style={{ display: 'flex', gap: 8 }}><span style={{ width: 18, height: 18, borderRadius: 5, background: LAV, color: LAV_TEXT, fontWeight: 600, fontSize: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>S</span><div style={{ fontSize: 10, color: MUTED, lineHeight: 1.4 }}>Cefaleia hemicraniana, fotofobia e emese.</div></div>
+                <div style={{ display: 'flex', gap: 8 }}><span style={{ width: 18, height: 18, borderRadius: 5, background: LAV, color: LAV_TEXT, fontWeight: 600, fontSize: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>A</span><div style={{ fontSize: 10, color: MUTED, lineHeight: 1.4 }}>Crise de enxaqueca. Investigar gatilhos.</div></div>
                 <div style={{ display: 'flex', gap: 6 }}><span style={{ background: LAV, boxShadow: `inset 0 0 0 1px ${LAV_BORDER}`, color: LAV_TEXT, borderRadius: 6, padding: '4px 8px', fontSize: 9 }}>G43.9</span><span style={{ background: 'rgb(220,248,231)', color: 'rgb(34,103,64)', borderRadius: 6, padding: '4px 8px', fontSize: 9 }}>✓ Revisado</span></div>
               </div>
             </div>
@@ -551,7 +551,7 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
               <span style={eyebrow}>DEPOIMENTOS</span>
               <h2 className="c360-h2" style={h2}>Médicos que recuperaram o tempo deles.</h2>
             </div>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: '#fff', boxShadow: '0 2px 5px rgba(0,0,0,0.04)', borderRadius: 100, padding: '10px 18px', fontSize: 14, color: INK, fontWeight: 500 }}><span style={{ fontWeight: 700, color: PURPLE }}>4.9/5</span> · +1.200 médicos</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: '#fff', boxShadow: '0 2px 5px rgba(0,0,0,0.04)', borderRadius: 100, padding: '10px 18px', fontSize: 14, color: INK, fontWeight: 500 }}><span style={{ fontWeight: 600, color: PURPLE }}>4.9/5</span> · +1.200 médicos</span>
           </div>
           <div className="c360-bento" style={{ display: 'grid', gridTemplateColumns: 'repeat(12,1fr)', gap: 24, alignItems: 'start' }}>
             <div style={{ gridColumn: 'span 5', position: 'relative', overflow: 'hidden', borderRadius: 28, padding: 40, boxSizing: 'border-box', background: `linear-gradient(150deg,${PURPLE},rgb(88,71,174))`, color: '#fff', display: 'flex', flexDirection: 'column', gap: 32, minHeight: 340 }}>
@@ -634,10 +634,10 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
           <div style={{ position: 'relative', height: 420 }}>
             <div style={{ position: 'absolute', inset: 0, borderRadius: 32, background: 'radial-gradient(circle at 50% 40%,rgba(137,114,255,0.14),transparent 70%)' }} />
             <div style={{ position: 'absolute', top: 40, left: 30, right: 60, background: '#fff', borderRadius: 18, padding: 22, boxShadow: '0 24px 50px rgba(99,85,170,0.16)', transform: 'rotate(-3deg)' }}>
-              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.16em', color: 'rgb(163,168,178)', marginBottom: 14 }}>CONTROLE DE ACESSO</div>
+              <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.16em', color: 'rgb(163,168,178)', marginBottom: 14 }}>CONTROLE DE ACESSO</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><div style={{ width: 30, height: 30, borderRadius: '50%', background: LAV, color: 'rgb(80,75,154)', fontWeight: 700, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>MA</div><div style={{ flex: 1 }}><div style={{ fontSize: 12, fontWeight: 600, color: INK }}>Dra. Maria Alves</div><div style={{ fontSize: 10, color: 'rgb(149,153,161)' }}>Médico · acesso total</div></div><span style={{ width: 8, height: 8, borderRadius: '50%', background: 'rgb(37,211,102)' }} /></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><div style={{ width: 30, height: 30, borderRadius: '50%', background: FAINT, color: MUTED, fontWeight: 700, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>RC</div><div style={{ flex: 1 }}><div style={{ fontSize: 12, fontWeight: 600, color: INK }}>Recepção</div><div style={{ fontSize: 10, color: 'rgb(149,153,161)' }}>Agenda · sem prontuário</div></div><span style={{ width: 8, height: 8, borderRadius: '50%', background: LAV_BORDER }} /></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><div style={{ width: 30, height: 30, borderRadius: '50%', background: LAV, color: 'rgb(80,75,154)', fontWeight: 600, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>MA</div><div style={{ flex: 1 }}><div style={{ fontSize: 12, fontWeight: 600, color: INK }}>Dra. Maria Alves</div><div style={{ fontSize: 10, color: 'rgb(149,153,161)' }}>Médico · acesso total</div></div><span style={{ width: 8, height: 8, borderRadius: '50%', background: 'rgb(37,211,102)' }} /></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><div style={{ width: 30, height: 30, borderRadius: '50%', background: FAINT, color: MUTED, fontWeight: 600, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>RC</div><div style={{ flex: 1 }}><div style={{ fontSize: 12, fontWeight: 600, color: INK }}>Recepção</div><div style={{ fontSize: 10, color: 'rgb(149,153,161)' }}>Agenda · sem prontuário</div></div><span style={{ width: 8, height: 8, borderRadius: '50%', background: LAV_BORDER }} /></div>
               </div>
             </div>
             <div style={{ position: 'absolute', bottom: 36, right: 20, width: 230, background: '#fff', borderRadius: 18, padding: 20, boxShadow: '0 30px 60px rgba(99,85,170,0.2)', transform: 'rotate(3deg)', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -663,7 +663,7 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
               return (
                 <button key={b} onClick={() => setBilling(b)} style={{ border: 'none', cursor: 'pointer', borderRadius: 11, padding: b === 'anual' ? '10px 18px' : '10px 22px', fontFamily: 'inherit', fontWeight: 600, fontSize: 15, letterSpacing: '-0.02em', transition: 'all .2s ease', display: 'inline-flex', alignItems: 'center', gap: 8, ...(on ? { background: '#fff', color: 'rgb(40,42,52)', boxShadow: '0 1px 3px rgba(20,20,40,0.14)' } : { background: 'transparent', color: 'rgb(122,124,132)' }) }}>
                   {b === 'mensal' ? 'Mensal' : 'Anual'}
-                  {b === 'anual' ? <span style={{ background: LAV, color: PURPLE, borderRadius: 6, padding: '3px 8px', fontSize: 11, fontWeight: 700 }}>10% OFF</span> : null}
+                  {b === 'anual' ? <span style={{ background: LAV, color: PURPLE, borderRadius: 6, padding: '3px 8px', fontSize: 11, fontWeight: 600 }}>10% OFF</span> : null}
                 </button>
               )
             })}
@@ -738,7 +738,7 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
         <div style={{ background: `linear-gradient(90deg,${PURPLE} 0%,rgb(88,71,174) 100%)` }}>
           <div className="c360-sec" style={{ maxWidth: 1440, margin: '0 auto', paddingTop: 24, paddingBottom: 24, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}><img src="/landing/isotipo.svg" alt="" style={{ width: 28, height: 28, filter: 'brightness(0) invert(1)' }} /><span style={{ color: '#fff', fontSize: 16, letterSpacing: '-0.02em' }}>Pare de perder tempo com prontuário e comece hoje mesmo.</span></div>
-            <button className="c360-btn c360-btn--white" onClick={irCadastro} style={{ border: 'none', cursor: 'pointer', background: '#fff', color: PURPLE, borderRadius: 16, padding: '13px 32px', fontWeight: 700, fontSize: 16, letterSpacing: '-0.02em', fontFamily: 'inherit' }}>{logado ? 'Ir para a plataforma' : 'Comece grátis'}</button>
+            <button className="c360-btn c360-btn--white" onClick={irCadastro} style={{ border: 'none', cursor: 'pointer', background: '#fff', color: PURPLE, borderRadius: 16, padding: '13px 32px', fontWeight: 600, fontSize: 16, letterSpacing: '-0.02em', fontFamily: 'inherit' }}>{logado ? 'Ir para a plataforma' : 'Comece grátis'}</button>
           </div>
         </div>
         <div style={{ position: 'relative', background: "rgb(88,71,174) url('/landing/cta.jpg') center/cover" }}>
@@ -797,7 +797,7 @@ function Landing({ router, logado, destinoLogado }: { router: any; logado: boole
               <a className="c360-footlink" href="#top" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none', fontSize: 15, color: MUTED }}><svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 11V3M3.5 6.5L7 3l3.5 3.5" fill="none" stroke={PURPLE} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>Voltar ao topo</a>
             </div>
           </div>
-          <div className="c360-wordmark" style={{ fontWeight: 700, fontSize: 240, lineHeight: 0.8, letterSpacing: '-0.05em', color: 'rgb(248,248,250)', whiteSpace: 'nowrap', userSelect: 'none', margin: '0 0 -40px -8px' }}>Clinical 360</div>
+          <div className="c360-wordmark" style={{ fontWeight: 600, fontSize: 240, lineHeight: 0.8, letterSpacing: '-0.05em', color: 'rgb(248,248,250)', whiteSpace: 'nowrap', userSelect: 'none', margin: '0 0 -40px -8px' }}>Clinical 360</div>
         </div>
       </footer>
     </div>

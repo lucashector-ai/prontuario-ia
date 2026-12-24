@@ -2,7 +2,7 @@
 import { log } from '@/lib/logger'
 
 import { useLayoutEffect, useRef } from 'react'
-import { TriangleAlert, Sparkles, Tag, History } from 'lucide-react'
+import { TriangleAlert, Sparkles, Tag, History } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Badge, Icon } from '@/components/ui'
 
@@ -53,14 +53,14 @@ export async function exportarProntuarioPdf(prontuario: any, medico: any) {
 }
 
 function Rotulo({ children }: { children: React.ReactNode }) {
-  return <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.tertiary }}>{children}</span>
+  return <span style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary }}>{children}</span>
 }
 
 function TileLetra({ children }: { children: React.ReactNode }) {
   return (
     <span style={{
       width: 30, height: 30, borderRadius: 10, background: T.brand.primarySubtle, color: T.brand.primary,
-      display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0,
+      display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600, flexShrink: 0,
     }}>{children}</span>
   )
 }
@@ -105,10 +105,10 @@ export function ProntuarioCard({ prontuario, nomeMedico, crm, insights, padroes,
       {(prontuario.alertas?.length > 0 || prontuario.resumo_copiloto) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 12 }}>
           {prontuario.alertas?.length > 0 && (
-            <div style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 12, background: T.status.dangerBg, color: T.status.danger }}>
+            <div style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 10, background: T.status.dangerBg, color: T.status.danger }}>
               <Icon icon={TriangleAlert} size={16} style={{ marginTop: 1 }} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-                <span style={{ fontSize: 13, fontWeight: 700 }}>Alertas clínicos</span>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Alertas clínicos</span>
                 {prontuario.alertas.map((a, i) => (
                   <span key={i} style={{ fontSize: 12.5, lineHeight: 1.5, color: T.status.dangerDark }}>{a}</span>
                 ))}
@@ -116,10 +116,10 @@ export function ProntuarioCard({ prontuario, nomeMedico, crm, insights, padroes,
             </div>
           )}
           {prontuario.resumo_copiloto && (
-            <div style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 12, background: T.brand.primarySubtle, color: T.brand.primary }}>
+            <div style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 10, background: T.brand.primarySubtle, color: T.brand.primary }}>
               <Icon icon={Sparkles} size={16} style={{ marginTop: 1 }} />
               <p style={{ fontSize: 12.5, color: T.brand.primaryDark, margin: 0, lineHeight: 1.5 }}>
-                <strong style={{ fontWeight: 700 }}>Copiloto:</strong> {prontuario.resumo_copiloto}
+                <strong style={{ fontWeight: 600 }}>Copiloto:</strong> {prontuario.resumo_copiloto}
               </p>
             </div>
           )}
@@ -153,7 +153,7 @@ export function ProntuarioCard({ prontuario, nomeMedico, crm, insights, padroes,
                   display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 11px', borderRadius: 10,
                   border: `1px solid ${T.border.default}`, fontSize: 13, color: T.text.primary,
                 }}>
-                  <span className="mono" style={{ fontSize: 11.5, fontWeight: 500, color: T.brand.primary }}>{cid.codigo}</span>
+                  <span className="mono" style={{ fontSize: 12, fontWeight: 500, color: T.brand.primary }}>{cid.codigo}</span>
                   {cid.descricao}
                 </span>
               ))}
@@ -172,7 +172,7 @@ export function ProntuarioCard({ prontuario, nomeMedico, crm, insights, padroes,
               return (
                 <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 700, color: T.text.primary }}>{h.nome}</span>
+                    <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{h.nome}</span>
                     {h.probabilidade && <Badge tone={p?.tone || 'neutral'}>{p?.label || h.probabilidade}</Badge>}
                   </span>
                   {h.justificativa && <span style={{ fontSize: 12.5, color: T.text.secondary, lineHeight: 1.5 }}>{h.justificativa}</span>}
@@ -189,12 +189,12 @@ export function ProntuarioCard({ prontuario, nomeMedico, crm, insights, padroes,
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Rotulo>Histórico comparativo</Rotulo>
-              {totalConsultas ? <span style={{ fontSize: 11.5, color: T.text.tertiary }}>{totalConsultas} consulta{totalConsultas !== 1 ? 's' : ''} anteriores</span> : null}
+              {totalConsultas ? <span style={{ fontSize: 12, color: T.text.tertiary }}>{totalConsultas} consulta{totalConsultas !== 1 ? 's' : ''} anteriores</span> : null}
             </span>
             {padroes && <p style={{ fontSize: 12.5, color: T.text.secondary, margin: 0, lineHeight: 1.5 }}>{padroes}</p>}
             {insights.map((ins, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: corInsight(ins.tipo), flexShrink: 0, width: 14 }}>{iconeInsight(ins.tipo)}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: corInsight(ins.tipo), flexShrink: 0, width: 14 }}>{iconeInsight(ins.tipo)}</span>
                 <p style={{ fontSize: 12.5, color: T.text.strong, margin: 0, lineHeight: 1.5 }}>{ins.texto}</p>
               </div>
             ))}
@@ -206,12 +206,12 @@ export function ProntuarioCard({ prontuario, nomeMedico, crm, insights, padroes,
       {nomeMedico && (
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, padding: '16px 0 4px' }}>
           <div>
-            <p style={{ fontSize: 11.5, color: T.text.tertiary, margin: '0 0 2px' }}>{hoje}</p>
+            <p style={{ fontSize: 12, color: T.text.tertiary, margin: '0 0 2px' }}>{hoje}</p>
             <p style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary, margin: 0 }}>{nomeMedico}</p>
-            {crm && <p className="mono" style={{ fontSize: 11.5, color: T.text.tertiary, margin: 0 }}>{crm}</p>}
+            {crm && <p className="mono" style={{ fontSize: 12, color: T.text.tertiary, margin: 0 }}>{crm}</p>}
           </div>
           <div style={{ textAlign: 'center', borderTop: `1px solid ${T.border.strong}`, paddingTop: 6, minWidth: 120 }}>
-            <p style={{ fontSize: 11, color: T.text.tertiary, margin: 0 }}>assinatura</p>
+            <p style={{ fontSize: 12, color: T.text.tertiary, margin: 0 }}>assinatura</p>
           </div>
         </div>
       )}

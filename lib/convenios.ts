@@ -43,12 +43,12 @@ const CORES: Record<string, string> = {
   'GEAP': 'oklch(0.55 0.12 320)',
   'Prevent Senior': 'oklch(0.6 0.13 140)',
 }
-const EXTRAS = [D.purple, 'oklch(0.62 0.14 300)', 'oklch(0.66 0.12 190)', 'oklch(0.7 0.12 45)', 'oklch(0.6 0.12 270)']
+const EXTRAS = [D.blue, 'oklch(0.6 0.12 240)', 'oklch(0.66 0.12 190)', 'oklch(0.7 0.12 45)', 'oklch(0.58 0.1 220)']
 
 /** Cor fixa do convênio (oklch da paleta de dados). Particular/Outros = cinza. */
 export function corConvenio(nome?: string | null): string {
   const n = normalizarConvenio(nome)
-  if (n === 'Particular' || n === 'Outro' || n === 'Outros') return 'oklch(0.7 0.01 285)'
+  if (n === 'Particular' || n === 'Outro' || n === 'Outros') return '#B8BEC8'
   if (CORES[n]) return CORES[n]
   let h = 0
   for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0

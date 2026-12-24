@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { ChevronDown, CheckCheck, Pin, BellOff, Ban, Sparkles, StickyNote, AlertCircle } from 'lucide-react'
+import { ChevronDown, CheckCheck, Pin, BellOff, Ban, Sparkles, StickyNote, AlertCircle } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { SearchInput } from '@/components/ui'
 import type { ChatApi } from './useChat'
@@ -87,11 +87,11 @@ function ItemConversa({ c, api, ativa }: { c: Conversa; api: ChatApi; ativa: boo
       <div style={{ paddingTop: 2 }}><AvatarConversa c={c} /></div>
       <div style={{ flex: 1, minWidth: 0, paddingBottom: 12, borderBottom: `1px solid ${T.border.muted}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: naoLida ? 700 : 600, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomeDe(c)}</span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: naoLida ? 600 : 600, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomeDe(c)}</span>
           {c.bloqueada && <Ban size={13} color={T.status.danger} />}
           {silenciada(c) && <BellOff size={13} color={T.text.tertiary} />}
           {c.fixada && <Pin size={13} color={T.text.tertiary} />}
-          <span style={{ fontSize: 11.5, color: naoLida ? '#1FA855' : T.text.tertiary, fontWeight: naoLida ? 600 : 500 }}>{quando(u?.criado_em || c.ultimo_contato)}</span>
+          <span style={{ fontSize: 12, color: naoLida ? '#1FA855' : T.text.tertiary, fontWeight: naoLida ? 600 : 500 }}>{quando(u?.criado_em || c.ultimo_contato)}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, fontSize: 13, color: T.text.secondary }}>
           {u && u.tipo === 'enviada' && !nota && (falhou
@@ -102,12 +102,12 @@ function ItemConversa({ c, api, ativa }: { c: Conversa; api: ChatApi; ativa: boo
             {u?.conteudo || 'Sem mensagens'}
           </span>
           {naoLida && !hover && (
-            <span style={{ minWidth: 20, height: 20, padding: '0 6px', borderRadius: 99, background: silenciada(c) ? T.text.tertiary : '#25D366', color: '#fff', fontSize: 11, fontWeight: 700, display: 'grid', placeItems: 'center' }}>{c.naoLidas}</span>
+            <span style={{ minWidth: 20, height: 20, padding: '0 6px', borderRadius: 99, background: silenciada(c) ? T.text.tertiary : '#25D366', color: '#fff', fontSize: 12, fontWeight: 600, display: 'grid', placeItems: 'center' }}>{c.naoLidas}</span>
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 7 }}>
           <EtapaBadge etapa={etapaDe(c)} />
-          <span style={{ fontSize: 11.5, color: T.text.tertiary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span style={{ fontSize: 12, color: T.text.tertiary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {c.modo !== 'humano' ? 'Sofia' : c.atendente_nome || 'Sem atendente'}
           </span>
         </div>

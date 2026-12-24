@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { TriangleAlert, CircleCheck, CircleAlert, Info } from 'lucide-react'
+import { TriangleAlert, CircleCheck, CircleAlert, Info } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 
 const T = tokens
@@ -122,11 +122,11 @@ function DialogoConfirmar({ pedido, onFim }: { pedido: Pedido; onFim: () => void
         animation: 'c360-sobe .18s ease-out',
       }}>
         <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-          <span style={{ width: 40, height: 40, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center', background: pedido.perigo ? T.status.dangerBg : T.brand.primaryLight, color: cor }}>
+          <span style={{ width: 40, height: 40, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: pedido.perigo ? T.status.dangerBg : T.brand.primaryLight, color: cor }}>
             <TriangleAlert size={19} strokeWidth={1.8} />
           </span>
           <div style={{ minWidth: 0, paddingTop: 2 }}>
-            <div id="c360-confirmar-titulo" style={{ fontSize: 16, fontWeight: 700, color: T.text.primary, lineHeight: 1.35 }}>{pedido.titulo}</div>
+            <div id="c360-confirmar-titulo" style={{ fontSize: 16, fontWeight: 600, color: T.text.primary, lineHeight: 1.35 }}>{pedido.titulo}</div>
             {pedido.mensagem && <div style={{ fontSize: 13.5, color: T.text.secondary, marginTop: 6, lineHeight: 1.5 }}>{pedido.mensagem}</div>}
           </div>
         </div>

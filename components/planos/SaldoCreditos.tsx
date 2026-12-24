@@ -1,7 +1,7 @@
 'use client'
 /** Saldo de créditos de IA do mês: cartão completo (página de Planos) e linha curta (menu da conta). */
 import { useEffect, useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { Sparkles } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Card, ProgressBar } from '@/components/ui'
 import { tokenSessao } from '@/lib/supabase'
@@ -33,7 +33,7 @@ export function SaldoCurto() {
   const total = s.limite + s.extras
   const baixo = s.disponivel <= total * 0.1
   return (
-    <span style={{ fontSize: 11.5, fontWeight: 600, color: baixo ? T.status.danger : T.text.tertiary }}>
+    <span style={{ fontSize: 12, fontWeight: 600, color: baixo ? T.status.danger : T.text.tertiary }}>
       {fmtCreditos(s.disponivel)} de {fmtCreditos(total)} créditos de IA
     </span>
   )
@@ -52,7 +52,7 @@ export function CartaoSaldo() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span style={{ width: 34, height: 34, borderRadius: 10, display: 'grid', placeItems: 'center', background: T.brand.primaryLight, color: T.brand.primary }}><Sparkles size={17} /></span>
         <div style={{ flex: 1, minWidth: 180 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>Créditos de IA deste mês</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Créditos de IA deste mês</div>
           <div style={{ fontSize: 12.5, color: T.text.tertiary }}>
             {s.plano ? `Plano ${NOME_PLANO[s.plano] || s.plano}` : 'Sua conta'}{semLimite ? ' · sem limite de créditos' : ` · renova em ${virada.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}`}
           </div>
@@ -71,7 +71,7 @@ export function CartaoSaldo() {
           {Object.entries(d.porMotivo).map(([m, v]) => (
             <div key={m} style={{ padding: '8px 10px', borderRadius: 10, border: `1px solid ${T.border.default}` }}>
               <div style={{ fontSize: 12, color: T.text.tertiary }}>{NOME_MOTIVO[m] || m}</div>
-              <div style={{ fontSize: 14, fontWeight: 650, color: T.text.primary }}>{v.vezes} · {fmtCreditos(v.creditos)} créditos</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>{v.vezes} · {fmtCreditos(v.creditos)} créditos</div>
             </div>
           ))}
         </div>

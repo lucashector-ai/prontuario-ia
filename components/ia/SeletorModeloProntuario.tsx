@@ -15,7 +15,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { FileText, ChevronDown, Check, Settings2, Sparkles, MoreHorizontal } from 'lucide-react'
+import { FileText, ChevronDown, Check, Settings2, Sparkles, MoreHorizontal } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Icon, SegmentedControl } from '@/components/ui'
 import {
@@ -109,7 +109,7 @@ export function SeletorModeloProntuario({ value, onChange, especialidade, medico
             {m.id === sugeridoId && m.id !== ID_MODELO_SOAP && <Tag cor={T.brand.primary} bg={T.brand.primaryLight}>Sugerido</Tag>}
             {m.id === padraoId && <Tag cor={T.status.success} bg={T.status.successBg}>Padrão</Tag>}
           </span>
-          <span style={{ fontSize: 11.5, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 12, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {m.especialidade || 'Geral'} · {m.secoes.length} seç{m.secoes.length === 1 ? 'ão' : 'ões'}
           </span>
         </div>
@@ -121,7 +121,7 @@ export function SeletorModeloProntuario({ value, onChange, especialidade, medico
   const popover = aberto && (
     <div role="listbox" style={{
       position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 50, width: 'min(340px, calc(100vw - 32px))',
-      maxHeight: 380, overflowY: 'auto', background: '#fff', borderRadius: 14, border: `1px solid ${T.border.default}`,
+      maxHeight: 380, overflowY: 'auto', background: '#fff', borderRadius: 12, border: `1px solid ${T.border.default}`,
       boxShadow: T.shadow.lg, padding: 6, display: 'flex', flexDirection: 'column', gap: 2,
     }}>
       <GrupoTitulo>Modelos do sistema</GrupoTitulo>
@@ -169,13 +169,13 @@ export function SeletorModeloProntuario({ value, onChange, especialidade, medico
       <button type="button" disabled={disabled || carregando} onClick={() => setAberto(a => !a)} aria-haspopup="listbox" aria-expanded={aberto}
         style={{
           display: 'flex', alignItems: 'center', gap: 9, width: '100%', minWidth: 200, height: 40, padding: '0 10px 0 12px',
-          borderRadius: 12, border: `1px solid ${aberto ? T.brand.primary : T.border.default}`, background: '#fff', fontFamily: 'inherit',
+          borderRadius: 10, border: `1px solid ${aberto ? T.brand.primary : T.border.default}`, background: '#fff', fontFamily: 'inherit',
           cursor: disabled ? 'default' : 'pointer', boxShadow: aberto ? T.shadow.focusRing : 'none', transition: 'border-color .15s, box-shadow .15s',
           textAlign: 'left',
         }}>
         <Icon icon={selecionado && selecionado.id === sugeridoId && sugeridoId !== ID_MODELO_SOAP ? Sparkles : FileText} size={15} color={T.brand.primary} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
-          <span style={{ fontSize: 10.5, fontWeight: 600, color: T.text.quaternary }}>Modelo de prontuário</span>
+          <span style={{ fontSize: 11.5, fontWeight: 600, color: T.text.quaternary }}>Modelo de prontuário</span>
           <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {carregando ? 'Carregando…' : selecionado?.nome || 'SOAP'}
           </span>
@@ -188,11 +188,11 @@ export function SeletorModeloProntuario({ value, onChange, especialidade, medico
 }
 
 function GrupoTitulo({ children }: { children: React.ReactNode }) {
-  return <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.tertiary, padding: '8px 10px 4px' }}>{children}</div>
+  return <div style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, padding: '8px 10px 4px' }}>{children}</div>
 }
 
 function Tag({ children, cor, bg }: { children: React.ReactNode; cor: string; bg: string }) {
-  return <span style={{ fontSize: 10.5, fontWeight: 600, color: cor, background: bg, padding: '1px 6px', borderRadius: 6, flexShrink: 0 }}>{children}</span>
+  return <span style={{ fontSize: 11.5, fontWeight: 600, color: cor, background: bg, padding: '1px 6px', borderRadius: 6, flexShrink: 0 }}>{children}</span>
 }
 
 export default SeletorModeloProntuario

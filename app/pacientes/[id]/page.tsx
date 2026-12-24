@@ -8,8 +8,8 @@ import {
   ArrowLeft, Camera, CalendarPlus, Send, Mic, Phone, Mail, IdCard, MapPin, Shield, CreditCard, Cake,
   Pencil, X, FileText, Download, Stethoscope, CalendarDays, Clock, Trash2, Check, Video, ChevronDown,
   TriangleAlert, Repeat, Pill, HeartPulse, Receipt, Plus, ChevronRight, ClipboardList,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '@/components/icones'
+import type { LucideIcon } from '@/components/icones'
 import { HipotesesCard } from '@/components/HipotesesCard'
 import { supabase } from '@/lib/supabase'
 import { MemedPrescricao } from '@/components/MemedPrescricao'
@@ -361,7 +361,7 @@ export default function PacienteDetalhe() {
             <input id="foto-hdr" type="file" accept="image/*" style={{ display: 'none' }} onChange={e => e.target.files?.[0] && uploadFoto(e.target.files[0])} />
 
             <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>{paciente?.nome}</span>
+              <span style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>{paciente?.nome}</span>
               {metaPaciente && <span style={{ fontSize: 13, color: T.text.quaternary }}>{metaPaciente}</span>}
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
                 {prox
@@ -466,7 +466,7 @@ export default function PacienteDetalhe() {
 
               <Card padding={0}>
                 <div style={{ display: 'flex', alignItems: 'center', padding: '16px 18px 10px' }}>
-                  <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 700, color: T.text.primary }}>Últimas consultas</h3>
+                  <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600, color: T.text.primary }}>Últimas consultas</h3>
                   <Button variant="ghost" size="sm" iconRight={ChevronRight} onClick={() => setAba('consultas')}>Ver todas</Button>
                 </div>
                 {consultas.length === 0 ? (
@@ -475,7 +475,7 @@ export default function PacienteDetalhe() {
                   <LinhaClicavel key={c.id} onClick={() => { setConsultaAberta(c); setAba('consultas') }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
                       <span style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary }}>{fmt(c.criado_em)}</span>
-                      <span className="mono" style={{ fontSize: 11.5, color: T.text.tertiary }}>{fmtH(c.criado_em)}</span>
+                      <span className="mono" style={{ fontSize: 12, color: T.text.tertiary }}>{fmtH(c.criado_em)}</span>
                       {(c.cids || []).slice(0, 2).map((cid: any) => <CidTag key={cid.codigo} codigo={cid.codigo} />)}
                     </div>
                     <p style={{ fontSize: 13, color: T.text.strong, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -489,7 +489,7 @@ export default function PacienteDetalhe() {
               {prescricoes.length > 0 && (
                 <Card padding={0}>
                   <div style={{ display: 'flex', alignItems: 'center', padding: '16px 18px 10px' }}>
-                    <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 700, color: T.text.primary }}>Prescrições Memed</h3>
+                    <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600, color: T.text.primary }}>Prescrições Memed</h3>
                     <span style={{ fontSize: 12, color: T.text.quaternary }}>{prescricoes.length} {prescricoes.length === 1 ? 'prescrição' : 'prescrições'}</span>
                   </div>
                   {prescricoes.slice(0, 5).map((p: any) => {
@@ -551,10 +551,10 @@ export default function PacienteDetalhe() {
                 return (
                   <ItemConsulta key={c.id} ativa={ativa} onClick={() => setConsultaAberta(ativa ? null : c)}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: ativa ? T.brand.primary : T.text.primary }}>
-                        {fmt(c.criado_em)} <span className="mono" style={{ fontSize: 11.5, fontWeight: 500, color: T.text.tertiary }}>{fmtH(c.criado_em)}</span>
+                      <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: ativa ? T.brand.primary : T.text.primary }}>
+                        {fmt(c.criado_em)} <span className="mono" style={{ fontSize: 12, fontWeight: 500, color: T.text.tertiary }}>{fmtH(c.criado_em)}</span>
                       </span>
-                      <Badge tone={ehTele ? 'info' : 'accent'} icon={ehTele ? Video : undefined} style={{ fontSize: 11 }}>{ehTele ? 'Tele' : 'Consulta'}</Badge>
+                      <Badge tone={ehTele ? 'info' : 'accent'} icon={ehTele ? Video : undefined} style={{ fontSize: 12 }}>{ehTele ? 'Tele' : 'Consulta'}</Badge>
                     </div>
                     {primNome && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: T.text.quaternary }}>
@@ -580,7 +580,7 @@ export default function PacienteDetalhe() {
                   <div style={{ padding: '18px 20px', borderBottom: `1px solid ${T.border.muted}`, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 16, fontWeight: 700, color: T.text.primary, textTransform: 'capitalize' }}>{fmtF(consultaAberta.criado_em)}</span>
+                        <span style={{ fontSize: 16, fontWeight: 600, color: T.text.primary, textTransform: 'capitalize' }}>{fmtF(consultaAberta.criado_em)}</span>
                         {(consultaAberta.meet_link || consultaAberta.sala_id)
                           ? <Badge tone="info" icon={Video}>Teleconsulta</Badge>
                           : <Badge tone="accent">Consulta</Badge>}
@@ -622,7 +622,7 @@ export default function PacienteDetalhe() {
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                           {consultaAberta.cids.map((cid: any, i: number) => (
                             <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 10, border: `1px solid ${T.border.default}`, fontSize: 13, color: T.text.strong }}>
-                              <span className="mono" style={{ fontSize: 11.5, fontWeight: 600, color: T.brand.primary }}>{cid.codigo}</span>
+                              <span className="mono" style={{ fontSize: 12, fontWeight: 600, color: T.brand.primary }}>{cid.codigo}</span>
                               {cid.descricao}
                             </span>
                           ))}
@@ -665,14 +665,14 @@ export default function PacienteDetalhe() {
                   const passado = new Date(ag.data_hora) < new Date()
                   return (
                     <Card key={ag.id} padding="14px 16px" style={{ display: 'flex', gap: 14, alignItems: 'flex-start', opacity: ag.status === 'cancelado' ? 0.55 : 1 }}>
-                      <div style={{ background: tc.bg, borderRadius: 12, padding: '8px 10px', textAlign: 'center', flexShrink: 0, minWidth: 58, color: tc.text }}>
-                        <p style={{ fontSize: 19, fontWeight: 700, margin: 0, lineHeight: 1 }}>{new Date(ag.data_hora).getDate()}</p>
-                        <p style={{ fontSize: 10.5, fontWeight: 700, margin: '3px 0 0', textTransform: 'uppercase', letterSpacing: '.05em' }}>{new Date(ag.data_hora).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</p>
-                        <p className="mono" style={{ fontSize: 11, margin: '2px 0 0' }}>{fmtH(ag.data_hora)}</p>
+                      <div style={{ background: tc.bg, borderRadius: 10, padding: '8px 10px', textAlign: 'center', flexShrink: 0, minWidth: 58, color: tc.text }}>
+                        <p style={{ fontSize: 19, fontWeight: 600, margin: 0, lineHeight: 1 }}>{new Date(ag.data_hora).getDate()}</p>
+                        <p style={{ fontSize: 11.5, fontWeight: 600, margin: '3px 0 0', }}>{new Date(ag.data_hora).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</p>
+                        <p className="mono" style={{ fontSize: 12, margin: '2px 0 0' }}>{fmtH(ag.data_hora)}</p>
                       </div>
                       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>{ag.motivo || 'Consulta'}</span>
+                          <span style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>{ag.motivo || 'Consulta'}</span>
                           <Badge tone={TIPO_TOM[ag.tipo] || 'accent'}>{TIPO_LABEL[ag.tipo] || ag.tipo}</Badge>
                           <Badge tone={STATUS_TOM[ag.status] || 'info'} dot>{STATUS_LABEL[ag.status] || ag.status}</Badge>
                         </div>
@@ -709,7 +709,7 @@ export default function PacienteDetalhe() {
             {consultas.map((c, idx) => (
               <Card key={c.id} padding={0}>
                 <div style={{ padding: '14px 18px', borderBottom: `1px solid ${T.border.muted}`, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 700, color: T.text.primary, textTransform: 'capitalize' }}>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary, textTransform: 'capitalize' }}>
                     <span className="mono" style={{ fontSize: 12, color: T.text.tertiary, marginRight: 6 }}>#{consultas.length - idx}</span>
                     {fmtF(c.criado_em)}
                   </span>
@@ -719,10 +719,10 @@ export default function PacienteDetalhe() {
                 </div>
                 <div style={{ padding: '14px 18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
                   {SECOES.map(s => (
-                    <div key={s.key} style={{ background: T.bg.cardSubtle, border: `1px solid ${T.border.muted}`, borderRadius: 12, padding: '10px 12px' }}>
+                    <div key={s.key} style={{ background: T.bg.cardSubtle, border: `1px solid ${T.border.muted}`, borderRadius: 10, padding: '10px 12px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                         <LetraSecao letra={s.letra} cor={s.cor} size={20} />
-                        <span style={{ fontSize: 12, fontWeight: 700, color: T.text.strong }}>{s.titulo}</span>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: T.text.strong }}>{s.titulo}</span>
                       </div>
                       <p style={{ fontSize: 12.5, color: T.text.muted, margin: 0, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{c[s.key] || '—'}</p>
                     </div>
@@ -759,7 +759,7 @@ export default function PacienteDetalhe() {
                     href={'/api/pdf-prontuario?consulta_id=' + c.id + '&medico_id=' + (c.medico_id || medico?.id)}
                     onClick={e => { if (demo) { e.preventDefault(); avisoDemo(AVISO_PDF_DEMO); return } auditarPdf(c.id) }}
                     target="_blank" rel="noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 11px', borderRadius: 9, border: `1px solid ${T.border.default}`, background: T.bg.card, color: T.text.strong, fontSize: 12.5, fontWeight: 600, textDecoration: 'none' }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 11px', borderRadius: 10, border: `1px solid ${T.border.default}`, background: T.bg.card, color: T.text.strong, fontSize: 12.5, fontWeight: 600, textDecoration: 'none' }}
                   >
                     <Icon icon={Download} size={14} />
                     PDF prontuário
@@ -794,7 +794,7 @@ export default function PacienteDetalhe() {
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
                         <span style={{
                           width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center',
-                          fontSize: 11.5, fontWeight: 700,
+                          fontSize: 12, fontWeight: 600,
                           background: isUltima ? T.brand.primary : T.bg.card,
                           color: isUltima ? '#fff' : T.brand.primary,
                           border: isUltima ? 'none' : `1.5px solid ${T.brand.primaryAccent}`,
@@ -804,8 +804,8 @@ export default function PacienteDetalhe() {
                       <Card padding="14px 16px" style={{ flex: 1, minWidth: 0, marginBottom: 14 }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span style={{ fontSize: 13.5, fontWeight: 700, color: T.text.primary }}>{dataFmt}</span>
-                            <span className="mono" style={{ fontSize: 11.5, color: T.text.tertiary }}>{hora}</span>
+                            <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{dataFmt}</span>
+                            <span className="mono" style={{ fontSize: 12, color: T.text.tertiary }}>{hora}</span>
                             {isUltima && <Badge tone="accent">Mais recente</Badge>}
                           </div>
                           <a
@@ -844,7 +844,7 @@ export default function PacienteDetalhe() {
                         )}
                         {i > 0 && consultas[i - 1] && (
                           <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${T.border.muted}`, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                            <p style={{ fontSize: 11.5, color: T.text.tertiary, margin: 0 }}>vs consulta anterior ({new Date(consultas[i - 1].criado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })})</p>
+                            <p style={{ fontSize: 12, color: T.text.tertiary, margin: 0 }}>vs consulta anterior ({new Date(consultas[i - 1].criado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })})</p>
                             {c.subjetivo && consultas[i - 1].subjetivo && c.subjetivo.substring(0, 50) === consultas[i - 1].subjetivo.substring(0, 50) && (
                               <p style={{ fontSize: 12, color: T.status.warning, margin: 0, display: 'flex', alignItems: 'center', gap: 5 }}>
                                 <Icon icon={Repeat} size={12} />Queixa similar à consulta anterior
@@ -908,14 +908,14 @@ export default function PacienteDetalhe() {
                     const cancelada = c.status === 'cancelada'
                     const cor = fechada ? T.status.success : cancelada ? T.status.danger : T.status.warning
                     return (
-                      <LinhaClicavel key={c.id} onClick={() => router.push(comDemo('/comandas/' + c.id))} style={{ display: 'flex', alignItems: 'center', gap: 12, borderRadius: 12, border: `1px solid ${T.border.muted}` }}>
+                      <LinhaClicavel key={c.id} onClick={() => router.push(comDemo('/comandas/' + c.id))} style={{ display: 'flex', alignItems: 'center', gap: 12, borderRadius: 10, border: `1px solid ${T.border.muted}` }}>
                         <IconTile icon={Receipt} color={cor} size={36} radius={10} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <p style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, margin: '0 0 2px' }}>Comanda <span className="mono" style={{ fontSize: 12 }}>#{c.id.substring(0, 8)}</span></p>
                           <p style={{ fontSize: 12, color: T.text.quaternary, margin: 0 }}>{dataFmt}{c.medicos?.nome ? ' · ' + c.medicos.nome : ''}{c.forma_pagamento ? ' · ' + c.forma_pagamento : ''}</p>
                         </div>
                         <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                          <span style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>R$ {total.toFixed(2).replace('.', ',')}</span>
+                          <span style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>R$ {total.toFixed(2).replace('.', ',')}</span>
                           <Badge tone={fechada ? 'success' : cancelada ? 'danger' : 'warning'}>{fechada ? 'Pago' : cancelada ? 'Cancelado' : 'Em aberto'}</Badge>
                         </div>
                       </LinhaClicavel>
@@ -931,10 +931,10 @@ export default function PacienteDetalhe() {
       {/* Modal agendar */}
       {modalAg && (
         <Modal titulo="Agendar consulta" largura={460} onClose={() => setModalAg(false)}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}`, borderRadius: 12, padding: '10px 12px', marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}`, borderRadius: 10, padding: '10px 12px', marginBottom: 16 }}>
             <Avatar nome={paciente?.nome || '?'} size={36} src={paciente?.foto_url} />
             <div style={{ minWidth: 0 }}>
-              <p style={{ fontSize: 13.5, fontWeight: 700, color: T.text.primary, margin: 0 }}>{paciente?.nome}</p>
+              <p style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary, margin: 0 }}>{paciente?.nome}</p>
               <p style={{ fontSize: 12, color: T.text.quaternary, margin: 0 }}>{[paciente?.sexo, idadePac ? idadePac + ' anos' : null].filter(Boolean).join(' · ')}</p>
             </div>
           </div>
@@ -1018,7 +1018,7 @@ export default function PacienteDetalhe() {
 
 function CidTag({ codigo }: { codigo: string }) {
   return (
-    <span className="mono" style={{ fontSize: 11, fontWeight: 500, padding: '2px 6px', borderRadius: 6, background: T.brand.primarySubtle, color: T.brand.primary, flexShrink: 0 }}>
+    <span className="mono" style={{ fontSize: 12, fontWeight: 500, padding: '2px 6px', borderRadius: 6, background: T.brand.primarySubtle, color: T.brand.primary, flexShrink: 0 }}>
       {codigo}
     </span>
   )
@@ -1028,7 +1028,7 @@ function LetraSecao({ letra, cor, size = 24 }: { letra: string; cor: string; siz
   return (
     <span style={{
       width: size, height: size, borderRadius: Math.round(size * 0.3), flexShrink: 0, display: 'grid', placeItems: 'center',
-      background: tint(cor, 0.12), color: cor, fontSize: Math.round(size * 0.5), fontWeight: 700,
+      background: tint(cor, 0.12), color: cor, fontSize: Math.round(size * 0.5), fontWeight: 600,
     }}>{letra}</span>
   )
 }
@@ -1038,7 +1038,7 @@ function StatCard({ icon, cor, label, valor, pequeno }: { icon: LucideIcon; cor:
     <Card hover padding="16px 18px" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
       <IconTile icon={icon} color={cor} />
       <div style={{ minWidth: 0 }}>
-        <p style={{ fontSize: pequeno ? 16 : 22, fontWeight: 700, letterSpacing: '-.02em', color: T.text.primary, margin: 0, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{valor}</p>
+        <p style={{ fontSize: pequeno ? 16 : 22, fontWeight: 600, letterSpacing: '-.02em', color: T.text.primary, margin: 0, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{valor}</p>
         <p style={{ fontSize: 12.5, color: T.text.quaternary, margin: '2px 0 0' }}>{label}</p>
       </div>
     </Card>
@@ -1047,9 +1047,9 @@ function StatCard({ icon, cor, label, valor, pequeno }: { icon: LucideIcon; cor:
 
 function MiniStat({ label, valor, cor, bg }: { label: string; valor: string; cor?: string; bg?: string }) {
   return (
-    <div style={{ padding: 14, background: bg || T.bg.page, borderRadius: 12 }}>
+    <div style={{ padding: 14, background: bg || T.bg.page, borderRadius: 10 }}>
       <Overline style={{ color: cor || T.text.quaternary, marginBottom: 4 }}>{label}</Overline>
-      <p style={{ fontSize: 18, fontWeight: 700, color: cor || T.text.primary, margin: 0, fontVariantNumeric: 'tabular-nums' }}>{valor}</p>
+      <p style={{ fontSize: 18, fontWeight: 600, color: cor || T.text.primary, margin: 0, fontVariantNumeric: 'tabular-nums' }}>{valor}</p>
     </div>
   )
 }
@@ -1063,7 +1063,7 @@ function ResumoClinico({ paciente }: { paciente: any }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {itens.map(it => (
-        <div key={it.titulo} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: it.bg, borderRadius: 12, padding: '10px 12px' }}>
+        <div key={it.titulo} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: it.bg, borderRadius: 10, padding: '10px 12px' }}>
           <Icon icon={it.icon} size={15} color={it.cor} style={{ marginTop: 1 }} />
           <div style={{ minWidth: 0 }}>
             <Overline style={{ color: it.cor, marginBottom: 2 }}>{it.titulo}</Overline>
@@ -1106,7 +1106,7 @@ function ItemConsulta({ ativa, onClick, children }: { ativa: boolean; onClick: (
       onMouseEnter={() => setH(true)}
       onMouseLeave={() => setH(false)}
       style={{
-        display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px', borderRadius: 14, cursor: 'pointer', outline: 'none',
+        display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px', borderRadius: 12, cursor: 'pointer', outline: 'none',
         border: `1px solid ${ativa ? T.brand.primary : h ? T.brand.primaryAccentSoft : T.border.default}`,
         background: ativa ? T.brand.primarySoftBg : T.bg.card, transition: 'border-color .15s, background .15s',
       }}

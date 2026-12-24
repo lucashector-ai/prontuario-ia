@@ -11,7 +11,7 @@ import {
 import {
   AlertTriangle, Check, FileDown, FileText, FileUp, Image as ImageIcon, Paperclip,
   Save, ScanSearch, Sparkles, Upload, Users, X,
-} from 'lucide-react'
+} from '@/components/icones'
 
 import { registrarAcesso } from '@/lib/auditoria'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
@@ -263,7 +263,7 @@ export default function Exames() {
         onDropCapture={() => setArrastando(false)}
         onClick={() => inputRef.current?.click()}
         style={{
-          display: 'flex', alignItems: 'center', gap: 18, padding: '22px 24px', borderRadius: 18,
+          display: 'flex', alignItems: 'center', gap: 18, padding: '22px 24px', borderRadius: 16,
           border: `1.5px dashed ${arrastando ? tokens.brand.primary : tokens.brand.primaryAccentSoft}`,
           background: arrastando || hoverDrop ? '#F8F6FF' : '#FCFBFF', cursor: 'pointer', flexWrap: 'wrap',
           transition: 'background .15s, border-color .15s',
@@ -273,7 +273,7 @@ export default function Exames() {
       >
         <IconTile icon={FileUp} size={52} iconSize={24} radius={16} />
         <span style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: tokens.text.primary }}>
+          <span style={{ fontSize: 15, fontWeight: 600, color: tokens.text.primary }}>
             {imagem ? 'Arraste outro exame aqui ou selecione um novo arquivo' : 'Arraste o exame aqui ou selecione um arquivo'}
           </span>
           <span style={{ fontSize: 12.5, color: tokens.text.quaternary }}>JPG, PNG ou PDF até 10 MB · a leitura leva poucos segundos</span>
@@ -291,13 +291,13 @@ export default function Exames() {
           <span style={{ fontSize: 12, fontWeight: 600, color: tokens.text.secondary, padding: '0 4px' }}>Exame selecionado</span>
 
           {imagem ? (
-            <div style={{ border: `1px solid ${tokens.brand.primary}`, background: tokens.brand.primarySoftBg, borderRadius: 14, overflow: 'hidden' }}>
+            <div style={{ border: `1px solid ${tokens.brand.primary}`, background: tokens.brand.primarySoftBg, borderRadius: 12, overflow: 'hidden' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12 }}>
-                <span style={{ width: 38, height: 38, borderRadius: 12, background: tokens.bg.page, color: tokens.text.secondary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                <span style={{ width: 38, height: 38, borderRadius: 10, background: tokens.bg.page, color: tokens.text.secondary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                   <Icon icon={ehPdf ? FileText : ImageIcon} size={17} />
                 </span>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 700, color: tokens.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{imagem.name}</span>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: tokens.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{imagem.name}</span>
                   <span style={{ fontSize: 12, color: tokens.text.quaternary }}>{ehPdf ? 'PDF' : 'Imagem'} · {tamanhoArquivo}</span>
                 </span>
                 <Badge tone={statusArquivo.tone}>{statusArquivo.label}</Badge>
@@ -311,7 +311,7 @@ export default function Exames() {
               )}
             </div>
           ) : (
-            <div style={{ border: `1px solid ${tokens.border.default}`, borderRadius: 14, padding: '18px 14px', fontSize: 12.5, color: tokens.text.quaternary, textAlign: 'center', lineHeight: 1.5 }}>
+            <div style={{ border: `1px solid ${tokens.border.default}`, borderRadius: 12, padding: '18px 14px', fontSize: 12.5, color: tokens.text.quaternary, textAlign: 'center', lineHeight: 1.5 }}>
               Nenhum arquivo selecionado ainda.
             </div>
           )}
@@ -326,7 +326,7 @@ export default function Exames() {
           </Field>
 
           {erro && (
-            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: tokens.status.dangerBg, borderRadius: 12, padding: '10px 12px', fontSize: 13, color: tokens.status.danger, fontWeight: 500, lineHeight: 1.45 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: tokens.status.dangerBg, borderRadius: 10, padding: '10px 12px', fontSize: 13, color: tokens.status.danger, fontWeight: 500, lineHeight: 1.45 }}>
               <Icon icon={AlertTriangle} size={15} style={{ marginTop: 1, flexShrink: 0 }} />
               {erro}
             </div>
@@ -342,7 +342,7 @@ export default function Exames() {
           {analisando ? (
             <div style={{ padding: '48px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
               <IconTile icon={ScanSearch} size={52} iconSize={22} radius={16} active />
-              <span style={{ fontSize: 15, fontWeight: 700, color: tokens.text.primary }}>Lendo o exame…</span>
+              <span style={{ fontSize: 15, fontWeight: 600, color: tokens.text.primary }}>Lendo o exame…</span>
               <span style={{ fontSize: 12.5, color: tokens.text.quaternary }}>{loadingMsg}</span>
               <span style={{ fontSize: 12, color: tokens.text.tertiary, maxWidth: 380, lineHeight: 1.5 }}>
                 Pode levar até 30 segundos. Estamos identificando a especialidade, comparando valores com referências e consultando diretrizes médicas.
@@ -359,7 +359,7 @@ export default function Exames() {
               {/* Cabeçalho do resultado */}
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '18px 20px', borderBottom: `1px solid ${tokens.border.muted}`, flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.01em', color: tokens.text.primary }}>{tituloExame}</span>
+                  <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.01em', color: tokens.text.primary }}>{tituloExame}</span>
                   <span style={{ fontSize: 12.5, color: tokens.text.quaternary }}>
                     {[imagem?.name, analise.data_exame ? 'Data do exame: ' + analise.data_exame : null, 'Analisado pela IA'].filter(Boolean).join(' · ')}
                   </span>
@@ -373,7 +373,7 @@ export default function Exames() {
               <div style={{ padding: '18px 20px 22px', display: 'flex', flexDirection: 'column', gap: 18 }}>
                 {salvouMsg && (
                   <div style={{
-                    display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 12, fontSize: 13, fontWeight: 600,
+                    display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 10, fontSize: 13, fontWeight: 600,
                     background: salvouErro ? tokens.status.dangerBg : tokens.status.successBg,
                     color: salvouErro ? tokens.status.danger : tokens.status.success,
                   }}>
@@ -384,7 +384,7 @@ export default function Exames() {
 
                 {/* Resumo IA */}
                 {analise.resumo && (
-                  <div style={{ display: 'flex', gap: 12, padding: '14px 16px', borderRadius: 14, background: tokens.brand.primarySoftBg, border: '1px solid #ECE8FB' }}>
+                  <div style={{ display: 'flex', gap: 12, padding: '14px 16px', borderRadius: 12, background: tokens.brand.primarySoftBg, border: '1px solid #F0F3FA' }}>
                     <Icon icon={Sparkles} size={17} color={tokens.brand.primary} style={{ marginTop: 2, flexShrink: 0 }} />
                     <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: tokens.text.strong, textWrap: 'pretty' } as React.CSSProperties}>{analise.resumo}</p>
                   </div>
@@ -392,9 +392,9 @@ export default function Exames() {
 
                 {/* Tabela de parâmetros */}
                 {analise.valores?.length > 0 && (
-                  <div style={{ border: `1px solid ${tokens.border.default}`, borderRadius: 14, overflow: 'auto' }}>
+                  <div style={{ border: `1px solid ${tokens.border.default}`, borderRadius: 12, overflow: 'auto' }}>
                     <div style={{ minWidth: 560 }}>
-                      <div style={{ ...gridTabela, padding: '10px 14px', background: tokens.bg.muted, fontSize: 11, fontWeight: 700, letterSpacing: '.05em', color: '#9A98A5' }}>
+                      <div style={{ ...gridTabela, padding: '10px 14px', background: tokens.bg.muted, fontSize: 12, fontWeight: 600, color: '#717176' }}>
                         <span>PARÂMETRO</span><span>RESULTADO</span><span>REFERÊNCIA</span><span>STATUS</span>
                       </div>
                       {analise.valores.map((v: any, i: number) => {
@@ -418,7 +418,7 @@ export default function Exames() {
                 {/* Pontos de atenção (alertas da IA) */}
                 {analise.alertas?.length > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.05em', color: '#9A98A5' }}>PONTOS DE ATENÇÃO</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: '#717176' }}>PONTOS DE ATENÇÃO</span>
                     {analise.alertas.map((a: string, i: number) => (
                       <div key={i} style={{ display: 'flex', gap: 10, fontSize: 13, lineHeight: 1.5, color: tokens.text.strong }}>
                         <span style={{ width: 6, height: 6, borderRadius: '50%', background: tokens.status.dangerStrong, marginTop: 7, flexShrink: 0 }} />
@@ -431,7 +431,7 @@ export default function Exames() {
                 {/* Conclusão clínica */}
                 {analise.conclusao && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.05em', color: '#9A98A5' }}>CONCLUSÃO CLÍNICA</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: '#717176' }}>CONCLUSÃO CLÍNICA</span>
                     <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.65, color: tokens.text.strong, whiteSpace: 'pre-wrap' }}>{analise.conclusao}</p>
                   </div>
                 )}
@@ -439,7 +439,7 @@ export default function Exames() {
                 {/* Recomendações */}
                 {analise.recomendacoes?.length > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.05em', color: '#9A98A5' }}>RECOMENDAÇÕES</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: '#717176' }}>RECOMENDAÇÕES</span>
                     {analise.recomendacoes.map((r: string, i: number) => (
                       <div key={i} style={{ display: 'flex', gap: 10, fontSize: 13, lineHeight: 1.5, color: tokens.text.strong }}>
                         <span style={{ width: 18, height: 18, borderRadius: 6, background: tokens.brand.primaryLight, color: tokens.brand.primary, display: 'grid', placeItems: 'center', flexShrink: 0, marginTop: 1 }}>

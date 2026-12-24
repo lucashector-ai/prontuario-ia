@@ -1,6 +1,6 @@
 'use client'
 import React, { useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2, Upload, Building2, Tag } from 'lucide-react'
+import { Plus, Pencil, Trash2, Upload, Building2, Tag } from '@/components/icones'
 import { tokens as T, tint } from '@/lib/design-tokens'
 import { Button, Card, IconButton, Modal, Field, Input, Select, Textarea, Badge, EmptyState } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
@@ -57,12 +57,12 @@ export function AbaOperadoras({ fat }: { fat: Faturamento }) {
                 <Card key={o.id} padding={16} onClick={() => setSelId(o.id)}
                   style={ativa ? { borderColor: T.brand.primaryAccent, background: T.brand.primarySoftBg } : undefined}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                    <span style={{ width: 38, height: 38, borderRadius: 12, background: tint(cor, 0.14), color: cor, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                    <span style={{ width: 38, height: 38, borderRadius: 10, background: tint(cor, 0.14), color: cor, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                       <Building2 size={18} strokeWidth={1.6} />
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 14.5, fontWeight: 700, color: T.text.primary }}>{o.nome}</span>
+                        <span style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary }}>{o.nome}</span>
                         {o.ativo === false && <Badge>inativa</Badge>}
                       </div>
                       <div style={{ fontSize: 12, color: T.text.quaternary, marginTop: 4, lineHeight: 1.6 }}>
@@ -157,7 +157,7 @@ function TabelaPrecos({ fat, op }: { fat: Faturamento; op: Operadora }) {
     <Card padding={0} style={{ overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 18px', flexWrap: 'wrap' }}>
         <Tag size={16} strokeWidth={1.6} color={T.brand.primary} />
-        <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 700 }}>Tabela de preços · {op.nome}</h3>
+        <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600 }}>Tabela de preços · {op.nome}</h3>
         <Button size="sm" variant="secondary" icon={Upload} onClick={() => { setImportar(true); setResultado(null); setCsv('') }}>Importar CSV</Button>
       </div>
       <div className="fat-cab" style={{ gridTemplateColumns: '120px 1fr 120px 40px' }}>

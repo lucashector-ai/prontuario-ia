@@ -11,7 +11,7 @@
  * ?demo=1 mostra canais de exemplo e não grava nada.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, CircleAlert, LoaderCircle, Plug, ShieldCheck, Unplug, Clock, Info, Smartphone } from 'lucide-react'
+import { CheckCircle2, CircleAlert, LoaderCircle, Plug, ShieldCheck, Unplug, Clock, Info, Smartphone } from '@/components/icones'
 import { tokens as T, tint } from '@/lib/design-tokens'
 import { Badge, Button, Card, Checkbox, EmptyState, Icon, Modal, Select } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
@@ -244,11 +244,11 @@ export default function ConectarCanais() {
 
       <Card>
         <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, background: T.brand.primarySubtle, color: T.brand.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 10, background: T.brand.primarySubtle, color: T.brand.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
             <Icon icon={Plug} size={20} />
           </div>
           <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 650, color: T.text.primary }}>Conecte seus canais em poucos minutos</div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Conecte seus canais em poucos minutos</div>
             <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.6, color: T.text.secondary }}>
               WhatsApp do celular (o app continua funcionando), Instagram com a própria conta do Instagram e Messenger com o Facebook. As janelas são oficiais da Meta — o Clinical 360 nunca vê sua senha.
             </p>
@@ -265,7 +265,7 @@ export default function ConectarCanais() {
       </Card>
 
       {!estado.configurado && (
-        <div role="status" style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 12, background: T.status.infoBg, color: T.status.info, fontSize: 13, lineHeight: 1.55 }}>
+        <div role="status" style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 10, background: T.status.infoBg, color: T.status.info, fontSize: 13, lineHeight: 1.55 }}>
           <Icon icon={Clock} size={16} style={{ flexShrink: 0, marginTop: 2 }} />
           <span>A conexão automática com a Meta está sendo ativada para a sua conta. Enquanto isso, o botão de conectar fica indisponível.</span>
         </div>
@@ -282,7 +282,7 @@ export default function ConectarCanais() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <CanalIcone canal={canal} size={36} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 650, color: T.text.primary }}>{info.nome}</div>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>{info.nome}</div>
                   {lista.length
                     ? <span style={{ fontSize: 12, fontWeight: 600, color: T.status.success }}>{lista.length === 1 ? '1 conta conectada' : `${lista.length} contas conectadas`}</span>
                     : <span style={{ fontSize: 12, color: T.text.tertiary }}>Não conectado</span>}
@@ -293,11 +293,11 @@ export default function ConectarCanais() {
               {lista.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {lista.map(c => (
-                    <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, border: `1px solid ${c.status === 'erro' ? tint(T.status.danger, 0.4) : T.border.default}`, background: c.status === 'erro' ? T.status.dangerBg : T.bg.card }}>
+                    <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${c.status === 'erro' ? tint(T.status.danger, 0.4) : T.border.default}`, background: c.status === 'erro' ? T.status.dangerBg : T.bg.card }}>
                       <Icon icon={c.status === 'erro' ? CircleAlert : CheckCircle2} size={16} color={c.status === 'erro' ? T.status.danger : T.status.success} />
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nome || c.conta_id}</div>
-                        <div style={{ fontSize: 11.5, color: c.status === 'erro' ? T.status.danger : T.text.tertiary }}>
+                        <div style={{ fontSize: 12, color: c.status === 'erro' ? T.status.danger : T.text.tertiary }}>
                           {c.status === 'erro' ? (c.erro || 'Precisa reconectar') : [
                             c.canal === 'whatsapp' && c.detalhe?.modo === 'coexistencia_pendente' ? 'Aguardando a Meta confirmar o app do celular' : c.canal === 'whatsapp' && c.detalhe?.modo === 'coexistencia' ? 'No celular e no Clinical 360' : c.canal === 'whatsapp' && c.detalhe?.modo === 'cloud' ? 'Só no Clinical 360' : null,
                             (estado.medicos.length > 1 && nomeMedico(c.medico_id)) || (c.conectado_em ? `desde ${new Date(c.conectado_em).toLocaleDateString('pt-BR')}` : 'configurado manualmente'),
@@ -311,7 +311,7 @@ export default function ConectarCanais() {
               )}
 
               <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <span style={{ display: 'flex', gap: 6, fontSize: 11.5, lineHeight: 1.5, color: T.text.tertiary }}>
+                <span style={{ display: 'flex', gap: 6, fontSize: 12, lineHeight: 1.5, color: T.text.tertiary }}>
                   <Icon icon={Info} size={13} style={{ flexShrink: 0, marginTop: 2 }} />{info.requisito}
                 </span>
                 {carregando ? (
@@ -401,9 +401,9 @@ function GuiaWhatsApp({ onFechar, onContinuar }: { onFechar: () => void; onConti
         <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
           {passos.map((p, i) => (
             <li key={i} style={{ display: 'flex', gap: 12 }}>
-              <span style={{ width: 26, height: 26, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary, fontSize: 13, fontWeight: 700 }}>{i + 1}</span>
+              <span style={{ width: 26, height: 26, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary, fontSize: 13, fontWeight: 600 }}>{i + 1}</span>
               <span>
-                <span style={{ display: 'block', fontSize: 13.5, fontWeight: 650, color: T.text.primary }}>{p.t}</span>
+                <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{p.t}</span>
                 <span style={{ display: 'block', fontSize: 12.5, color: T.text.secondary, lineHeight: 1.5, marginTop: 2 }}>{p.d}</span>
               </span>
             </li>
@@ -446,8 +446,8 @@ function EscolherPagina({ paginas, foco, onFechar, onConfirmar }: {
           const ativa = p.id === sel
           return (
             <button key={p.id} type="button" onClick={() => setSel(p.id)} style={{
-              display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, cursor: 'pointer', textAlign: 'left',
-              border: `1px solid ${ativa ? T.brand.primary : T.border.default}`, background: ativa ? '#FAF9FF' : T.bg.card, font: 'inherit',
+              display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, cursor: 'pointer', textAlign: 'left',
+              border: `1px solid ${ativa ? T.brand.primary : T.border.default}`, background: ativa ? '#F7F9FD' : T.bg.card, font: 'inherit',
             }}>
               {p.foto ? <img src={p.foto} alt="" width={36} height={36} style={{ borderRadius: 10, objectFit: 'cover' }} /> : <CanalIcone canal="messenger" size={36} />}
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -464,7 +464,7 @@ function EscolherPagina({ paginas, foco, onFechar, onConfirmar }: {
         })}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16, paddingTop: 14, borderTop: `1px solid ${T.border.muted}` }}>
-        <span style={{ fontSize: 12, fontWeight: 650, color: T.text.secondary }}>Receber mensagens de</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary }}>Receber mensagens de</span>
         <Checkbox checked={msg} onChange={setMsg} label="Messenger da página" />
         {pagina?.instagram
           ? <Checkbox checked={ig} onChange={setIg} label={`Instagram @${pagina.instagram.username}`} />

@@ -1,6 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { ArrowUp, ArrowDown, Users } from 'lucide-react'
+import { ArrowUp, ArrowDown, Users } from '@/components/icones'
 import { Avatar, EmptyState } from '@/components/ui'
 import type { ColunaMedico, LinhaMedico } from '@/lib/relatorios/calculos'
 import { ordenarLinhas, variacao } from '@/lib/relatorios/calculos'
@@ -23,7 +23,7 @@ const COLUNAS: { id: ColunaMedico; label: string; dica?: string }[] = [
 const brl = (v: number) => v ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }) : '—'
 
 const COR_FALTA = 'oklch(0.66 0.17 20)'
-const COR_CANCEL = 'oklch(0.82 0.02 285)'
+const COR_CANCEL = '#D5D9E0'
 
 export function PorMedico({ linhas, carregando, selecionado, onSelecionar, onCsv }: {
   linhas: LinhaMedico[]
@@ -65,7 +65,7 @@ export function PorMedico({ linhas, carregando, selecionado, onSelecionar, onCsv
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <button onClick={() => ordenar(c.id)} style={{
                           display: 'inline-flex', alignItems: 'center', gap: 3, border: 'none', background: 'none', padding: 0, cursor: 'pointer',
-                          fontFamily: 'inherit', fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase',
+                          fontFamily: 'inherit', fontSize: 12, fontWeight: 600,
                           color: col === c.id ? T.text.strong : T.text.tertiary,
                         }}>
                           {c.label}
@@ -75,7 +75,7 @@ export function PorMedico({ linhas, carregando, selecionado, onSelecionar, onCsv
                       </span>
                     </th>
                   ))}
-                  <th style={{ textAlign: 'left', padding: '0 8px 10px', borderBottom: `1px solid ${T.border.default}`, fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.tertiary, width: '22%' }}>Desempenho</th>
+                  <th style={{ textAlign: 'left', padding: '0 8px 10px', borderBottom: `1px solid ${T.border.default}`, fontSize: 12, fontWeight: 600, color: T.text.tertiary, width: '22%' }}>Desempenho</th>
                 </tr>
               </thead>
               <tbody>
@@ -92,13 +92,13 @@ export function PorMedico({ linhas, carregando, selecionado, onSelecionar, onCsv
                           <PontoMedico cor={l.cor} nome={l.nome} />
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontWeight: 600, color: T.text.primary, whiteSpace: 'nowrap' }}>{l.nome}</div>
-                            {l.especialidade && <div style={{ fontSize: 11.5, color: T.text.quaternary }}>{l.especialidade}</div>}
+                            {l.especialidade && <div style={{ fontSize: 12, color: T.text.quaternary }}>{l.especialidade}</div>}
                           </div>
                         </div>
                       </td>
                       <td style={td()}>
-                        <span style={{ fontWeight: 700 }}>{nf(l.realizados)}</span>
-                        {v && v.sinal !== 0 && <span style={{ display: 'block', fontSize: 11, fontWeight: 600, color: v.sinal > 0 ? T.status.success : T.status.danger }}>{v.sinal > 0 ? '+' : '−'}{v.delta}</span>}
+                        <span style={{ fontWeight: 600 }}>{nf(l.realizados)}</span>
+                        {v && v.sinal !== 0 && <span style={{ display: 'block', fontSize: 12, fontWeight: 600, color: v.sinal > 0 ? T.status.success : T.status.danger }}>{v.sinal > 0 ? '+' : '−'}{v.delta}</span>}
                       </td>
                       <td style={td()}>{nf(l.faltas)} <span style={{ color: corTaxaFalta(l.taxaFalta), fontWeight: 600 }}>({pctTxt(l.taxaFalta)})</span></td>
                       <td style={td()}>{nf(l.cancelados)}</td>
@@ -126,7 +126,7 @@ export function PorMedico({ linhas, carregando, selecionado, onSelecionar, onCsv
               Ordenar por
               <select value={col} onChange={e => { const c = e.target.value as ColunaMedico; setCol(c); setDir(c === 'nome' ? 'asc' : 'desc') }}
                 aria-label="Ordenar médicos por"
-                style={{ height: 30, borderRadius: 9, border: `1px solid ${T.border.default}`, background: '#fff', fontSize: 12.5, padding: '0 8px', fontFamily: 'inherit', color: T.text.strong }}>
+                style={{ height: 30, borderRadius: 10, border: `1px solid ${T.border.default}`, background: '#fff', fontSize: 12.5, padding: '0 8px', fontFamily: 'inherit', color: T.text.strong }}>
                 {COLUNAS.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
             </div>
@@ -134,7 +134,7 @@ export function PorMedico({ linhas, carregando, selecionado, onSelecionar, onCsv
               const sel = selecionado === l.id
               return (
                 <button key={l.id} onClick={() => clicar(l.id)} aria-pressed={sel} style={{
-                  textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer', padding: 14, borderRadius: 14,
+                  textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer', padding: 14, borderRadius: 12,
                   border: `1px solid ${sel ? T.brand.primaryAccent : T.border.default}`, background: sel ? T.brand.primarySoftBg : '#fff',
                   display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0,
                 }}>
@@ -142,9 +142,9 @@ export function PorMedico({ linhas, carregando, selecionado, onSelecionar, onCsv
                     <PontoMedico cor={l.cor} nome={l.nome} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>{l.nome}</div>
-                      {l.especialidade && <div style={{ fontSize: 11.5, color: T.text.quaternary }}>{l.especialidade}</div>}
+                      {l.especialidade && <div style={{ fontSize: 12, color: T.text.quaternary }}>{l.especialidade}</div>}
                     </div>
-                    <span style={{ fontSize: 20, fontWeight: 700, color: T.text.primary }}>{nf(l.realizados)}</span>
+                    <span style={{ fontSize: 20, fontWeight: 600, color: T.text.primary }}>{nf(l.realizados)}</span>
                   </div>
                   <BarraDesempenho l={l} max={maxTotal} />
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, fontSize: 12 }}>
@@ -178,7 +178,7 @@ function PontoMedico({ cor, nome }: { cor?: string | null; nome: string }) {
   const ini = nome.replace(/^(Dr|Dra)\.?\s+/i, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
   return (
     <span aria-hidden style={{
-      width: 30, height: 30, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 700,
+      width: 30, height: 30, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 600,
       background: `color-mix(in oklch, ${cor} 14%, white)`, color: `color-mix(in oklch, ${cor} 80%, black)`,
     }}>{ini}</span>
   )
@@ -206,7 +206,7 @@ function BarraDesempenho({ l, max }: { l: LinhaMedico; max: number }) {
         {seg.map(s => (
           <span key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <span style={{ width: 8, height: 8, borderRadius: 3, background: s.cor }} />
-            <span style={{ flex: 1, color: '#C3C1CC' }}>{s.label}</span>
+            <span style={{ flex: 1, color: '#B8B8BE' }}>{s.label}</span>
             <b>{s.n}</b>
           </span>
         ))}
@@ -223,7 +223,7 @@ function BarraDesempenho({ l, max }: { l: LinhaMedico; max: number }) {
 
 function Legenda() {
   return (
-    <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 10, fontSize: 11.5, color: T.text.quaternary }}>
+    <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 10, fontSize: 12, color: T.text.quaternary }}>
       {[['Realizados', T.brand.primary], ['Faltas', COR_FALTA], ['Cancelados', COR_CANCEL]].map(([l, c]) => (
         <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 3, background: c }} />{l}</span>
       ))}
@@ -235,7 +235,7 @@ function Legenda() {
 function Mini({ label, valor }: { label: string; valor: string }) {
   return (
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.tertiary }}>{label}</div>
+      <div style={{ fontSize: 11.5, fontWeight: 600, color: T.text.tertiary }}>{label}</div>
       <div style={{ fontWeight: 600, color: T.text.strong, marginTop: 2 }}>{valor}</div>
     </div>
   )

@@ -1,62 +1,51 @@
 'use client'
-import Link from 'next/link'
-import { tokens } from '@/lib/design-tokens'
-import { Eye, EyeOff } from 'lucide-react'
-import { Input } from '@/components/ui'
 
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { supabase, supabaseAuth } from '@/lib/supabase'
+import { supabaseAuth } from '@/lib/supabase'
 import { guardarToken } from '@/lib/sessao'
 import { destinoInicial } from '@/lib/destino'
+import { TelaAzul, TituloAzul, ColunaAzul, CampoAzul, AcaoAzul, LinkAzul, AvisoAzul, useSaudacao } from '@/components/azul'
 
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const saudacao = useSaudacao()
   const [form, setForm] = useState({ email: '', senha: '' })
   const [erro, setErro] = useState('')
-  const [sucesso, setSucesso] = useState('')
+  const [aviso, setAviso] = useState('')
   const [carregando, setCarregando] = useState(false)
   const [carregandoGoogle, setCarregandoGoogle] = useState(false)
-  const [showSenha, setShowSenha] = useState(false)
+  const [clinica, setClinica] = useState('')
 
   useEffect(() => {
-    if (searchParams?.get('cadastrado') === '1') {
-      setSucesso('Conta criada. Entre com seu email e senha.')
-    }
-    if (searchParams?.get('expirou') === '1') {
-      setSucesso('Atualizamos a segurança do sistema. Entre novamente para continuar.')
-    }
+    if (searchParams?.get('cadastrado') === '1') setAviso('Conta criada. Entre com seu e-mail e senha.')
+    if (searchParams?.get('senha') === '1') setAviso('Senha trocada. Entre com a nova senha.')
+    if (searchParams?.get('expirou') === '1') setAviso('Sua sessão terminou. Entre de novo para continuar.')
+    try { setClinica(localStorage.getItem('c360-ultima-clinica') || '') } catch {}
   }, [searchParams])
 
   const handleGoogle = async () => {
     setCarregandoGoogle(true); setErro('')
+    const falhou = () => { setErro('Entrar com Google ainda não está disponível. Use seu e-mail e senha.'); setCarregandoGoogle(false) }
     try {
-      const { error } = await supabaseAuth.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth/callback` }
-      })
-      if (error) {
-        setErro('Entrar com Google ainda não está disponível. Use seu email e senha.')
-        setCarregandoGoogle(false)
-      }
-    } catch {
-      setErro('Entrar com Google ainda não está disponível. Use seu email e senha.')
-      setCarregandoGoogle(false)
-    }
+      const { error } = await supabaseAuth.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/auth/callback` } })
+      if (error) falhou()
+    } catch { falhou() }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault(); setCarregando(true); setErro(''); setSucesso('')
-    try {
-      const res = await fetch('/api/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
-      const data = await res.json()
+  const lembrarClinica = (nome?: string) => { try { if (nome) localStorage.setItem('c360-ultima-clinica', nome) } catch {} }
 
-      if (!res.ok) { setErro(data.error || 'Erro ao entrar'); return }
+  const entrar = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!form.email || !form.senha) { setErro('Preencha o e-mail e a senha.'); return }
+    setCarregando(true); setErro(''); setAviso('')
+    try {
+      const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
+      const data = await res.json()
+      if (!res.ok) { setErro(data.error || 'Não foi possível entrar. Tente de novo.'); return }
       guardarToken(data.token)
+      lembrarClinica(data.clinica?.nome)
 
       if (data.tipo === 'clinica') {
         localStorage.setItem('clinica_admin', JSON.stringify(data.admin))
@@ -65,18 +54,14 @@ function LoginForm() {
         router.push(destinoInicial('clinica', data.admin))
         return
       }
-
       if (data.tipo === 'medico' && data.medico) {
         localStorage.setItem('medico', JSON.stringify(data.medico))
         if (data.clinica) localStorage.setItem('clinica', JSON.stringify(data.clinica))
         localStorage.removeItem('clinica_admin')
-
-        if (data.precisa_trocar_senha) { router.push('/trocar-senha-obrigatoria'); return }
-        router.push(destinoInicial('medico', data.medico))
+        router.push(data.precisa_trocar_senha ? '/trocar-senha-obrigatoria' : destinoInicial('medico', data.medico))
         return
       }
-
-      setErro('Resposta inesperada do servidor')
+      setErro('Não foi possível entrar. Tente de novo.')
     } catch {
       setErro('Sem conexão com a internet. Confira e tente de novo.')
     } finally {
@@ -85,172 +70,35 @@ function LoginForm() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', width: '100vw' }}>
-      <style dangerouslySetInnerHTML={{ __html: `
-        @media (max-width: 1024px) {
-          .login-image-pane { display: none !important; }
-          .login-form-pane { flex: 1 !important; }
-        }
-      ` }} />
-
-      {/* Painel esquerdo - SÓ imagem */}
-      <div className="login-image-pane" style={{ flex: '0 0 25%', position: 'relative' as const, overflow: 'hidden', background: tokens.bg.page }}>
-        <img
-          src="/doctor.png"
-          alt="Médico em consulta"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' as const, objectPosition: 'center' }}
-        />
-      </div>
-
-      {/* Painel direito - form centralizado */}
-      <div className="login-form-pane" style={{ flex: 1, display: 'flex', flexDirection: 'column' as const, alignItems: 'center', padding: '40px 60px', background: 'white', position: 'relative' as const }}>
-
-        {/* Logo Clinical 360 - topo */}
-        <div style={{ marginTop: 8, marginBottom: 'auto', paddingTop: 24 }}>
-          <img src="/logo-clinical-360.svg" alt="Clinical 360" style={{ height: 36, width: 'auto', objectFit: 'contain' as const }}/>
+    <TelaAzul
+      rodape={<>
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 20px', alignItems: 'center' }}>
+          {clinica && <span>{clinica}</span>}
+          <LinkAzul href="/termos">Termos</LinkAzul>
+          <LinkAzul href="/privacidade">Privacidade</LinkAzul>
+        </span>
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 24px' }}>
+          <LinkAzul href="/login-atendente">Entrar como atendente</LinkAzul>
+          <LinkAzul href="/cadastro" forte>Criar conta</LinkAzul>
+        </span>
+      </>}
+    >
+      <TituloAzul destaque largura="8em">{saudacao || 'Olá.'} Vamos atender?</TituloAzul>
+      <ColunaAzul onSubmit={entrar}>
+        {aviso && <AvisoAzul tom="ok">{aviso}</AvisoAzul>}
+        {erro && <AvisoAzul>{erro}</AvisoAzul>}
+        <CampoAzul claro rotulo="E-mail" type="email" autoComplete="username" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+        <CampoAzul rotulo="Senha" type="password" autoComplete="current-password" required value={form.senha} onChange={e => setForm({ ...form, senha: e.target.value })} />
+        <AcaoAzul type="submit" carregando={carregando}>{carregando ? 'Entrando…' : 'Entrar'}</AcaoAzul>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+          <LinkAzul href="/forgot-password">Esqueci a senha</LinkAzul>
+          <LinkAzul onClick={handleGoogle} disabled={carregandoGoogle}>{carregandoGoogle ? 'Abrindo o Google…' : 'Entrar com Google'}</LinkAzul>
         </div>
-
-        <div style={{ width: '100%', maxWidth: 380, marginBottom: 'auto' }}>
-
-          {/* Título */}
-          <div style={{ textAlign: 'center' as const, marginBottom: 28 }}>
-            <h1 style={{ fontSize: 26, fontWeight: 700, color: tokens.text.primary, margin: '0 0 8px', letterSpacing: '-0.03em' as const }}>
-              Que bom ver você de novo
-            </h1>
-            <p style={{ fontSize: 14, color: tokens.text.quaternary, margin: 0 }}>
-              Entre na sua conta para continuar
-            </p>
-          </div>
-
-          {/* Mensagens */}
-          {sucesso && (
-            <div style={{ background: tokens.status.successBg, color: tokens.status.success, padding: '10px 12px', borderRadius: 12, fontSize: 13, marginBottom: 16 }}>
-              {sucesso}
-            </div>
-          )}
-          {erro && (
-            <div style={{ background: tokens.status.dangerBg, color: tokens.status.danger, padding: '10px 12px', borderRadius: 12, fontSize: 13, marginBottom: 16 }}>
-              {erro}
-            </div>
-          )}
-
-          {/* Botão Google */}
-          <button
-            onClick={handleGoogle}
-            disabled={carregandoGoogle}
-            style={{
-              width: '100%', height: 44, padding: '0 16px', borderRadius: 12, fontFamily: 'inherit',
-              background: 'white', color: tokens.text.primary, border: `1px solid ${tokens.border.default}`,
-              fontSize: 14, fontWeight: 600, cursor: carregandoGoogle ? 'wait' : 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-              transition: 'all 0.15s' as const, marginBottom: 16
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = tokens.bg.page}
-            onMouseLeave={e => e.currentTarget.style.background = 'white'}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24">
-              <path fill={tokens.external.google} d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill={tokens.external.googleAlt} d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill={tokens.external.googleYellow} d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-              <path fill={tokens.external.googleRed} d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-            </svg>
-            {carregandoGoogle ? 'Conectando...' : 'Continuar com Google'}
-          </button>
-
-          {/* Divider */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '18px 0' }}>
-            <div style={{ flex: 1, height: 1, background: tokens.border.default }}/>
-            <span style={{ fontSize: 12, color: tokens.text.tertiary, fontWeight: 500 }}>ou</span>
-            <div style={{ flex: 1, height: 1, background: tokens.border.default }}/>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit}>
-            <Input
-              type="email"
-              placeholder="seu@email.com"
-              value={form.email}
-              onChange={e => setForm({ ...form, email: e.target.value })}
-              required
-              style={{ minHeight: 44, fontSize: 14, marginBottom: 12 }}
-            />
-
-            <div style={{ position: 'relative' as const, marginBottom: 6 }}>
-              <Input
-                type={showSenha ? 'text' : 'password'}
-                placeholder="Senha"
-                value={form.senha}
-                onChange={e => setForm({ ...form, senha: e.target.value })}
-                required
-                style={{ minHeight: 44, fontSize: 14, paddingRight: 44 }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowSenha(!showSenha)}
-                aria-label={showSenha ? 'Ocultar senha' : 'Mostrar senha'}
-                style={{
-                  position: 'absolute' as const, right: 10, top: '50%', transform: 'translateY(-50%)',
-                  background: 'none', border: 'none', cursor: 'pointer', padding: 6,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                {showSenha ? <EyeOff size={18} strokeWidth={1.6} color={tokens.text.quaternary} /> : <Eye size={18} strokeWidth={1.6} color={tokens.text.quaternary} />}
-              </button>
-            </div>
-
-            {/* Esqueceu */}
-            <div style={{ textAlign: 'right' as const, marginBottom: 18 }}>
-              <Link href="/forgot-password" style={{ fontSize: 12.5, color: tokens.brand.primary, textDecoration: 'none', fontWeight: 600 }}>
-                Esqueceu a senha?
-              </Link>
-            </div>
-
-            <button
-              type="submit"
-              disabled={carregando}
-              style={{
-                width: '100%', height: 44, padding: '0 18px', borderRadius: 12, fontFamily: 'inherit',
-                background: carregando ? tokens.brand.primaryAccent : tokens.brand.primary, color: 'white', border: 'none',
-                boxShadow: carregando ? 'none' : tokens.shadow.accent,
-                fontSize: 14, fontWeight: 600, cursor: carregando ? 'wait' : 'pointer',
-                transition: 'all 0.15s' as const, marginBottom: 18,
-              }}
-            >
-              {carregando ? 'Entrando...' : 'Entrar'}
-            </button>
-          </form>
-
-          {/* Cadastro */}
-          <p style={{ textAlign: 'center' as const, fontSize: 13, color: tokens.text.quaternary, margin: '0 0 20px' }}>
-            Não tem conta?{' '}
-            <Link href="/cadastro" style={{ color: tokens.brand.primary, textDecoration: 'none', fontWeight: 600 }}>
-              Criar conta
-            </Link>
-          </p>
-          <p style={{ textAlign: 'center' as const, fontSize: 12.5, color: tokens.text.quaternary, margin: '-8px 0 20px' }}>
-            Atende só o chat da clínica?{' '}
-            <Link href="/login-atendente" style={{ color: tokens.brand.primary, textDecoration: 'none', fontWeight: 600 }}>
-              Entrar como atendente
-            </Link>
-          </p>
-
-          {/* Termos */}
-          <p style={{ textAlign: 'center' as const, fontSize: 11, color: tokens.text.tertiary, margin: 0, lineHeight: 1.5 }}>
-            Ao entrar, você aceita nossos{' '}
-            <Link href="/termos" style={{ color: tokens.text.quaternary, textDecoration: 'underline' }}>Termos</Link>
-            {' '}e{' '}
-            <Link href="/privacidade" style={{ color: tokens.text.quaternary, textDecoration: 'underline' }}>Privacidade</Link>.
-          </p>
-        </div>
-      </div>
-    </div>
+      </ColunaAzul>
+    </TelaAzul>
   )
 }
 
 export default function LoginPage() {
-  return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', background: 'white' }}/>}>
-      <LoginForm/>
-    </Suspense>
-  )
+  return <Suspense fallback={<div className="az" />}><LoginForm /></Suspense>
 }

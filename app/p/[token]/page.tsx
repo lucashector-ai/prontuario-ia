@@ -9,7 +9,7 @@ import { useParams } from 'next/navigation'
 import {
   CalendarCheck, CalendarClock, CheckCircle2, ClipboardList, MapPin, MessageCircle, Phone, Stethoscope, Video, Hand, CircleAlert, LinkIcon,
   FileText, Upload, Camera, Paperclip, Receipt,
-} from 'lucide-react'
+} from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Button, Chip, Textarea, Icon } from '@/components/ui'
 import { CascaPublica, cartaoPublico, Spinner } from '@/components/publico/CascaPublica'
@@ -38,8 +38,8 @@ const ehHoje = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: TZ }) === 
 const soDigitos = (s: string | null) => String(s || '').replace(/\D/g, '')
 
 const cartao: React.CSSProperties = { ...cartaoPublico, padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }
-const tituloCartao: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: T.text.tertiary }
-const botaoGrande: React.CSSProperties = { height: 52, fontSize: 16, borderRadius: 14 }
+const tituloCartao: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: T.text.tertiary }
+const botaoGrande: React.CSSProperties = { height: 52, fontSize: 16, borderRadius: 12 }
 
 const PERIODOS = ['Manhã', 'Tarde', 'Noite']
 const QUANDO = ['Esta semana', 'Próxima semana', 'Daqui a 15 dias']
@@ -130,7 +130,7 @@ export default function PortalPaciente() {
           <span style={{ width: 52, height: 52, borderRadius: 16, display: 'grid', placeItems: 'center', background: inv ? T.bg.hover : T.status.warningBg }}>
             <Icon icon={inv ? LinkIcon : CircleAlert} size={24} color={inv ? T.text.secondary : T.status.warning} />
           </span>
-          <div style={{ fontSize: 20, fontWeight: 700, color: T.text.primary }}>{inv ? 'Este link não vale mais' : 'Não conseguimos carregar'}</div>
+          <div style={{ fontSize: 20, fontWeight: 600, color: T.text.primary }}>{inv ? 'Este link não vale mais' : 'Não conseguimos carregar'}</div>
           <div style={{ fontSize: 15, color: T.text.secondary, lineHeight: 1.5 }}>
             {inv ? 'Por segurança, os links do portal expiram. Peça um novo à clínica, é rapidinho.' : 'Confira sua internet e tente de novo.'}
           </div>
@@ -150,7 +150,7 @@ export default function PortalPaciente() {
     <CascaPublica clinica={{ nome: clinica.nome, logo_url: clinica.logo_url }} largura={520}>
       <main style={{ maxWidth: 520, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ padding: '4px 4px 2px' }}>
-          <div style={{ fontSize: 24, fontWeight: 700, color: T.text.primary, letterSpacing: '-.01em' }}>Olá{paciente.primeiro_nome ? `, ${paciente.primeiro_nome}` : ''}</div>
+          <div style={{ fontSize: 24, fontWeight: 600, color: T.text.primary, letterSpacing: '-.01em' }}>Olá{paciente.primeiro_nome ? `, ${paciente.primeiro_nome}` : ''}</div>
           <div style={{ fontSize: 15, color: T.text.secondary, marginTop: 4 }}>{hoje ? 'Sua consulta é hoje.' : 'Tudo o que você precisa para sua consulta está aqui.'}</div>
         </div>
 
@@ -159,17 +159,17 @@ export default function PortalPaciente() {
           <section style={{ ...cartao, borderColor: T.brand.primaryAccentLight }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <span style={tituloCartao}><Icon icon={CalendarCheck} size={15} /> Sua próxima consulta</span>
-              <span style={{ fontSize: 12.5, fontWeight: 700, padding: '4px 10px', borderRadius: 99, background: proxima.confirmada ? T.status.successBg : proxima.remarcar_pedido ? T.bg.hover : T.status.warningBg, color: proxima.confirmada ? T.status.success : proxima.remarcar_pedido ? T.text.secondary : T.status.warning }}>
+              <span style={{ fontSize: 12.5, fontWeight: 600, padding: '4px 10px', borderRadius: 99, background: proxima.confirmada ? T.status.successBg : proxima.remarcar_pedido ? T.bg.hover : T.status.warningBg, color: proxima.confirmada ? T.status.success : proxima.remarcar_pedido ? T.text.secondary : T.status.warning }}>
                 {proxima.confirmada ? 'Confirmada' : proxima.remarcar_pedido ? 'Remarcação pedida' : 'A confirmar'}
               </span>
             </div>
             <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-              <div style={{ width: 64, flexShrink: 0, borderRadius: 14, border: `1px solid ${T.border.default}`, overflow: 'hidden', textAlign: 'center' }}>
-                <div style={{ background: T.brand.primary, color: '#fff', fontSize: 11, fontWeight: 700, padding: '3px 0', textTransform: 'uppercase' }}>{d.toLocaleDateString('pt-BR', { month: 'short', timeZone: TZ }).replace('.', '')}</div>
-                <div style={{ fontSize: 26, fontWeight: 700, color: T.text.primary, padding: '4px 0 6px' }}>{d.toLocaleDateString('pt-BR', { day: 'numeric', timeZone: TZ })}</div>
+              <div style={{ width: 64, flexShrink: 0, borderRadius: 12, border: `1px solid ${T.border.default}`, overflow: 'hidden', textAlign: 'center' }}>
+                <div style={{ background: T.brand.primary, color: '#fff', fontSize: 12, fontWeight: 600, padding: '3px 0',}}>{d.toLocaleDateString('pt-BR', { month: 'short', timeZone: TZ }).replace('.', '')}</div>
+                <div style={{ fontSize: 26, fontWeight: 600, color: T.text.primary, padding: '4px 0 6px' }}>{d.toLocaleDateString('pt-BR', { day: 'numeric', timeZone: TZ })}</div>
               </div>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 18, fontWeight: 700, color: T.text.primary }}>{hoje ? 'Hoje' : diaSemana(d)}, às <span className="mono">{hora(d)}</span></div>
+                <div style={{ fontSize: 18, fontWeight: 600, color: T.text.primary }}>{hoje ? 'Hoje' : diaSemana(d)}, às <span className="mono">{hora(d)}</span></div>
                 <div style={{ fontSize: 15, color: T.text.secondary, marginTop: 2 }}>{dataLonga(d)}</div>
                 {proxima.medico && <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14.5, color: T.text.secondary, marginTop: 6 }}><Icon icon={Stethoscope} size={15} />{proxima.medico}{proxima.especialidade ? ` · ${proxima.especialidade}` : ''}</div>}
               </div>
@@ -184,13 +184,13 @@ export default function PortalPaciente() {
               </a>
             ) : null}
 
-            {aviso && <div style={{ padding: '10px 12px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 14, fontWeight: 600 }}>{aviso}</div>}
+            {aviso && <div style={{ padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 14, fontWeight: 600 }}>{aviso}</div>}
 
             {checkin ? (
               <div style={{ padding: 16, borderRadius: 16, background: T.status.successBg, textAlign: 'center' }}>
-                <div style={{ fontSize: 15, fontWeight: 700, color: T.status.success }}>Pronto, avisamos a recepção</div>
+                <div style={{ fontSize: 15, fontWeight: 600, color: T.status.success }}>Pronto, avisamos a recepção</div>
                 <div style={{ fontSize: 13, color: T.text.secondary, marginTop: 6 }}>Sua senha</div>
-                <div className="mono" style={{ fontSize: 40, fontWeight: 800, color: T.text.primary, letterSpacing: '.04em' }}>{checkin.senha}</div>
+                <div className="mono" style={{ fontSize: 40, fontWeight: 600, color: T.text.primary, }}>{checkin.senha}</div>
                 <div style={{ fontSize: 14, color: T.text.secondary }}>Fique de olho na TV da sala de espera.{checkin.na_frente !== undefined ? ` ${checkin.na_frente === 0 ? 'Você é o próximo.' : `${checkin.na_frente} ${checkin.na_frente === 1 ? 'pessoa' : 'pessoas'} na sua frente.`}` : ''}</div>
               </div>
             ) : proxima.teleconsulta && hoje ? (
@@ -217,7 +217,7 @@ export default function PortalPaciente() {
 
             {remarcar && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 4 }}>
-                <div style={{ fontSize: 16, fontWeight: 700, color: T.text.primary }}>Qual horário fica melhor?</div>
+                <div style={{ fontSize: 16, fontWeight: 600, color: T.text.primary }}>Qual horário fica melhor?</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{PERIODOS.map(p => <Chip key={p} ativo={periodo === p} onClick={() => setPeriodo(periodo === p ? null : p)}>{p}</Chip>)}</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{QUANDO.map(q => <Chip key={q} ativo={quando === q} onClick={() => setQuando(quando === q ? null : q)}>{q}</Chip>)}</div>
                 <Textarea rows={2} value={obs} onChange={e => setObs(e.target.value)} placeholder="Quer avisar mais alguma coisa? (opcional)" style={{ fontSize: 15 }} />
@@ -232,7 +232,7 @@ export default function PortalPaciente() {
         ) : (
           <section style={{ ...cartao, alignItems: 'center', textAlign: 'center' }}>
             <Icon icon={CalendarCheck} size={28} color={T.text.tertiary} />
-            <div style={{ fontSize: 18, fontWeight: 700, color: T.text.primary }}>Nenhuma consulta marcada</div>
+            <div style={{ fontSize: 18, fontWeight: 600, color: T.text.primary }}>Nenhuma consulta marcada</div>
             <div style={{ fontSize: 15, color: T.text.secondary }}>Quando quiser, é só falar com a clínica.</div>
           </section>
         )}
@@ -243,9 +243,9 @@ export default function PortalPaciente() {
             <span style={tituloCartao}><Icon icon={ClipboardList} size={15} /> Prepare sua consulta</span>
             <div style={{ fontSize: 15, color: T.text.secondary, lineHeight: 1.5 }}>Responder antes ajuda o médico a se preparar e deixa a consulta mais rápida.</div>
             {formularios.map(f => (
-              <a key={f.url} href={f.url} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, border: `1px solid ${T.border.default}`, textDecoration: 'none' }}>
+              <a key={f.url} href={f.url} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12, border: `1px solid ${T.border.default}`, textDecoration: 'none' }}>
                 <span style={{ flex: 1, fontSize: 15.5, fontWeight: 600, color: T.text.primary }}>{f.nome}</span>
-                <span style={{ fontSize: 15, fontWeight: 700, color: T.brand.primary }}>Preencher →</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: T.brand.primary }}>Preencher →</span>
               </a>
             ))}
           </section>
@@ -259,13 +259,13 @@ export default function PortalPaciente() {
           <section style={cartao}>
             <span style={tituloCartao}><Icon icon={FileText} size={15} /> Seus documentos</span>
             {dados.documentos.map(d => (
-              <button key={d.id} onClick={() => abrirDocumento(d.id)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 14, border: `1px solid ${T.border.default}`, background: '#fff', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
+              <button key={d.id} onClick={() => abrirDocumento(d.id)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12, border: `1px solid ${T.border.default}`, background: '#fff', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
                 <Icon icon={FileText} size={18} color={T.brand.primary} />
                 <span style={{ flex: 1 }}>
                   <span style={{ display: 'block', fontSize: 15.5, fontWeight: 600, color: T.text.primary }}>{d.titulo}</span>
                   <span style={{ display: 'block', fontSize: 13, color: T.text.tertiary }}>{new Date(d.criado_em).toLocaleDateString('pt-BR', { timeZone: TZ })}</span>
                 </span>
-                <span style={{ fontSize: 15, fontWeight: 700, color: T.brand.primary }}>Abrir →</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: T.brand.primary }}>Abrir →</span>
               </button>
             ))}
           </section>
@@ -287,7 +287,7 @@ export default function PortalPaciente() {
           </div>
           <div style={{ fontSize: 13, color: T.text.tertiary }}>JPG, PNG ou PDF, até 15 MB cada.</div>
           {enviandoArq && <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: T.text.secondary }}><Spinner tamanho={16} /> Enviando {enviandoArq}…</div>}
-          {avisoArq && <div style={{ padding: '10px 12px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 14, fontWeight: 600 }}>{avisoArq}</div>}
+          {avisoArq && <div style={{ padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 14, fontWeight: 600 }}>{avisoArq}</div>}
           {dados.anexos?.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {dados.anexos.map(a => (
@@ -359,7 +359,7 @@ function CartaoOrcamento({ o, token, aoResponder }: { o: Portal['orcamentos'][nu
     <section style={{ ...cartao, borderColor: aberto ? T.brand.primaryAccentLight : T.border.default }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span style={tituloCartao}><Icon icon={Receipt} size={15} /> Orçamento nº {String(o.numero).padStart(4, '0')}</span>
-        <span style={{ fontSize: 12.5, fontWeight: 700, padding: '4px 10px', borderRadius: 99,
+        <span style={{ fontSize: 12.5, fontWeight: 600, padding: '4px 10px', borderRadius: 99,
           background: o.status === 'aprovado' ? T.status.successBg : o.status === 'recusado' || o.status === 'expirado' ? T.bg.hover : T.status.warningBg,
           color: o.status === 'aprovado' ? T.status.success : o.status === 'recusado' || o.status === 'expirado' ? T.text.secondary : T.status.warning }}>
           {o.status === 'aprovado' ? 'Aprovado' : o.status === 'recusado' ? 'Recusado' : o.status === 'expirado' ? 'Vencido' : 'Aguardando sua resposta'}
@@ -375,14 +375,14 @@ function CartaoOrcamento({ o, token, aoResponder }: { o: Portal['orcamentos'][nu
         {o.desconto > 0 && <div style={{ display: 'flex', fontSize: 14, color: T.status.success }}><span style={{ flex: 1 }}>Desconto</span><span>− {brl(o.desconto)}</span></div>}
         <div style={{ display: 'flex', alignItems: 'baseline', paddingTop: 8, borderTop: `1px solid ${T.border.default}` }}>
           <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: T.text.secondary }}>Total{o.desconto > 0 ? ` (de ${brl(bruto)})` : ''}</span>
-          <span style={{ fontSize: 24, fontWeight: 800, color: T.text.primary }}>{brl(o.total)}</span>
+          <span style={{ fontSize: 24, fontWeight: 600, color: T.text.primary }}>{brl(o.total)}</span>
         </div>
       </div>
       {o.observacoes && <div style={{ fontSize: 14.5, color: T.text.secondary, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{o.observacoes}</div>}
       <div style={{ fontSize: 13.5, color: T.text.tertiary }}>Válido até {new Date(o.validade + 'T12:00:00').toLocaleDateString('pt-BR')}</div>
 
       {o.status === 'aprovado' && (
-        <div style={{ padding: 14, borderRadius: 14, background: T.status.successBg, fontSize: 14.5, color: T.text.primary, lineHeight: 1.5 }}>
+        <div style={{ padding: 14, borderRadius: 12, background: T.status.successBg, fontSize: 14.5, color: T.text.primary, lineHeight: 1.5 }}>
           <b style={{ color: T.status.success }}>Aprovado</b>{o.aceito_por ? ` por ${o.aceito_por}` : ''}{o.respondido_em ? ` em ${new Date(o.respondido_em).toLocaleString('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}{o.condicao_escolhida ? ` · ${o.condicao_escolhida}` : ''}. A recepção vai falar com você para agendar.
         </div>
       )}
@@ -392,21 +392,21 @@ function CartaoOrcamento({ o, token, aoResponder }: { o: Portal['orcamentos'][nu
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {o.condicoes.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>Como prefere pagar?</span>
+              <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Como prefere pagar?</span>
               {o.condicoes.map(c => (
-                <label key={c} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 14, border: `1.5px solid ${condicao === c ? T.brand.primary : T.border.default}`, fontSize: 15, cursor: 'pointer' }}>
+                <label key={c} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 12, border: `1.5px solid ${condicao === c ? T.brand.primary : T.border.default}`, fontSize: 15, cursor: 'pointer' }}>
                   <input type="radio" name={'cond-' + o.id} checked={condicao === c} onChange={() => setCondicao(c)} /> {c}
                 </label>
               ))}
             </div>
           )}
           <input value={nome} onChange={e => setNome(e.target.value)} placeholder="Seu nome completo" autoComplete="name"
-            style={{ height: 50, borderRadius: 14, border: `1px solid ${T.border.default}`, padding: '0 14px', fontSize: 16, fontFamily: 'inherit' }} />
+            style={{ height: 50, borderRadius: 12, border: `1px solid ${T.border.default}`, padding: '0 14px', fontSize: 16, fontFamily: 'inherit' }} />
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14.5, color: T.text.secondary, cursor: 'pointer', lineHeight: 1.45 }}>
             <input type="checkbox" checked={aceito} onChange={e => setAceito(e.target.checked)} style={{ marginTop: 3 }} />
             Li e aceito este orçamento. Entendo que a data e a hora da aprovação ficam registradas.
           </label>
-          {erro && <div style={{ padding: '10px 12px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 14, fontWeight: 600 }}>{erro}</div>}
+          {erro && <div style={{ padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 14, fontWeight: 600 }}>{erro}</div>}
           <Button size="lg" block icon={CheckCircle2} style={botaoGrande} disabled={enviando || !aceito || nome.trim().length < 5 || (o.condicoes.length > 0 && !condicao)} onClick={() => responder('aprovar')}>
             {enviando ? 'Enviando…' : 'Aprovar orçamento'}
           </Button>
@@ -416,7 +416,7 @@ function CartaoOrcamento({ o, token, aoResponder }: { o: Portal['orcamentos'][nu
       {aberto && recusando && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Textarea rows={2} value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Quer contar o motivo? (opcional)" style={{ fontSize: 15 }} />
-          {erro && <div style={{ padding: '10px 12px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 14, fontWeight: 600 }}>{erro}</div>}
+          {erro && <div style={{ padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 14, fontWeight: 600 }}>{erro}</div>}
           <Button size="lg" block variant="secondary" style={botaoGrande} disabled={enviando} onClick={() => responder('recusar')}>{enviando ? 'Enviando…' : 'Recusar orçamento'}</Button>
           <Button size="lg" block variant="ghost" style={botaoGrande} onClick={() => setRecusando(false)}>Voltar</Button>
         </div>

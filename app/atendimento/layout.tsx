@@ -10,8 +10,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import type { LucideIcon } from 'lucide-react'
-import { Activity, ConciergeBell, HeartPulse, DoorOpen, MessageCircle, CalendarHeart, MonitorPlay, Maximize2, Minimize2, Pin } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
+import { Activity, ConciergeBell, HeartPulse, DoorOpen, MessageCircle, CalendarHeart, MonitorPlay, Maximize2, Minimize2, Pin } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { useFila } from '@/lib/atendimento/useFila'
 import { useChatNaoLidas } from '@/components/shell/useChatNaoLidas'
@@ -100,19 +100,19 @@ export default function AtendimentoLayout({ children }: { children: React.ReactN
       ` }} />
       <div className="c360-central-topo">
         <div className="c360-central-faixa">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: T.status.success, whiteSpace: 'nowrap', paddingRight: 4 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: T.status.success, whiteSpace: 'nowrap', paddingRight: 4 }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: T.status.success, boxShadow: `0 0 0 3px ${T.status.successBg}` }} /> Ao vivo
           </span>
           {(contadores || Array.from({ length: 6 }, (_, i) => ({ id: 'sk' + i, label: '', n: 0, extra: '', href: '', alerta: false }))).map(c => c.label ? (
             <Link key={c.id} href={c.href + (c.href.startsWith('/atendimento') ? demo : '')} style={{
-              display: 'flex', alignItems: 'baseline', gap: 6, padding: '7px 12px', borderRadius: 11, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0,
+              display: 'flex', alignItems: 'baseline', gap: 6, padding: '7px 12px', borderRadius: 10, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0,
               border: `1px solid ${c.alerta ? T.status.danger : T.border.default}`, background: c.alerta ? T.status.dangerBg : '#fff',
             }}>
               <span style={{ fontSize: 16, fontWeight: 750, color: c.alerta ? T.status.danger : T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{c.n}</span>
               <span style={{ fontSize: 12.5, color: T.text.secondary, fontWeight: 600 }}>{c.label}</span>
-              {c.extra && <span style={{ fontSize: 11.5, color: c.alerta ? T.status.danger : T.text.tertiary }}>· {c.extra}</span>}
+              {c.extra && <span style={{ fontSize: 12, color: c.alerta ? T.status.danger : T.text.tertiary }}>· {c.extra}</span>}
             </Link>
-          ) : <span key={c.id} className="c360-skel" style={{ width: 120, height: 34, borderRadius: 11, flexShrink: 0 }} />)}
+          ) : <span key={c.id} className="c360-skel" style={{ width: 120, height: 34, borderRadius: 10, flexShrink: 0 }} />)}
         </div>
         <nav className="c360-central-abas" aria-label="Abas da Central de atendimento">
           {abas.map(a => {
@@ -120,11 +120,11 @@ export default function AtendimentoLayout({ children }: { children: React.ReactN
             const Icone = a.icon
             return (
               <Link key={a.id} href={a.href + (a.href.startsWith('/atendimento') ? demo : '')} aria-current={ativa ? 'page' : undefined} style={{
-                display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 12px', fontSize: 13.5, fontWeight: ativa ? 700 : 600, whiteSpace: 'nowrap',
+                display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 12px', fontSize: 13.5, fontWeight: ativa ? 600 : 600, whiteSpace: 'nowrap',
                 color: ativa ? T.brand.primary : T.text.secondary, textDecoration: 'none', borderBottom: `2px solid ${ativa ? T.brand.primary : 'transparent'}`, marginBottom: -1,
               }}>
                 <Icone size={15} /> {a.label}
-                {a.id === 'mensagens' && mensagens > 0 && <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 99, background: T.brand.primary, color: '#fff', fontSize: 10.5, fontWeight: 700, display: 'grid', placeItems: 'center' }}>{mensagens > 99 ? '99+' : mensagens}</span>}
+                {a.id === 'mensagens' && mensagens > 0 && <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 99, background: T.brand.primary, color: '#fff', fontSize: 11.5, fontWeight: 600, display: 'grid', placeItems: 'center' }}>{mensagens > 99 ? '99+' : mensagens}</span>}
                 {posto === a.id && <Pin size={11} color={T.text.tertiary} />}
               </Link>
             )
@@ -151,6 +151,6 @@ function botaoTopo(ativo: boolean): React.CSSProperties {
   return {
     display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 10, flexShrink: 0, whiteSpace: 'nowrap',
     border: `1px solid ${ativo ? T.brand.primaryAccent : T.border.default}`, background: ativo ? T.brand.primarySoftBg : '#fff',
-    color: ativo ? T.brand.primary : T.text.secondary, fontSize: 12.5, fontWeight: 650, cursor: 'pointer', fontFamily: 'inherit',
+    color: ativo ? T.brand.primary : T.text.secondary, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
   }
 }

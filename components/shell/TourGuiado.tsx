@@ -11,11 +11,11 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
 import {
   Sparkles, LayoutDashboard, ConciergeBell, Users, Stethoscope, ChartColumnBig, Settings2, Search, Bell,
   ListChecks, UserRound, ArrowRight, X, Compass, UserPlus, Upload, MessageCircle, CalendarPlus, Mic, DoorOpen, HeartPulse,
-} from 'lucide-react'
+} from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { ehAtendente } from '@/lib/sessao'
 import { CHAVE_TOUR_PENDENTE as PENDENTE, CHAVE_OBJETIVOS, CHAVE_PERFIL_CADASTRO } from '@/lib/onboarding'
@@ -205,14 +205,14 @@ export function TourGuiado() {
   if (convite && !ativo) {
     return (
       <div role="dialog" aria-label="Convite para o tour" style={{
-        position: 'fixed', left: 18, bottom: 18, zIndex: 85, width: 'min(330px, calc(100vw - 36px))', padding: 16, borderRadius: 16,
-        background: '#fff', border: `1px solid ${T.border.default}`, boxShadow: '0 18px 40px -12px rgba(30, 20, 70, .28)',
+        position: 'fixed', right: 20, bottom: 20, zIndex: 85, width: 'min(330px, calc(100vw - 36px))', padding: 16, borderRadius: 16,
+        background: '#fff', border: `1px solid ${T.border.default}`, boxShadow: '0 18px 40px -12px rgba(20, 30, 50, .28)',
         animation: 'c360-tour-entra .3s ease-out', display: 'flex', gap: 12,
       }}>
         <style dangerouslySetInnerHTML={{ __html: '@keyframes c360-tour-entra { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } } @media (max-width: 759px) { [aria-label="Convite para o tour"] { bottom: 96px !important } }' }} />
-        <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center', background: T.brand.primaryLight, color: T.brand.primary }}><Compass size={19} /></span>
+        <span style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: T.brand.primaryLight, color: T.brand.primary }}><Compass size={19} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>Primeira vez por aqui?</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>Primeira vez por aqui?</div>
           <div style={{ fontSize: 12.5, color: T.text.secondary, lineHeight: 1.45, marginTop: 2 }}>Um tour de 1 minuto mostra onde fica cada coisa e por onde começar.</div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <button onClick={abrir} style={botao(true)}>Fazer o tour</button>
@@ -269,7 +269,7 @@ export function TourGuiado() {
         {alvo && <rect x={alvo.left - PAD} y={alvo.top - PAD} width={alvo.width + PAD * 2} height={alvo.height + PAD * 2} rx={14} fill="none" stroke="rgba(255,255,255,.9)" strokeWidth={2} />}
       </svg>
       <div ref={balao} key={idx} style={{
-        position: 'absolute', left: pos.left, top: pos.top, width: larg, boxSizing: 'border-box', padding: 18, borderRadius: 18,
+        position: 'absolute', left: pos.left, top: pos.top, width: larg, boxSizing: 'border-box', padding: 18, borderRadius: 16,
         background: '#fff', border: `1px solid ${T.border.default}`, boxShadow: '0 24px 60px -16px rgba(20, 12, 60, .45)',
         animation: 'c360-tour-balao .28s ease-out',
       }}>
@@ -285,10 +285,10 @@ export function TourGuiado() {
           }} />
         )}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-          <span style={{ width: 36, height: 36, borderRadius: 11, flexShrink: 0, display: 'grid', placeItems: 'center', background: T.brand.primaryLight, color: T.brand.primary }}><Icone size={18} /></span>
+          <span style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: T.brand.primaryLight, color: T.brand.primary }}><Icone size={18} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: T.brand.primary, letterSpacing: '.04em', textTransform: 'uppercase' }}>{idx + 1} de {passos.length}</div>
-            <div style={{ fontSize: 15.5, fontWeight: 700, color: T.text.primary, letterSpacing: '-.01em', marginTop: 2 }}>{passo.titulo}</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: T.brand.primary,}}>{idx + 1} de {passos.length}</div>
+            <div style={{ fontSize: 15.5, fontWeight: 600, color: T.text.primary, letterSpacing: '-.01em', marginTop: 2 }}>{passo.titulo}</div>
           </div>
           <button onClick={fechar} aria-label="Fechar tour" style={{ width: 28, height: 28, border: 'none', background: 'none', cursor: 'pointer', color: T.text.tertiary, display: 'grid', placeItems: 'center', flexShrink: 0, marginTop: -4, marginRight: -6 }}><X size={16} /></button>
         </div>
@@ -298,15 +298,15 @@ export function TourGuiado() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 12 }}>
             {sugestoes(papel).map(a => (
               <button key={a.label} onClick={() => ir(a.href)} style={{
-                display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 12, border: `1px solid ${T.border.default}`,
+                display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 10, border: `1px solid ${T.border.default}`,
                 background: '#fff', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
               }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = T.brand.primaryAccent; e.currentTarget.style.background = T.brand.primarySoftBg }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = T.border.default; e.currentTarget.style.background = '#fff' }}>
-                <span style={{ width: 30, height: 30, borderRadius: 9, flexShrink: 0, display: 'grid', placeItems: 'center', background: T.bg.page, color: T.brand.primary }}><a.icon size={15} /></span>
+                <span style={{ width: 30, height: 30, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: T.bg.page, color: T.brand.primary }}><a.icon size={15} /></span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 13, fontWeight: 650, color: T.text.primary }}>{a.label}</span>
-                  <span style={{ display: 'block', fontSize: 11.5, color: T.text.quaternary }}>{a.desc}</span>
+                  <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: T.text.primary }}>{a.label}</span>
+                  <span style={{ display: 'block', fontSize: 12, color: T.text.quaternary }}>{a.desc}</span>
                 </span>
                 <ArrowRight size={14} color={T.text.tertiary} />
               </button>
@@ -330,7 +330,7 @@ export function TourGuiado() {
 
 function botao(primario: boolean): React.CSSProperties {
   return {
-    height: 32, padding: '0 14px', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 650, whiteSpace: 'nowrap',
+    height: 32, padding: '0 14px', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
     border: primario ? 'none' : `1px solid ${T.border.default}`, background: primario ? T.brand.primary : '#fff', color: primario ? '#fff' : T.text.secondary,
   }
 }

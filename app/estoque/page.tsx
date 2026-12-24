@@ -5,7 +5,7 @@
  * com o porquê, e inventário que gera os ajustes.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Package, Plus, PackagePlus, PackageMinus, TriangleAlert, CalendarClock, Copy, Download, ClipboardCheck, Trash2 } from 'lucide-react'
+import { Package, Plus, PackagePlus, PackageMinus, TriangleAlert, CalendarClock, Copy, Download, ClipboardCheck, Trash2 } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Button, Card, Chip, Drawer, EmptyState, Field, Input, Modal, SearchInput, Select, Tabs } from '@/components/ui'
@@ -116,16 +116,16 @@ export default function EstoquePage() {
                   <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                     <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>{i.nome}</div>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-                      {i.alertas.map(a => <span key={a} style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 99, color: NOME_ALERTA[a].cor, background: NOME_ALERTA[a].fundo }}>{NOME_ALERTA[a].t}</span>)}
-                      {i.proxima_validade && <span style={{ fontSize: 11.5, color: T.text.tertiary }}>próximo lote vence {dataBR(i.proxima_validade)}</span>}
+                      {i.alertas.map(a => <span key={a} style={{ fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 99, color: NOME_ALERTA[a].cor, background: NOME_ALERTA[a].fundo }}>{NOME_ALERTA[a].t}</span>)}
+                      {i.proxima_validade && <span style={{ fontSize: 12, color: T.text.tertiary }}>próximo lote vence {dataBR(i.proxima_validade)}</span>}
                     </div>
                   </div>
                   <div style={{ width: 170 }}>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: i.alertas.includes('zerado') ? T.status.danger : T.text.primary }}>{q(i.saldo)} <span style={{ fontSize: 12, fontWeight: 500, color: T.text.tertiary }}>{i.unidade}</span></div>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: i.alertas.includes('zerado') ? T.status.danger : T.text.primary }}>{q(i.saldo)} <span style={{ fontSize: 12, fontWeight: 500, color: T.text.tertiary }}>{i.unidade}</span></div>
                     <div style={{ height: 5, borderRadius: 99, background: T.bg.hover, marginTop: 4 }}>
                       <div style={{ width: pct + '%', height: '100%', borderRadius: 99, background: i.alertas.includes('abaixo_minimo') || i.alertas.includes('zerado') ? T.status.warning : T.status.success }} />
                     </div>
-                    <div style={{ fontSize: 11, color: T.text.tertiary, marginTop: 2 }}>mínimo {q(i.estoque_minimo)} · {q(i.consumo30)} usados em 30 dias</div>
+                    <div style={{ fontSize: 12, color: T.text.tertiary, marginTop: 2 }}>mínimo {q(i.estoque_minimo)} · {q(i.consumo30)} usados em 30 dias</div>
                   </div>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <Button size="sm" variant="ghost" icon={PackageMinus} onClick={() => setSaida(i)} disabled={i.saldo <= 0}>Saída</Button>
@@ -290,7 +290,7 @@ function AbaMovimentos({ demo }: { demo: boolean }) {
               {NOME_TIPO[m.tipo] || m.tipo}{m.lote?.lote ? ` · lote ${m.lote.lote}` : ''}{m.paciente ? ` · ${m.paciente.nome}` : ''}{m.fornecedor ? ` · ${m.fornecedor}` : ''}{m.motivo ? ` · ${m.motivo}` : ''}
             </span>
           </span>
-          <span style={{ fontWeight: 700, color: m.quantidade > 0 ? T.status.success : m.falta > 0 ? T.status.danger : T.text.primary }}>
+          <span style={{ fontWeight: 600, color: m.quantidade > 0 ? T.status.success : m.falta > 0 ? T.status.danger : T.text.primary }}>
             {m.falta > 0 ? `faltaram ${q(m.falta)}` : `${m.quantidade > 0 ? '+' : ''}${q(m.quantidade)}`} {m.item?.unidade}
           </span>
         </div>
@@ -316,7 +316,7 @@ function AbaInventario({ itens, onAplicar }: { itens: Item[]; onAplicar: (contag
             <span style={{ color: T.text.primary, fontWeight: 600 }}>{i.nome}</span>
             <span style={{ color: T.text.tertiary }}>sistema: {q(i.saldo)} {i.unidade}</span>
             <Input type="number" min={0} step="0.01" value={c ?? ''} onChange={e => setContado(v => ({ ...v, [i.id]: e.target.value }))} placeholder="contado" />
-            <span style={{ fontWeight: 700, color: dif === null || dif === 0 ? T.text.tertiary : dif > 0 ? T.status.success : T.status.danger }}>{dif === null ? '' : dif === 0 ? 'confere' : `${dif > 0 ? '+' : ''}${q(dif)}`}</span>
+            <span style={{ fontWeight: 600, color: dif === null || dif === 0 ? T.text.tertiary : dif > 0 ? T.status.success : T.status.danger }}>{dif === null ? '' : dif === 0 ? 'confere' : `${dif > 0 ? '+' : ''}${q(dif)}`}</span>
           </div>
         )
       })}

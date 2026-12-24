@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarX, Clock, Lightbulb, Settings2, Stethoscope, Timer, Users } from 'lucide-react'
+import { CalendarX, Clock, Lightbulb, Settings2, Stethoscope, Timer, Users } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Button, Card, EmptyState, KpiCard, SegmentedControl, Select } from '@/components/ui'
@@ -99,7 +99,7 @@ export default function GestaoPage() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 620 }}>
             <thead>
               <tr style={{ textAlign: 'left', color: T.text.secondary, fontSize: 12 }}>
-                {['Médico', 'Atendidos', 'Espera média', 'Consulta média', 'Faltas', 'Retornos pedidos'].map((h, i) => <th key={h} style={{ padding: '10px 16px', fontWeight: 650, textAlign: i ? 'right' : 'left', borderBottom: `1px solid ${T.border.muted}` }}>{h}</th>)}
+                {['Médico', 'Atendidos', 'Espera média', 'Consulta média', 'Faltas', 'Retornos pedidos'].map((h, i) => <th key={h} style={{ padding: '10px 16px', fontWeight: 600, textAlign: i ? 'right' : 'left', borderBottom: `1px solid ${T.border.muted}` }}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -109,7 +109,7 @@ export default function GestaoPage() {
                   <tr key={m.id} style={{ borderBottom: `1px solid ${T.border.muted}` }}>
                     <td style={{ padding: '10px 16px', fontWeight: 600 }}>{m.nome}</td>
                     <td style={td}>{m.atendidos}</td>
-                    <td style={{ ...td, color: pior ? T.status.danger : undefined, fontWeight: pior ? 700 : 400 }}>{min(m.espera)}</td>
+                    <td style={{ ...td, color: pior ? T.status.danger : undefined, fontWeight: pior ? 600 : 400 }}>{min(m.espera)}</td>
                     <td style={td}>{min(m.consulta)}</td>
                     <td style={td}>{m.faltas}{m.agendados ? <span style={{ color: T.text.tertiary }}> ({Math.round((m.faltas / m.agendados) * 100)}%)</span> : null}</td>
                     <td style={td}>{m.retornos}</td>
@@ -182,14 +182,14 @@ function Barras({ itens, sufixo = '' }: { itens: { rotulo: string; valor: number
         {itens.map((it, i) => (
           <div key={i} tabIndex={0} onMouseEnter={() => setAtivo(i)} onMouseLeave={() => setAtivo(null)} onFocus={() => setAtivo(i)} onBlur={() => setAtivo(null)}
             style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', cursor: 'default', outline: 'none', position: 'relative' }}>
-            {i === iMax && <span style={{ fontSize: 11, fontWeight: 700, color: T.text.secondary, marginBottom: 3 }}>{it.valor}{sufixo}</span>}
+            {i === iMax && <span style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary, marginBottom: 3 }}>{it.valor}{sufixo}</span>}
             <div style={{ width: '70%', maxWidth: 28, height: `${(it.valor / max) * (i === iMax ? 82 : 92)}%`, minHeight: it.valor > 0 ? 3 : 0, borderRadius: '4px 4px 0 0',
               background: COR, opacity: it.vazio ? 0 : ativo === null || ativo === i ? 1 : 0.45, transition: 'opacity .12s' }} />
           </div>
         ))}
       </div>
       <div style={{ display: 'flex', gap: 2, marginTop: 6 }}>
-        {itens.map((it, i) => <span key={i} style={{ flex: 1, textAlign: 'center', fontSize: 10.5, color: T.text.tertiary, overflow: 'hidden', whiteSpace: 'nowrap' }}>{itens.length > 12 && i % 2 ? '' : it.rotulo}</span>)}
+        {itens.map((it, i) => <span key={i} style={{ flex: 1, textAlign: 'center', fontSize: 11.5, color: T.text.tertiary, overflow: 'hidden', whiteSpace: 'nowrap' }}>{itens.length > 12 && i % 2 ? '' : it.rotulo}</span>)}
       </div>
       {ativo !== null && (
         <div style={{ position: 'absolute', top: -6, left: `${((ativo + 0.5) / itens.length) * 100}%`, transform: 'translate(-50%, -100%)', background: T.text.primary, color: '#fff', fontSize: 12, padding: '5px 9px', borderRadius: 8, whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 2 }}>
@@ -223,10 +223,10 @@ function BarrasHorizontais({ itens }: { itens: { rotulo: string; valor: number; 
 
 function Mini({ titulo, valor, detalhe }: { titulo: string; valor: React.ReactNode; detalhe: string }) {
   return (
-    <div style={{ padding: 12, borderRadius: 12, border: `1px solid ${T.border.default}` }}>
+    <div style={{ padding: 12, borderRadius: 10, border: `1px solid ${T.border.default}` }}>
       <div style={{ fontSize: 12, color: T.text.secondary }}>{titulo}</div>
       <div style={{ fontSize: 22, fontWeight: 750, marginTop: 2 }}>{valor}</div>
-      <div style={{ fontSize: 11.5, color: T.text.tertiary }}>{detalhe}</div>
+      <div style={{ fontSize: 12, color: T.text.tertiary }}>{detalhe}</div>
     </div>
   )
 }

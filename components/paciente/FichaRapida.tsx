@@ -9,8 +9,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   AlertTriangle, CalendarCheck, CalendarPlus, CalendarX, ClipboardList, Copy, Download, FileText, MessageCircle, Pill, Printer, Stethoscope, Ticket,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '@/components/icones'
+import type { LucideIcon } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Avatar, Badge, Button, Drawer, EmptyState, IconButton } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -112,7 +112,7 @@ export function FichaRapida({ pacienteId, onClose }: { pacienteId: string; onClo
     const w = window.open('', '_blank')
     if (!w) { notificar('Libere pop-ups para imprimir', 'erro'); return }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Ficha — ${esc(p.nome)}</title><style>
-      body{font-family:system-ui,sans-serif;color:#1d1b26;margin:32px;font-size:13px} h1{font-size:20px;margin:0 0 4px} h2{font-size:14px;margin:22px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}
+      body{font-family:system-ui,sans-serif;color:#1D1D1F;margin:32px;font-size:13px} h1{font-size:20px;margin:0 0 4px} h2{font-size:14px;margin:22px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}
       table{border-collapse:collapse;width:100%} th{text-align:left;width:170px;color:#666;font-weight:600;padding:3px 0;vertical-align:top} td{padding:3px 0}
       .ev{padding:6px 0;border-bottom:1px solid #f0f0f0} .q{color:#666;font-size:12px} .alerta{color:#b42318;font-weight:700}
     </style></head><body>
@@ -144,7 +144,7 @@ export function FichaRapida({ pacienteId, onClose }: { pacienteId: string; onClo
             <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
               <Avatar nome={p.nome} size={52} src={p.foto_url} />
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-.01em' }}>{p.nome}</div>
+                <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-.01em' }}>{p.nome}</div>
                 <div style={{ fontSize: 13, color: T.text.secondary, marginTop: 2 }}>
                   {[anos !== null ? `${anos} anos` : null, p.sexo, p.convenio ? `${p.convenio}${p.nr_carteirinha ? ` · ${p.nr_carteirinha}` : ''}` : 'Particular'].filter(Boolean).join(' · ')}
                 </div>
@@ -157,7 +157,7 @@ export function FichaRapida({ pacienteId, onClose }: { pacienteId: string; onClo
 
             {/* Alertas de saúde */}
             {(p.alergias || p.comorbidades || p.medicamentos_uso) && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 12, background: T.bg.page }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 10, background: T.bg.page }}>
                 {p.alergias && <Linha icon={AlertTriangle} cor={T.status.danger} rotulo="Alergias" texto={p.alergias} forte />}
                 {p.comorbidades && <Linha icon={ClipboardList} cor={T.text.tertiary} rotulo="Doenças" texto={p.comorbidades} />}
                 {p.medicamentos_uso && <Linha icon={Pill} cor={T.text.tertiary} rotulo="Remédios em uso" texto={p.medicamentos_uso} />}
@@ -208,7 +208,7 @@ export function FichaRapida({ pacienteId, onClose }: { pacienteId: string; onClo
                       <span style={{ width: 31, height: 31, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: `color-mix(in srgb, ${e.cor} 12%, transparent)`, color: e.cor }}><e.icon size={15} /></span>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 13.5, fontWeight: 650 }}>{e.titulo}</span>
+                          <span style={{ fontSize: 13.5, fontWeight: 600 }}>{e.titulo}</span>
                           {e.selo && <Badge tone={e.selo.tom}>{e.selo.texto}</Badge>}
                         </div>
                         <div style={{ fontSize: 12, color: T.text.tertiary, marginTop: 2 }}>{dataBR(e.quando, true)}</div>
@@ -225,7 +225,7 @@ export function FichaRapida({ pacienteId, onClose }: { pacienteId: string; onClo
   )
 }
 
-const secao: React.CSSProperties = { fontSize: 11.5, fontWeight: 700, color: T.text.tertiary, textTransform: 'uppercase', letterSpacing: '.06em' }
+const secao: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: T.text.tertiary, }
 const cartao: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.border.default}`, background: '#fff' }
 const linkCopia: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5, border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: T.text.secondary, fontFamily: 'inherit', fontSize: 12.5 }
 
@@ -234,7 +234,7 @@ function Linha({ icon: I, cor, rotulo, texto, forte }: { icon: LucideIcon; cor: 
     <div style={{ display: 'flex', gap: 8 }}>
       <I size={15} color={cor} style={{ flexShrink: 0, marginTop: 2 }} />
       <div style={{ fontSize: 13, lineHeight: 1.45 }}>
-        <span style={{ fontWeight: 700, color: forte ? cor : T.text.secondary }}>{rotulo}: </span>
+        <span style={{ fontWeight: 600, color: forte ? cor : T.text.secondary }}>{rotulo}: </span>
         <span style={{ color: forte ? cor : T.text.primary, fontWeight: forte ? 600 : 400 }}>{texto}</span>
       </div>
     </div>
@@ -243,9 +243,9 @@ function Linha({ icon: I, cor, rotulo, texto, forte }: { icon: LucideIcon; cor: 
 
 function Numero({ valor, rotulo, alerta }: { valor: React.ReactNode; rotulo: string; alerta?: boolean }) {
   return (
-    <div style={{ padding: '10px 12px', borderRadius: 12, border: `1px solid ${alerta ? T.status.danger : T.border.default}`, background: '#fff' }}>
+    <div style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${alerta ? T.status.danger : T.border.default}`, background: '#fff' }}>
       <div style={{ fontSize: 20, fontWeight: 750, color: alerta ? T.status.danger : T.text.primary }}>{valor}</div>
-      <div style={{ fontSize: 11.5, color: T.text.secondary }}>{rotulo}</div>
+      <div style={{ fontSize: 12, color: T.text.secondary }}>{rotulo}</div>
     </div>
   )
 }

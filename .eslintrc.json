@@ -1,0 +1,10 @@
+{
+  "root": true,
+  "extends": "next/core-web-vitals",
+  "ignorePatterns": ["design/", ".claude/", ".design-handoff/", "node_modules/", "scripts/", "public/"],
+  "rules": {
+    "react/no-unescaped-entities": "off",
+    "@next/next/no-img-element": "off",
+    "react-hooks/exhaustive-deps": "off"
+  }
+}

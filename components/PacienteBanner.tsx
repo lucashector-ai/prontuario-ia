@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { UserRoundX } from 'lucide-react'
+import { UserRoundX } from '@/components/icones'
 import { supabase } from '@/lib/supabase'
 import { tokens } from '@/lib/design-tokens'
 import { Avatar, Icon } from '@/components/ui'
@@ -19,7 +19,7 @@ type Props = {
 }
 
 const barra = (borda: string): React.CSSProperties => ({
-  background: T.bg.card, border: `1px solid ${borda}`, borderRadius: 18, padding: '14px 16px',
+  background: T.bg.card, border: `1px solid ${borda}`, borderRadius: 16, padding: '14px 16px',
   display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap',
 })
 
@@ -62,11 +62,11 @@ export function PacienteBanner({ pacienteId, medicoId, onTrocar, acoes }: Props)
   if (!pacienteId) {
     return (
       <div style={barra(T.status.warningOrangePeach)}>
-        <span style={{ width: 42, height: 42, borderRadius: 13, background: T.status.warningBg, color: T.status.warning, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+        <span style={{ width: 42, height: 42, borderRadius: 12, background: T.status.warningBg, color: T.status.warning, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
           <Icon icon={UserRoundX} size={19} />
         </span>
         <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={{ fontSize: 14.5, fontWeight: 700, color: T.text.primary }}>Consulta avulsa</span>
+          <span style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary }}>Consulta avulsa</span>
           <span style={{ fontSize: 12.5, color: T.text.quaternary, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
             Não vinculada a um paciente.
             {onTrocar && <button onClick={onTrocar} style={linkAcao}>Vincular paciente</button>}
@@ -116,14 +116,14 @@ export function PacienteBanner({ pacienteId, medicoId, onTrocar, acoes }: Props)
       <Avatar nome={paciente.nome} src={paciente.foto_url} size={42} />
       <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <span style={{ fontSize: 14.5, fontWeight: 700, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{paciente.nome}</span>
+          <span style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{paciente.nome}</span>
           {cidsCronicos.slice(0, 3).map((c: any, i: number) => (
             <span key={i} className="mono" title={c.descricao || c.codigo || c}
-              style={{ fontSize: 11, fontWeight: 500, background: T.brand.primarySubtle, color: T.brand.primary, padding: '2px 6px', borderRadius: 6, flexShrink: 0 }}>
+              style={{ fontSize: 12, fontWeight: 500, background: T.brand.primarySubtle, color: T.brand.primary, padding: '2px 6px', borderRadius: 6, flexShrink: 0 }}>
               {c.codigo || c}
             </span>
           ))}
-          {cidsCronicos.length > 3 && <span style={{ fontSize: 11, color: T.text.tertiary }}>+{cidsCronicos.length - 3}</span>}
+          {cidsCronicos.length > 3 && <span style={{ fontSize: 12, color: T.text.tertiary }}>+{cidsCronicos.length - 3}</span>}
         </span>
         <span style={{ fontSize: 12.5, color: T.text.quaternary, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           {meta}{meta && onTrocar ? ' ·' : ''}

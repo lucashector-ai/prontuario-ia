@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { EspecialidadeSelect } from '@/components/EspecialidadeSelect'
-import { Camera, KeyRound, CheckCircle2, AlertCircle, ShieldCheck } from 'lucide-react'
+import { Camera, KeyRound, CheckCircle2, AlertCircle, ShieldCheck } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Input, Textarea, Button, Card, Field, Avatar, Badge, Icon, IconTile } from '@/components/ui'
 import { usePageHeader } from '@/components/shell/header-context'
@@ -152,7 +152,7 @@ export default function PerfilPage() {
             onChange={e => e.target.files?.[0] && uploadFoto(e.target.files[0])} />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, maxWidth: '100%' }}>
-            <span style={{ fontSize: 17, fontWeight: 700, color: T.text.primary }}>{medico.nome || 'Sem nome'}</span>
+            <span style={{ fontSize: 17, fontWeight: 600, color: T.text.primary }}>{medico.nome || 'Sem nome'}</span>
             <span style={{ fontSize: 12.5, color: T.text.quaternary }}>
               {[medico.especialidade, medico.crm ? 'CRM ' + medico.crm : null].filter(Boolean).join(' · ') || medico.email}
             </span>

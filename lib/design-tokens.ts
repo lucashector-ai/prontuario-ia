@@ -10,37 +10,37 @@
 export const tokens = {
   // ── Backgrounds ────────────────────────────────────────────────────────
   bg: {
-    page: '#F7F7F8',           // fundo da plataforma e páginas
+    page: '#F4F6F8',           // fundo da plataforma e páginas
     card: '#FFFFFF',           // fundo de cards / superfícies elevadas
-    cardSubtle: '#FAFAFB',     // cards aninhados / itens em listas
-    hover: '#F5F5F7',          // hover de items clicáveis
-    hoverStrong: '#F0F0F3',    // hover mais marcante
-    overlay: 'rgba(28,27,34,0.32)',// modais / overlays
-    muted: '#FAFAFB',          // áreas neutras (tabelas, sub-headers)
+    cardSubtle: '#F9FAFB',     // cards aninhados / itens em listas
+    hover: '#F8F9FA',          // hover de items clicáveis
+    hoverStrong: '#F1F3F5',    // hover mais marcante
+    overlay: 'rgba(20,30,50,0.28)',// modais / overlays
+    muted: '#F5F6F7',          // áreas neutras (tabelas, sub-headers)
     chatPattern: '#E5DDD5',    // fundo padrão whatsapp (chat)
     chatBg: '#F0F2F5',         // fundo lista de chats
   },
 
   // ── Borders ────────────────────────────────────────────────────────────
   border: {
-    default: '#EBEAEF',        // border padrão (inputs, cards)
-    subtle: '#EBEAEF',         // bordas de cards/inputs e separadores — visível e suave
-    strong: '#DCDAE3',         // borders mais marcantes
-    muted: '#F3F2F6',          // border alternativa neutra
-    focus: '#5B3FD0',          // border de foco (alinhada à brand)
+    default: '#E7E9EC',        // border padrão (inputs, cards)
+    subtle: '#EEF0F2',         // bordas de cards/inputs e separadores — visível e suave
+    strong: '#D9DDE2',         // borders mais marcantes
+    muted: '#EFF0F2',          // border alternativa neutra
+    focus: '#3F6BDA',          // border de foco (alinhada à brand)
     chat: '#D1D7DB',           // bordas em UI estilo whatsapp
     chatStrong: '#54656F',     // ícones/headers chat
   },
 
   // ── Text ───────────────────────────────────────────────────────────────
   text: {
-    primary: '#1C1B22',        // texto principal
-    secondary: '#6B6977',      // texto secundário / labels
-    tertiary: '#A09EAB',       // placeholder, texto auxiliar
-    quaternary: '#8C8A96',     // metadados muito leves
+    primary: '#1D1D1F',        // texto principal
+    secondary: '#5E5E63',      // texto secundário / labels
+    tertiary: '#717176',       // placeholder, texto auxiliar
+    quaternary: '#717176',     // metadados muito leves
     inverse: '#FFFFFF',        // texto sobre fundos coloridos
-    muted: '#4A4855',          // textos médios alternativos
-    strong: '#2E2C36',         // textos enfáticos não-primary
+    muted: '#45454B',          // textos médios alternativos
+    strong: '#2C2C30',         // textos enfáticos não-primary
     chatPrimary: '#111B21',    // estilo whatsapp
     chatSecondary: '#667781',  // metadados chat
     chatHeader: '#41525D',
@@ -54,82 +54,82 @@ export const tokens = {
     slate200: '#E2E8F0',
   },
 
-  // ── Brand (Clinical 360 — roxo) ───────────────────────────────────────
+  // ── Marca (azul) ──────────────────────────────────────────────────────
   brand: {
-    primary: '#5B3FD0',        // roxo principal
-    primaryHover: '#4C32BD',   // hover do botão
-    primaryDark: '#3B2A96',    // tons mais escuros
-    primaryDarker: '#3C3489',
-    primaryDeep: '#1E1344',
-    primaryLight: '#EFECFB',   // bg leve (badges, hover suave)
-    primaryLighter: '#EFECFB', // bg de chips/cards do roxo
-    primarySubtle: '#F3F0FD',  // bg ainda mais leve
-    primaryAccent: '#CFC8F2',  // bordas/accents do roxo
-    primaryAccentSoft: '#D9D4F3',
-    primaryAccentLight: '#E6E1FA',
-    primarySoftBg: '#FAF9FF',
-    primaryDarkText: '#4C32BD',
-    legacyGreenDark: '#176F44', // valor herdado de variável CSS antiga
+    primary: '#3F6BDA',        // azul da marca
+    primaryHover: '#3560CB',   // hover do botão
+    primaryDark: '#3257BE',    // tons mais escuros
+    primaryDarker: '#2B4BA6',
+    primaryDeep: '#1D2A44',
+    primaryLight: '#F0F3FA',   // bg leve (badges, hover suave)
+    primaryLighter: '#F0F3FA', // bg de chips/cards da marca
+    primarySubtle: '#F0F3FA',  // bg ainda mais leve
+    primaryAccent: '#B7C8F0',  // bordas/accents da marca
+    primaryAccentSoft: '#D3DEF7',
+    primaryAccentLight: '#E3EAFA',
+    primarySoftBg: '#F7F9FD',
+    primaryDarkText: '#3257BE',
+    legacyGreenDark: '#177245', // valor herdado de variável CSS antiga
   },
 
   // ── Status (semântico) ─────────────────────────────────────────────────
   status: {
-    success: '#1F8A5B',
+    success: '#177245',
     successHover: '#15803D',
     successDark: '#166534',
     successDarker: '#14532D',
     successDeep: '#1E3A2F',
-    successText: '#1F8A5B',
-    successLight: '#BBF7D0',
-    successLightAlt: '#A7F3D0',
-    successBg: '#E7F5EE',
-    successBgAlt: '#DCFCE7',
-    successBgSoft: '#E7F5EE',
+    successText: '#177245',
+    successLight: '#BFE3D1',
+    successLightAlt: '#BFE3D1',
+    successBg: '#EAF6F0',
+    successBgAlt: '#EAF6F0',
+    successBgSoft: '#EAF6F0',
     successBgChat: '#D9FDD3',
 
-    warning: '#9A5B00',
-    warningAlt: '#D97706',
-    warningStrong: '#B45309',
-    warningText: '#92400E',
-    warningTextAlt: '#854D0E',
-    warningTextStrong: '#854F0B',
-    warningTextDark: '#78350F',
-    warningLight: '#FED7AA',
-    warningLightAlt: '#FDE68A',
-    warningLightSoft: '#FEF3C7',
+    warning: '#945600',
+    warningAlt: '#DB8A1C',
+    warningStrong: '#945600',
+    warningText: '#945600',
+    warningTextAlt: '#945600',
+    warningTextStrong: '#945600',
+    warningTextDark: '#7A4700',
+    warningLight: '#F3DDB8',
+    warningLightAlt: '#F3DDB8',
+    warningLightSoft: '#FDF6EA',
     warningLightSofter: '#FCD34D',
-    warningBg: '#FDF1E0',
-    warningBgAlt: '#FFFBEB',
-    warningBgSoft: '#FEF9F0',
-    warningBgIvory: '#FEF9C3',
-    warningAmber: '#F59E0B',
-    warningAmberStrong: '#A16207',
-    warningOrange: '#FBBF24',
-    warningOrangeSoft: '#FAEEDA',
+    warningBg: '#FDF6EA',
+    warningBgAlt: '#FDF6EA',
+    warningBgSoft: '#FDF6EA',
+    warningBgIvory: '#FDF6EA',
+    warningAmber: '#DB8A1C',
+    warningAmberStrong: '#945600',
+    warningOrange: '#DB8A1C',
+    warningOrangeSoft: '#FDF6EA',
     warningOrangePeach: '#F5DEB6',
 
-    danger: '#C2413B',
-    dangerHover: '#B91C1C',
-    dangerDark: '#991B1B',
+    danger: '#B93127',
+    dangerHover: '#A32A21',
+    dangerDark: '#B93127',
     dangerDarker: '#7F1D1D',
-    dangerText: '#991B1B',
-    dangerLight: '#FECACA',
-    dangerLightAlt: '#FCA5A5',
-    dangerBg: '#FDECEA',
-    dangerBgAlt: '#FEE2E2',
-    dangerSoft: '#F87171',
-    dangerStrong: '#E5484D',
-    dangerCrimson: '#E11D48',
+    dangerText: '#B93127',
+    dangerLight: '#F2CBC7',
+    dangerLightAlt: '#EDB5B0',
+    dangerBg: '#FCEFEE',
+    dangerBgAlt: '#FCEFEE',
+    dangerSoft: '#D9534A',
+    dangerStrong: '#D9534A',
+    dangerCrimson: '#D9534A',
     dangerHotPink: '#F15C6D',
 
-    info: '#3B82F6',
-    infoStrong: '#2563EB',
-    infoDark: '#1D4ED8',
-    infoDarker: '#1E40AF',
-    infoLight: '#BFDBFE',
-    infoLighter: '#DBEAFE',
-    infoBg: '#EFF6FF',
-    infoBgAlt: '#E8F0FE',
+    info: '#3F6BDA',
+    infoStrong: '#3257BE',
+    infoDark: '#3257BE',
+    infoDarker: '#2B4BA6',
+    infoLight: '#D3DEF7',
+    infoLighter: '#E3EAFA',
+    infoBg: '#F0F3FA',
+    infoBgAlt: '#F0F3FA',
     infoSky: '#0EA5E9',
     infoSkyStrong: '#0284C7',
     infoSkyDark: '#0369A1',
@@ -151,10 +151,11 @@ export const tokens = {
 
   // ── Tipos de agendamento ───────────────────────────────────────────────
   appointment: {
-    consulta: { dot: '#5B3FD0', bg: '#EFECFB', text: '#3B2A96', border: '#CFC8F2' },
-    retorno:  { dot: '#7C3AED', bg: '#F3EFFD', text: '#5B42B0', border: '#DFD3F5' },
-    exame:    { dot: '#8B5CF6', bg: '#F5F3FF', text: '#6D28D9', border: '#DDD6FE' },
-    urgencia: { dot: '#DC2626', bg: '#FEE2E2', text: '#991B1B', border: '#FCA5A5' },
+    consulta:     { dot: '#3F6BDA', bg: '#DCE8FC', text: '#173F7C', border: '#C5D8F8' },
+    retorno:      { dot: '#2E9E68', bg: '#DBF0E8', text: '#174F3F', border: '#C2E4D7' },
+    teleconsulta: { dot: '#7A68C9', bg: '#E7E1F8', text: '#46358A', border: '#D6CDF1' },
+    exame:        { dot: '#DB8A1C', bg: '#F9EAD5', text: '#6B4110', border: '#F1DABA' },
+    urgencia:     { dot: '#D9534A', bg: '#FCE4E2', text: '#8E241C', border: '#F2CBC7' },
   },
 
   // ── Whatsapp (UI estilo nativo) ───────────────────────────────────────
@@ -240,26 +241,36 @@ export const tokens = {
     blueRoyal: '#285AEB',
   },
 
-  // ── Paleta de dados (gráficos, tipos de agendamento, tiles de KPI) ────
-  // Use a cor cheia em ícone/linha e `tint(cor, 0.1)` no fundo.
+  // ── Paleta de dados (gráficos). O nome é herdado; a cor principal é o azul da marca.
   data: {
-    purple: 'oklch(0.56 0.19 285)',
-    pink: 'oklch(0.68 0.17 350)',
-    green: 'oklch(0.68 0.15 160)',
-    orange: 'oklch(0.75 0.14 65)',
-    blue: 'oklch(0.64 0.15 245)',
+    purple: 'oklch(0.56 0.17 264)',  // azul da marca
+    pink: 'oklch(0.58 0.12 292)',    // violeta frio (teleconsulta)
+    green: 'oklch(0.62 0.12 157)',
+    orange: 'oklch(0.70 0.14 66)',
+    blue: 'oklch(0.74 0.10 258)',    // azul claro
   },
 
-  // ── Superfícies escuras (teleconsulta) ─────────────────────────────────
-  night: { 900: '#141318', 800: '#1C1B22', 700: '#2A2833', 600: '#3B3460' },
+  // ── Superfícies escuras (coluna da TV, painel lateral da chamada) ──────
+  night: { 900: '#10192B', 800: '#1A2130', 700: '#263044', 600: '#36425A', texto: '#C3CAD8' },
+
+  // ── Modo azul: telas de um momento só (ver components/azul) ────────────
+  azul: {
+    tela: 'linear-gradient(180deg, #4C74DE, #3F62C4)',
+    opcao: 'rgba(255,255,255,0.14)',
+    opcaoPassar: 'rgba(255,255,255,0.24)',
+    trilho: 'rgba(255,255,255,0.22)',
+    tinta: '#1D2A44',
+    acaoEscura: '#10192B',
+    desligar: '#D9463C',
+  },
 
   font: {
-    sans: "var(--font-sans), 'Manrope', system-ui, sans-serif",
-    mono: "var(--font-mono), 'JetBrains Mono', ui-monospace, monospace",
+    sans: "var(--font-sans), 'Inter', system-ui, sans-serif",
+    mono: "var(--font-sans), 'Inter', system-ui, sans-serif", // números usam a mesma fonte, com algarismos tabulares
   },
 
   motion: {
-    spring: 'cubic-bezier(.3,1.6,.5,1)',
+    spring: 'cubic-bezier(.2,.8,.2,1)',
   },
 
   // ── Radii ──────────────────────────────────────────────────────────────
@@ -267,7 +278,7 @@ export const tokens = {
     sm: 6,
     md: 8,
     lg: 10,
-    input: 12,  // inputs, tiles de ícone
+    input: 10,  // botões e campos
     xl: 14,     // menus / popovers
     '2xl': 16,  // cards
     '3xl': 20,  // painéis, modais
@@ -275,22 +286,23 @@ export const tokens = {
   },
 
   // ── Shadows ────────────────────────────────────────────────────────────
+  // Cartões não têm sombra. Sombra só no que flutua (menus, busca, janelas).
   shadow: {
-    sm: '0 1px 2px rgba(28,27,34,0.05)',          // item ativo do menu
-    md: '0 1px 2px rgba(28,27,34,0.1)',           // segmento ativo
-    lg: '0 18px 44px -14px rgba(28,27,34,0.22)',  // popovers / menus
-    modal: '0 30px 80px -20px rgba(28,27,34,0.4)',
-    card: 'none',                                 // cards: sem sombra em repouso (só borda)
-    cardHover: '0 8px 24px -10px rgba(40,30,80,0.2)',
-    accent: '0 14px 30px -12px rgba(91,63,208,0.6)', // CTA de gravação
+    sm: '0 0 0 1px rgba(20,30,50,0.06), 0 1px 2px rgba(20,30,50,0.04)',  // item ativo do menu
+    md: '0 1px 3px rgba(0,0,0,0.07), 0 0 0 1px rgba(0,0,0,0.045)',       // aba ativa
+    lg: '0 18px 44px -14px rgba(20,30,50,0.22)',
+    modal: '0 30px 80px -20px rgba(20,30,50,0.36)',
+    card: 'none',
+    cardHover: 'none',
+    accent: 'none',
     island: 'none',
-    focusRing: '0 0 0 4px rgba(91,63,208,0.1)',
+    focusRing: '0 0 0 3px rgba(63,107,218,0.14)',
   },
 } as const
 
-/** Tint de uma cor oklch da paleta de dados: tint(tokens.data.pink, 0.1) */
+/** Tom claro de uma cor da paleta: tint(tokens.data.green, 0.1). Aceita oklch e hex. */
 export function tint(cor: string, alpha = 0.1) {
-  return cor.replace(')', ` / ${alpha})`)
+  return cor.startsWith('oklch') ? cor.replace(')', ` / ${alpha})`) : `color-mix(in srgb, ${cor} ${Math.round(alpha * 100)}%, transparent)`
 }
 
 // Aliases convenientes para imports menores

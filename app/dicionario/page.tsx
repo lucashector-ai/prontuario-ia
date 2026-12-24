@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { useToast } from '@/components/Toast'
 import { tokens } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
-import { BookOpen, Info, Plus, Trash2, X } from 'lucide-react'
+import { BookOpen, Info, Plus, Trash2, X } from '@/components/icones'
 import { Badge, Button, Card, Chip, EmptyState, Field, IconButton, IconTile, Input, SearchInput, Select, type BadgeTone } from '@/components/ui'
 
 import { confirmar } from '@/components/ui/dialogos'
@@ -155,7 +155,7 @@ export default function Dicionario() {
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
               <IconTile icon={Info} size={34} radius={10} />
               <div>
-                <p style={{ fontSize: 13.5, fontWeight: 700, color: T.text.primary, margin: '0 0 4px' }}>Como funciona</p>
+                <p style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary, margin: '0 0 4px' }}>Como funciona</p>
                 <p style={{ fontSize: 12.5, color: T.text.secondary, margin: 0, lineHeight: 1.55 }}>
                   Os termos aqui cadastrados são usados pela IA para corrigir a transcrição da consulta e gerar prontuários mais precisos para sua especialidade.
                 </p>
@@ -189,7 +189,7 @@ export default function Dicionario() {
                 >
                   {label}
                   <span style={{
-                    fontSize: 11, padding: '1px 6px', borderRadius: 99, fontWeight: 700,
+                    fontSize: 12, padding: '1px 6px', borderRadius: 99, fontWeight: 600,
                     background: ativo ? T.bg.card : T.bg.hover,
                     color: ativo ? T.brand.primary : T.text.tertiary,
                   }}>{count}</span>
@@ -217,7 +217,7 @@ export default function Dicionario() {
                 <Card key={t.id} padding="14px 12px 14px 16px" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>{t.termo}</span>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>{t.termo}</span>
                       <Badge tone={tomCategoria[t.categoria] || 'neutral'}>{t.categoria}</Badge>
                     </div>
                     {t.descricao && (

@@ -48,9 +48,9 @@ export function GuiaImpressao({ guia: g, operadora: op }: { guia: Guia; operador
     <div className="tiss-impressao" style={{ padding: 4 }}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <div className="tg-titulo">
-        <div style={{ fontSize: 11 }}>{op?.nome || ''}</div>
+        <div style={{ fontSize: 12 }}>{op?.nome || ''}</div>
         <h1>{consulta ? 'GUIA DE CONSULTA' : 'GUIA DE SP/SADT'}</h1>
-        <div style={{ fontSize: 11 }}>2 - Nº guia no prestador: <b>{g.numero_guia_prestador || '—'}</b></div>
+        <div style={{ fontSize: 12 }}>2 - Nº guia no prestador: <b>{g.numero_guia_prestador || '—'}</b></div>
       </div>
       <div className="tg-linha">
         <Campo n={1} rotulo="Registro ANS" valor={op?.registro_ans} />
@@ -108,7 +108,7 @@ export function GuiaImpressao({ guia: g, operadora: op }: { guia: Guia; operador
                 <td>{x.quantidade}</td><td>{brl(x.valor_unitario)}</td><td>{brl(x.quantidade * x.valor_unitario)}</td>
               </tr>
             ))}
-            <tr><td colSpan={7} style={{ textAlign: 'right', fontWeight: 700 }}>Valor total geral</td><td style={{ fontWeight: 700 }}>{brl(totalProcedimentos(g.procedimentos))}</td></tr>
+            <tr><td colSpan={7} style={{ textAlign: 'right', fontWeight: 600 }}>Valor total geral</td><td style={{ fontWeight: 600 }}>{brl(totalProcedimentos(g.procedimentos))}</td></tr>
           </tbody>
         </table>
       )}

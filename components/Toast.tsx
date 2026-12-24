@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback, createContext, useContext, useRef } from 'react'
-import { tokens } from '@/lib/design-tokens'
+import { Check, CircleAlert, Info } from '@/components/icones'
 
 type ToastType = 'success' | 'error' | 'info'
 type Toast = { id: string; msg: string; type: ToastType }
@@ -22,36 +22,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3500)
   }, [])
 
-  const colors = {
-    success: { bg: tokens.status.successBg, border: tokens.status.successLight, text: tokens.status.successDark, icon: tokens.status.success },
-    error:   { bg: tokens.status.dangerBg, border: tokens.status.dangerLight, text: tokens.status.dangerDark, icon: tokens.status.danger },
-    info:    { bg: tokens.status.infoSkyBgSoft, border: tokens.status.infoSkyMid, text: tokens.status.infoSkyDarker, icon: tokens.status.infoSkyStrong },
-  }
-
-  const icons = {
-    success: <path d="M20 6L9 17l-5-5"/>,
-    error:   <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>,
-    info:    <><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></>,
-  }
-
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div style={{ position: 'fixed', bottom: 24, right: 24, display: 'flex', flexDirection: 'column', gap: 8, zIndex: 9999, pointerEvents: 'none' }}>
+      <div role="status" aria-live="polite" style={{ position: 'fixed', left: 16, right: 16, bottom: 'calc(28px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, zIndex: 9999, pointerEvents: 'none' }}>
         {toasts.map(t => {
-          const c = colors[t.type]
+          const I = t.type === 'success' ? Check : t.type === 'error' ? CircleAlert : Info
           return (
             <div key={t.id} style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              background: c.bg, border: `1px solid ${c.border}`,
-              borderRadius: 10, padding: '11px 16px',
-              fontSize: 13, color: c.text, fontWeight: 500,
-              minWidth: 240, maxWidth: 360,
-              animation: 'toastIn 0.2s ease',
+              display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, boxSizing: 'border-box', padding: '10px 18px', borderRadius: 22, maxWidth: 520,
+              background: 'rgba(29,29,31,0.94)', color: '#fff', fontSize: 13, fontWeight: 500, boxShadow: '0 14px 40px rgba(0,0,0,0.22)', animation: 'toastIn .25s cubic-bezier(.2,.8,.2,1)',
             }}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={c.icon} strokeWidth="2.5" strokeLinecap="round">
-                {icons[t.type]}
-              </svg>
+              <I size={17} color={t.type === 'success' ? '#7FD1A3' : t.type === 'error' ? '#F2A19A' : '#A9C0F5'} style={{ flexShrink: 0 }} />
               {t.msg}
             </div>
           )

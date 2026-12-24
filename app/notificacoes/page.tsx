@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { BellOff, CheckCheck, RotateCw } from 'lucide-react'
+import { BellOff, CheckCheck, RotateCw } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Button, Card, EmptyState } from '@/components/ui'
@@ -95,7 +95,7 @@ export default function NotificacoesPage() {
           }}>
             {f === 'todas' ? 'Tudo' : 'Não lidas'}
             {f === 'nao_lidas' && naoLidas > 0 && (
-              <span style={{ marginLeft: 7, fontSize: 11.5, padding: '1px 7px', borderRadius: 999, background: T.brand.primary, color: '#fff' }}>{naoLidas > 99 ? '99+' : naoLidas}</span>
+              <span style={{ marginLeft: 7, fontSize: 12, padding: '1px 7px', borderRadius: 999, background: T.brand.primary, color: '#fff' }}>{naoLidas > 99 ? '99+' : naoLidas}</span>
             )}
           </button>
         ))}
@@ -114,7 +114,7 @@ export default function NotificacoesPage() {
           <>
             {grupos.map(g => (
               <section key={g.titulo}>
-                <h2 style={{ fontSize: 13, fontWeight: 700, color: T.text.secondary, margin: 0, padding: '12px 12px 6px' }}>{g.titulo}</h2>
+                <h2 style={{ fontSize: 13, fontWeight: 600, color: T.text.secondary, margin: 0, padding: '12px 12px 6px' }}>{g.titulo}</h2>
                 {g.itens.map(n => <ItemNotificacao key={n.id} n={n} onAbrir={abrir} onAlternarLida={x => alternarLida(x)} />)}
               </section>
             ))}

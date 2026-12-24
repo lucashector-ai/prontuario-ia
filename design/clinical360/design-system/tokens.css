@@ -1,0 +1,65 @@
+/* Clinical 360: tokens. Única fonte de cor, raio, sombra e movimento. */
+:root {
+  /* Superfícies do modo claro */
+  --fundo: linear-gradient(180deg, #F7F8FA, #F1F3F6);
+  --fundo-solido: #F4F6F8;
+  --painel: rgba(255, 255, 255, 0.6);   /* área de trabalho, sobre o fundo */
+  --cartao: rgba(255, 255, 255, 0.86);
+  --branco: #FFFFFF;
+  --apagado: rgba(20, 30, 50, 0.042);   /* trilho de abas, cabeçalho de tabela, busca */
+  --passar: rgba(20, 30, 50, 0.025);    /* hover de linha */
+  --selecao: #F0F3FA;                   /* linha ou item selecionado */
+
+  /* Linhas */
+  --linha: rgba(20, 30, 50, 0.07);
+  --contorno: rgba(20, 30, 50, 0.10);   /* botão branco, campo */
+  --contorno-forte: rgba(20, 30, 50, 0.16);
+
+  /* Texto */
+  --texto: #1D1D1F;
+  --texto-2: #5E5E63;
+  --texto-3: #717176;
+  --icone: #5B6472;
+
+  /* Azul da marca */
+  --azul: #3F6BDA;                      /* botão principal, ícone ativo, foco */
+  --azul-passar: #3560CB;
+  --azul-texto: #3257BE;                /* link e texto azul sobre branco */
+  --azul-suave: #F0F3FA;
+
+  /* Modo azul (telas cheias) */
+  --tela-azul-topo: #4C74DE;
+  --tela-azul-base: #3F62C4;
+  --tela-azul: linear-gradient(180deg, var(--tela-azul-topo), var(--tela-azul-base));
+  --sobre-azul: #FFFFFF;
+  --sobre-azul-opcao: rgba(255, 255, 255, 0.14);
+  --sobre-azul-opcao-passar: rgba(255, 255, 255, 0.24);
+  --sobre-azul-trilho: rgba(255, 255, 255, 0.22);
+  --tinta: #1D2A44;                     /* texto dentro da opção branca */
+  --noite: #1A2130;                     /* coluna escura (TV, painel lateral da chamada) */
+  --noite-texto: #C3CAD8;
+  --acao-escura: #10192B;               /* botão de entrar sobre o azul */
+
+  /* Situação: texto e ponto */
+  --ok: #177245;       --ok-ponto: #2E9E68;
+  --atencao: #945600;  --atencao-ponto: #DB8A1C;  --atencao-fundo: #FDF6EA;
+  --erro: #B93127;     --erro-ponto: #D9534A;
+  --andamento: #3257BE; --andamento-ponto: #3F6BDA;
+  --neutro: #717176;   --neutro-ponto: #B8B8BE;
+  --desligar: #D9463C;                  /* encerrar chamada */
+
+  /* Tipos de horário na agenda: fundo e texto */
+  --ag-consulta: #DCE8FC;     --ag-consulta-t: #173F7C;
+  --ag-retorno: #DBF0E8;      --ag-retorno-t: #174F3F;
+  --ag-teleconsulta: #E7E1F8; --ag-teleconsulta-t: #46358A;
+  --ag-exames: #F9EAD5;       --ag-exames-t: #6B4110;
+
+  /* Raios */
+  --r-6: 6px; --r-8: 8px; --r-10: 10px; --r-12: 12px; --r-16: 16px; --r-20: 20px;
+
+  /* Movimento */
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rapido: 0.2s; --medio: 0.35s; --lento: 0.9s;
+
+  --fonte: 'Inter', system-ui, sans-serif;
+}

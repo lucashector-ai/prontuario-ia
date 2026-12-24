@@ -19,17 +19,21 @@ import { sairDaConta } from '@/lib/sessao'
 import { tokens } from '@/lib/design-tokens'
 import { ehDemo, protegerRedeNoDemo } from '@/lib/demo'
 import { SeloDemo } from './shell/SeloDemo'
+import { BuscaComandos } from './shell/BuscaComandos'
+import { CascaConfiguracoes } from './shell/NavConfiguracoes'
+import { ehConfiguracao } from './shell/menu'
 
 const ROTAS_PUBLICAS = ['/login', '/login-atendente', '/cadastro', '/cadastro-sucesso', '/verificar-email', '/trocar-senha-obrigatoria', '/onboarding', '/forgot-password', '/reset-password', '/privacidade', '/termos', '/sobre', '/contato', '/dev-login']
 const PREFIXOS_PUBLICOS = ['/p/', '/convite/', '/sala/', '/painel/', '/totem/', '/pre-consulta/', '/paciente-publico/', '/agenda/', '/formulario/']
 
+// Exigem sessão, mas ocupam a tela toda (modo azul), sem menu
+const TELAS_CHEIAS = ['/primeiros-passos']
+
 type Layout = 'desktop' | 'rail' | 'mobile'
 
 /**
- * Casca do app (design v2):
- *   fundo #F7F7F8, padding 16, gap 16
- *   ├─ Sidebar 204px, recolhível para 52px pelo botão do topo (some < 760px → BottomNav)
- *   └─ coluna: cabeçalho (título + busca + atalhos) + painel branco (raio 20) com a página
+ * Casca do app: menu de 232px à esquerda e o painel de trabalho (raio 20, margem 8) com
+ * cabeçalho de 60px e a página, que rola por dentro. Menos de 760px: barra embaixo (BottomNav).
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -82,49 +86,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     })
   }
 
-  if (ehPublica) return <HeaderProvider>{children}</HeaderProvider>
+  if (ehPublica || TELAS_CHEIAS.includes(pathname)) return <HeaderProvider>{children}</HeaderProvider>
 
   // Plano Grátis: recurso fora do plano mostra a tela de plano completo no lugar da página
   const recurso = recursoDaRota(pathname)
-  const conteudo = recurso && plano !== undefined && !recursoLiberado(plano, recurso) ? <PlanoCompleto recurso={recurso} /> : children
-
-  const painel: React.CSSProperties = {
-    flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain',
-    background: tokens.bg.card, border: `1px solid ${tokens.border.default}`, borderRadius: tokens.radius['3xl'],
-  }
-
-  if (layout === 'mobile') {
-    return (
-      <HeaderProvider>
-        <div style={{ height: '100dvh', background: tokens.bg.page, display: 'flex', flexDirection: 'column', gap: 12, padding: 12, paddingBottom: 'calc(76px + env(safe-area-inset-bottom, 0px))', overflow: 'hidden' }}>
-          <Topbar compacto />
-          {demo && <SeloDemo />}
-          <AvisoConexao />
-          <BatimentoAutomacoes />
-          <AvisosAoVivo />
-          <FichaRapidaGlobal />
-          <TourGuiado />
-          <main className="appshell-main" style={painel}>{conteudo}</main>
-          <BottomNav />
-        </div>
-      </HeaderProvider>
-    )
-  }
+  const pagina = recurso && plano !== undefined && !recursoLiberado(plano, recurso) ? <PlanoCompleto recurso={recurso} /> : children
+  const conteudo = ehConfiguracao(pathname) ? <CascaConfiguracoes empilhar={layout !== 'desktop'}>{pagina}</CascaConfiguracoes> : pagina
+  const mobile = layout === 'mobile'
 
   return (
     <HeaderProvider>
-      <div style={{ height: '100vh', background: tokens.bg.page, display: 'flex', gap: 12, padding: 12, overflow: 'hidden' }}>
-        <Sidebar rail={recolhido} onAlternar={alternarMenu} />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <Topbar />
+      <div style={{
+        height: '100dvh', boxSizing: 'border-box', background: 'var(--fundo)', display: 'flex', overflow: 'hidden',
+        ...(mobile ? { padding: '8px 8px calc(80px + env(safe-area-inset-bottom, 0px))' } : {}),
+      }}>
+        {!mobile && <Sidebar rail={recolhido} onAlternar={alternarMenu} />}
+        <div style={{
+          flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', margin: mobile ? 0 : '8px 8px 8px 0', overflow: 'hidden',
+          background: 'var(--painel)', borderRadius: tokens.radius['3xl'], boxShadow: '0 0 0 1px rgba(20,30,50,0.055)',
+        }}>
+          <Topbar compacto={mobile} />
           {demo && <SeloDemo />}
           <AvisoConexao />
-          <BatimentoAutomacoes />
-          <AvisosAoVivo />
-          <FichaRapidaGlobal />
-          <TourGuiado />
-          <main className="appshell-main" style={painel}>{conteudo}</main>
+          <main className="appshell-main" style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain' }}>{conteudo}</main>
         </div>
+        <BatimentoAutomacoes />
+        <AvisosAoVivo />
+        <FichaRapidaGlobal />
+        <TourGuiado />
+        <BuscaComandos />
+        {mobile && <BottomNav />}
       </div>
     </HeaderProvider>
   )

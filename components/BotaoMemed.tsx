@@ -12,7 +12,7 @@ type Props = {
 export function BotaoMemed({ onClick, variant = 'primary', disabled, disabledReason }: Props) {
   const cfg = {
     primary:  { padding: '8px 14px',  fontSize: 12, gap: 8,  logoH: 16, label: 'Prescrever com', shadow: false },
-    compact:  { padding: '5px 10px',  fontSize: 11, gap: 6,  logoH: 13, label: 'Prescrever com', shadow: false },
+    compact:  { padding: '5px 10px',  fontSize: 12, gap: 6,  logoH: 13, label: 'Prescrever com', shadow: false },
     floating: { padding: '12px 18px', fontSize: 13, gap: 10, logoH: 18, label: 'Prescrever com', shadow: true },
   }[variant]
 
@@ -28,7 +28,7 @@ export function BotaoMemed({ onClick, variant = 'primary', disabled, disabledRea
         background: tokens.bg.card,
         color: tokens.text.secondary,
         border: `1px solid ${tokens.border.default}`,
-        borderRadius: 9,
+        borderRadius: 10,
         fontWeight: 500,
         cursor: disabled ? 'not-allowed' : 'pointer',
         display: 'inline-flex',

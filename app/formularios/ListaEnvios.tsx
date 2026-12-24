@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Send, Inbox, ChevronRight } from 'lucide-react'
+import { Send, Inbox, ChevronRight } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase'
 import { Avatar, Badge, Card, EmptyState, Icon, SegmentedControl, type BadgeTone } from '@/components/ui'
@@ -81,7 +81,7 @@ export default function ListaEnvios({ clinicaId }: { clinicaId: string }) {
   if (loading) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {[0, 1, 2, 3].map(i => <div key={i} className="c360-skel" style={{ height: 64, borderRadius: 12 }} />)}
+        {[0, 1, 2, 3].map(i => <div key={i} className="c360-skel" style={{ height: 64, borderRadius: 10 }} />)}
       </div>
     )
   }
@@ -101,7 +101,7 @@ export default function ListaEnvios({ clinicaId }: { clinicaId: string }) {
   const rotulo = (k: FiltroStatus, l: string) => (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
       {l}
-      <span style={{ fontSize: 11, fontWeight: 700, color: T.text.tertiary, fontVariantNumeric: 'tabular-nums' }}>{contadores[k]}</span>
+      <span style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, fontVariantNumeric: 'tabular-nums' }}>{contadores[k]}</span>
     </span>
   )
 
@@ -153,7 +153,7 @@ export default function ListaEnvios({ clinicaId }: { clinicaId: string }) {
                   <span style={{ fontSize: 12.5, color: T.text.secondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {e.template?.nome || 'Formulário'} · {ORIGEM_LABEL[e.origem] || e.origem}
                   </span>
-                  <span style={{ fontSize: 11.5, color: T.text.tertiary }}>
+                  <span style={{ fontSize: 12, color: T.text.tertiary }}>
                     Enviado em <span className="mono">{formatarData(e.enviado_em)}</span>
                     {e.preenchido_em && <> · Respondido em <span className="mono">{formatarData(e.preenchido_em)}</span></>}
                   </span>

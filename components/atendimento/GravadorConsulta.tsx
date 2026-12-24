@@ -6,7 +6,7 @@
  * então trocar de tela ou recarregar não perde a consulta.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CircleCheck, FileText, LoaderCircle, Mic, Pause, Play, RotateCcw, Save, Square, Type } from 'lucide-react'
+import { CircleCheck, FileText, LoaderCircle, Mic, Pause, Play, RotateCcw, Save, Square, Type } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Badge, Button, Textarea } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -132,7 +132,7 @@ export function GravadorConsulta({ chave, medicoId, paciente, onProntuario }: {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 650, color: gravandoPausado ? T.text.secondary : T.status.danger }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: gravandoPausado ? T.text.secondary : T.status.danger }}>
             <span style={{ width: 10, height: 10, borderRadius: '50%', background: gravandoPausado ? T.text.tertiary : T.status.danger, animation: gravandoPausado ? 'none' : 'pulse-record 1.2s infinite' }} />
             {gravandoPausado ? 'Pausado' : 'Gravando'} <span className="mono">{mmss(segundos)}</span>
           </span>
@@ -143,7 +143,7 @@ export function GravadorConsulta({ chave, medicoId, paciente, onProntuario }: {
         </div>
         {vozBaixa && !gravandoPausado && <div style={{ fontSize: 12.5, color: T.status.warning }}>Voz baixa — aproxime o microfone ou fale um pouco mais alto.</div>}
         {erro && <div style={{ fontSize: 12.5, color: T.status.danger }}>{erro}</div>}
-        <div style={{ maxHeight: 340, overflowY: 'auto', padding: 12, borderRadius: 12, background: T.bg.page, border: `1px solid ${T.border.muted}` }}>
+        <div style={{ maxHeight: 340, overflowY: 'auto', padding: 12, borderRadius: 10, background: T.bg.page, border: `1px solid ${T.border.muted}` }}>
           {transcricao || parcial ? <ConversaConsulta texto={transcricao} parcial={parcial} compacto />
             : <div style={{ fontSize: 13, color: T.text.tertiary }}>{conexao === 'desligado'
               ? 'Gravando. Pode conduzir a consulta normalmente: o texto e o prontuário aparecem quando você encerrar.'
@@ -158,7 +158,7 @@ export function GravadorConsulta({ chave, medicoId, paciente, onProntuario }: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '24px 4px' }}>
         <LoaderCircle size={22} color={T.brand.primary} style={{ animation: 'spin .8s linear infinite' }} />
         <div>
-          <div style={{ fontSize: 14, fontWeight: 650 }}>Gerando o prontuário…</div>
+          <div style={{ fontSize: 14, fontWeight: 600 }}>Gerando o prontuário…</div>
           <div style={{ fontSize: 12.5, color: T.text.secondary }}>Organizando em SOAP e sugerindo CID-10. Leva alguns segundos.</div>
         </div>
       </div>
@@ -178,7 +178,7 @@ export function GravadorConsulta({ chave, medicoId, paciente, onProntuario }: {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
           {SECOES.map(s => (
             <label key={s.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 11.5, fontWeight: 700, color: T.text.tertiary, textTransform: 'uppercase', letterSpacing: '.06em' }}>{s.label}</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, }}>{s.label}</span>
               <Textarea value={prontuario[s.key] || ''} rows={4} onChange={e => { setProntuario(p => ({ ...p!, [s.key]: e.target.value })); setEditado(true) }} style={{ fontSize: 13, lineHeight: 1.5 }} />
             </label>
           ))}
@@ -186,7 +186,7 @@ export function GravadorConsulta({ chave, medicoId, paciente, onProntuario }: {
         {transcricao && (
           <details>
             <summary style={{ cursor: 'pointer', fontSize: 12.5, fontWeight: 600, color: T.text.secondary }}>Ver conversa transcrita</summary>
-            <div style={{ marginTop: 8, maxHeight: 260, overflowY: 'auto', padding: 12, borderRadius: 12, background: T.bg.page }}><ConversaConsulta texto={transcricao} compacto /></div>
+            <div style={{ marginTop: 8, maxHeight: 260, overflowY: 'auto', padding: 12, borderRadius: 10, background: T.bg.page }}><ConversaConsulta texto={transcricao} compacto /></div>
           </details>
         )}
       </div>
@@ -197,7 +197,7 @@ export function GravadorConsulta({ chave, medicoId, paciente, onProntuario }: {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {estado === 'erro' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', borderRadius: 12, background: T.status.dangerBg }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', borderRadius: 10, background: T.status.dangerBg }}>
           <div style={{ fontSize: 13, color: T.status.danger }}>{erroMsg || 'Não foi possível gerar o prontuário. Tente gravar de novo ou digite o relato.'}</div>
           {(transcricao || textoDigitado).trim() && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -221,7 +221,7 @@ export function GravadorConsulta({ chave, medicoId, paciente, onProntuario }: {
           <div style={{ flexBasis: '100%' }}><ConsentimentoGravacao marcado={autorizou} onChange={setAutorizou} nome={paciente.nome.split(' ')[0]} /></div>
           <button onClick={() => { setGravou(true); iniciar() }} disabled={!autorizou} title={autorizou ? undefined : 'Marque que o paciente autorizou a gravação'} style={{
             display: 'inline-flex', alignItems: 'center', gap: 10, height: 52, padding: '0 22px', borderRadius: 16, border: 'none', cursor: autorizou ? 'pointer' : 'not-allowed', opacity: autorizou ? 1 : 0.45,
-            background: T.status.danger, color: '#fff', fontSize: 15, fontWeight: 700, fontFamily: 'inherit', boxShadow: '0 8px 20px -10px rgba(194,65,59,.6)',
+            background: T.status.danger, color: '#fff', fontSize: 15, fontWeight: 600, fontFamily: 'inherit', boxShadow: '0 8px 20px -10px rgba(194,65,59,.6)',
           }}>
             <Mic size={20} /> Iniciar gravação
           </button>

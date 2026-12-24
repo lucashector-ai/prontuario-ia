@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { CalendarClock, Hourglass, ListOrdered } from 'lucide-react'
+import { CalendarClock, Hourglass, ListOrdered } from '@/components/icones'
 import { EmptyState } from '@/components/ui'
 import type { Celula } from '@/lib/relatorios/calculos'
 import { DIAS_CURTOS, DIAS_PLURAL } from '@/lib/relatorios/calculos'
@@ -41,8 +41,8 @@ export function Ocupacao({ porDia, porHora, total, ociosos, listaEspera, carrega
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14 }}>
-            <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 14, padding: 14, minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 700, marginBottom: 10 }}>
+            <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, padding: 14, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 600, marginBottom: 10 }}>
                 <Hourglass size={15} strokeWidth={1.6} color={T.brand.primary} aria-hidden />Horários mais ociosos
               </div>
               {ociosos.length === 0 ? (
@@ -53,18 +53,18 @@ export function Ocupacao({ porDia, porHora, total, ociosos, listaEspera, carrega
                     <li key={`${o.dia}-${o.hora}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderTop: i ? `1px solid ${T.border.muted}` : 'none', fontSize: 13 }}>
                       <span style={{ flex: 1, color: T.text.strong }}>{DIAS_PLURAL[o.dia]} · <span className="mono">{String(o.hora).padStart(2, '0')}h</span></span>
                       <span style={{ fontSize: 12, color: T.text.quaternary }}>{horasTxt(o.livresMin)} livres</span>
-                      <span style={{ minWidth: 40, textAlign: 'right', fontWeight: 700, color: T.status.warning }}>{pctTxt(o.taxa)}</span>
+                      <span style={{ minWidth: 40, textAlign: 'right', fontWeight: 600, color: T.status.warning }}>{pctTxt(o.taxa)}</span>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
             {listaEspera !== null && (
-              <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 14, padding: 14, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 700 }}>
+              <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, padding: 14, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 600 }}>
                   <ListOrdered size={15} strokeWidth={1.6} color={T.brand.primary} aria-hidden />Lista de espera
                 </div>
-                <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-.03em' }}>{nf(listaEspera)}</div>
+                <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-.03em' }}>{nf(listaEspera)}</div>
                 <p style={{ margin: 0, fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>
                   {listaEspera > 0 && ociosos.length > 0
                     ? `${listaEspera === 1 ? 'Paciente aguardando' : 'Pacientes aguardando'} vaga. Ofereça os horários ociosos acima para encaixar.`
@@ -82,8 +82,8 @@ export function Ocupacao({ porDia, porHora, total, ociosos, listaEspera, carrega
 function corBarra(t: number | null) {
   if (t === null) return T.border.default
   if (t >= 0.85) return T.brand.primary
-  if (t >= 0.5) return 'oklch(0.66 0.14 285)'
-  return 'oklch(0.82 0.07 285)'
+  if (t >= 0.5) return '#8FAAEE'
+  return '#D3DEFA'
 }
 
 function Grafico({ titulo, itens, compacto }: { titulo: string; itens: { rotulo: string; c: Celula; dica: string }[]; compacto?: boolean }) {
@@ -91,7 +91,7 @@ function Grafico({ titulo, itens, compacto }: { titulo: string; itens: { rotulo:
   const max = Math.max(1, ...itens.map(i => i.c.taxa ?? 0))
   return (
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.tertiary, marginBottom: 10 }}>{titulo}</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, marginBottom: 10 }}>{titulo}</div>
       <div role="img" aria-label={`Ocupação ${titulo.toLowerCase()}: ${itens.map(i => `${i.rotulo} ${pctTxt(i.c.taxa)}`).join(', ')}`}
         style={{ height: 170, display: 'flex', gap: compacto ? 3 : 8, position: 'relative' }} onMouseLeave={() => setHover(null)}>
         {/* linha de 100% */}
@@ -102,13 +102,13 @@ function Grafico({ titulo, itens, compacto }: { titulo: string; itens: { rotulo:
           return (
             <div key={it.rotulo} onMouseEnter={() => setHover(i)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, position: 'relative' }}>
               <div style={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4 }}>
-                {!compacto && <span style={{ fontSize: 11, fontWeight: 700, color: on ? T.text.primary : T.text.tertiary }}>{pctTxt(it.c.taxa)}</span>}
+                {!compacto && <span style={{ fontSize: 12, fontWeight: 600, color: on ? T.text.primary : T.text.tertiary }}>{pctTxt(it.c.taxa)}</span>}
                 <div style={{
                   width: '100%', maxWidth: compacto ? 26 : 40, height: Math.max(4, (t / max) * 132), borderRadius: compacto ? 5 : 8,
                   background: corBarra(it.c.taxa), opacity: hover !== null && !on ? 0.5 : 1, transition: 'opacity .15s, height .4s',
                 }} />
               </div>
-              <span style={{ fontSize: compacto ? 10 : 12, color: on ? T.text.primary : T.text.tertiary, fontWeight: on ? 700 : 500, whiteSpace: 'nowrap' }}>{it.rotulo}</span>
+              <span style={{ fontSize: compacto ? 10 : 12, color: on ? T.text.primary : T.text.tertiary, fontWeight: on ? 600 : 500, whiteSpace: 'nowrap' }}>{it.rotulo}</span>
               {on && (
                 <div role="tooltip" style={{
                   position: 'absolute', bottom: 'calc(100% - 10px)', zIndex: 5, ...(i < itens.length / 2 ? { left: 0 } : { right: 0 }),
@@ -120,8 +120,8 @@ function Grafico({ titulo, itens, compacto }: { titulo: string; itens: { rotulo:
           )
         })}
       </div>
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8, fontSize: 11.5, color: T.text.quaternary }}>
-        {[['≥ 85%', T.brand.primary], ['50–85%', 'oklch(0.66 0.14 285)'], ['< 50%', 'oklch(0.82 0.07 285)']].map(([l, c]) => (
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8, fontSize: 12, color: T.text.quaternary }}>
+        {[['≥ 85%', T.brand.primary], ['50–85%', '#8FAAEE'], ['< 50%', '#D3DEFA']].map(([l, c]) => (
           <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 3, background: c }} />{l}</span>
         ))}
         {max > 1 && <span>· tracejado = 100%</span>}

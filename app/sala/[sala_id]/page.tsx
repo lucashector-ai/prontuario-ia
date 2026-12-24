@@ -10,12 +10,12 @@ import {
   Avatar, Badge, Button, Field, Icon, IconButton, IconTile, Overline, ProgressBar,
   SegmentedControl, Select, Switch, Textarea,
 } from '@/components/ui'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
 import {
   Activity, CalendarPlus, Check, CircleX, Copy, FileText, History, Lightbulb, Link as LinkIcon, Lock,
   MessageSquare, Mic, MicOff, Paperclip, PhoneOff, Save, Send, Sparkles, Square, Target, TriangleAlert,
   UserRound, Users, Video, VideoOff, X,
-} from 'lucide-react'
+} from '@/components/icones'
 import { notificar } from '@/components/ui/dialogos'
 
 import { registrarAcesso } from '@/lib/auditoria'
@@ -745,7 +745,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
         <span style={{ width: 52, height: 52, borderRadius: 16, display: 'grid', placeItems: 'center', background: 'rgba(229,72,77,.16)', color: '#FF8A8E' }}>
           <Icon icon={CircleX} size={24} />
         </span>
-        <span style={{ fontSize: 16, fontWeight: 700, color: '#fff' }}>Não foi possível entrar na sala</span>
+        <span style={{ fontSize: 16, fontWeight: 600, color: '#fff' }}>Não foi possível entrar na sala</span>
         <span style={{ fontSize: 13.5, color: TXT_ESCURO.secundario, lineHeight: 1.5 }}>{erro}</span>
       </div>
       <style dangerouslySetInnerHTML={{ __html: ESTILOS_BASE }} />
@@ -755,11 +755,11 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
   if (tela === 'encerrada_paciente') return (
     <div style={{ minHeight: '100dvh', background: N[900], display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div style={{ width: 'min(420px, 100%)', background: N[800], border: `1px solid ${branco(0.08)}`, borderRadius: T.radius['3xl'], padding: '32px 28px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, textAlign: 'center' }}>
-        <span style={{ width: 64, height: 64, borderRadius: '50%', display: 'grid', placeItems: 'center', background: N[600], color: '#D9D2FF' }}>
+        <span style={{ width: 64, height: 64, borderRadius: '50%', display: 'grid', placeItems: 'center', background: N[600], color: '#D3DEF7' }}>
           <Icon icon={Check} size={28} />
         </span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ fontSize: 20, fontWeight: 700, color: '#fff', letterSpacing: '-.01em' }}>Consulta finalizada</span>
+          <span style={{ fontSize: 20, fontWeight: 600, color: '#fff', letterSpacing: '-.01em' }}>Consulta finalizada</span>
           <span style={{ fontSize: 14, color: TXT_ESCURO.primario, lineHeight: 1.5 }}>Obrigado por usar nossa plataforma.</span>
           <span style={{ fontSize: 13, color: TXT_ESCURO.secundario, lineHeight: 1.5 }}>O médico encerrou esta videoconsulta. Você já pode fechar esta janela com segurança.</span>
         </div>
@@ -780,7 +780,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '20px 22px 14px' }}>
             <IconTile icon={Check} color={T.status.success} size={40} />
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontSize: 16, fontWeight: 700, color: T.text.primary }}>Teleconsulta encerrada</span>
+              <span style={{ fontSize: 16, fontWeight: 600, color: T.text.primary }}>Teleconsulta encerrada</span>
               <span style={{ fontSize: 12.5, color: T.text.quaternary }}>Consulta <span className="mono">{codigoSala}</span>{pacienteSala?.nome ? ' · ' + pacienteSala.nome : ''}</span>
             </div>
           </div>
@@ -807,10 +807,10 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
             {transcricao ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <Overline>Transcrição da consulta</Overline>
-                <div style={{ background: T.bg.page, borderRadius: 12, padding: '12px 14px', maxHeight: 260, overflow: 'auto' }}><ConversaConsulta texto={transcricao} compacto /></div>
+                <div style={{ background: T.bg.page, borderRadius: 10, padding: '12px 14px', maxHeight: 260, overflow: 'auto' }}><ConversaConsulta texto={transcricao} compacto /></div>
               </div>
             ) : !processando && (
-              <div style={{ background: T.bg.page, borderRadius: 12, padding: '12px 14px', fontSize: 13, color: T.text.quaternary, textAlign: 'center' }}>
+              <div style={{ background: T.bg.page, borderRadius: 10, padding: '12px 14px', fontSize: 13, color: T.text.quaternary, textAlign: 'center' }}>
                 Nenhuma transcrição disponível (Modo Perfeita não foi ativado)
               </div>
             )}
@@ -820,7 +820,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 4 }}>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                   <Icon icon={Sparkles} size={16} color={T.brand.primary} />
-                  <span style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>Prontuário gerado pela IA</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>Prontuário gerado pela IA</span>
                   <span style={{ fontSize: 12, color: T.text.quaternary }}>edite antes de salvar</span>
                 </div>
                 {(['subjetivo', 'objetivo', 'avaliacao', 'plano'] as const).map(campo => {
@@ -867,7 +867,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
           <Icon icon={Activity} size={16} />
         </span>
         <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25, minWidth: 0 }}>
-          <span style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>Clinical 360</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>Clinical 360</span>
           <span style={{ fontSize: 12, color: T.text.quaternary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             Consulta <span className="mono">{codigoSala}</span>{pacienteSala?.nome ? ' · ' + pacienteSala.nome : ''}
           </span>
@@ -878,7 +878,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px 16px 32px' }}>
         <div style={{ width: 'min(940px, 100%)', background: T.bg.card, border: `1px solid ${T.border.default}`, borderRadius: T.radius['3xl'], padding: 20, display: 'flex', gap: 28, flexWrap: 'wrap', alignItems: 'stretch' }}>
           {/* Preview da câmera */}
-          <div style={{ flex: '1 1 380px', minWidth: 0, aspectRatio: '16/10', borderRadius: T.radius['2xl'], overflow: 'hidden', background: `radial-gradient(circle at 50% 42%, #2f2a46, ${N[800]} 72%)`, position: 'relative' }}>
+          <div style={{ flex: '1 1 380px', minWidth: 0, aspectRatio: '16/10', borderRadius: T.radius['2xl'], overflow: 'hidden', background: `radial-gradient(circle at 50% 42%, #1D2A44, ${N[800]} 72%)`, position: 'relative' }}>
             <video ref={esperaRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }} />
             {!camOn && (
               <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: N[800] }}>
@@ -897,7 +897,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
           <div style={{ flex: '1 1 260px', maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'center', padding: '4px 0' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <Overline>Teleconsulta</Overline>
-              <span style={{ fontSize: 22, fontWeight: 700, color: T.text.primary, letterSpacing: '-.02em' }}>Pronto para entrar?</span>
+              <span style={{ fontSize: 22, fontWeight: 600, color: T.text.primary, letterSpacing: '-.02em' }}>Pronto para entrar?</span>
               <span style={{ fontSize: 13.5, color: T.text.quaternary, lineHeight: 1.5 }}>Verifique câmera e microfone antes de iniciar.</span>
             </div>
 
@@ -937,11 +937,11 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
 
   if (tela === 'espera') return (
     <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: N[900], gap: 18, padding: 24, textAlign: 'center' }}>
-      <span style={{ width: 96, height: 96, borderRadius: '50%', background: N[600], color: '#D9D2FF', display: 'grid', placeItems: 'center', animation: 'salaAnel 2.4s ease-in-out infinite' }}>
+      <span style={{ width: 96, height: 96, borderRadius: '50%', background: N[600], color: '#D3DEF7', display: 'grid', placeItems: 'center', animation: 'salaAnel 2.4s ease-in-out infinite' }}>
         <Icon icon={papelRef.current === 'paciente' ? UserRound : Users} size={38} />
       </span>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ color: '#fff', fontSize: 20, fontWeight: 700 }}>{papelRef.current === 'paciente' ? 'Aguardando o médico' : 'Sala de espera'}</span>
+        <span style={{ color: '#fff', fontSize: 20, fontWeight: 600 }}>{papelRef.current === 'paciente' ? 'Aguardando o médico' : 'Sala de espera'}</span>
         <span style={{ color: TXT_ESCURO.secundario, fontSize: 14 }}>{papelRef.current === 'paciente' ? 'O médico entrará em breve. Por favor, aguarde.' : 'Aguardando o paciente conectar…'}</span>
       </div>
       {papelRef.current === 'paciente' && (
@@ -982,11 +982,11 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
 
       {/* Cabeçalho */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 20px', flexWrap: 'wrap', flexShrink: 0 }}>
-        <span style={{ width: 30, height: 30, borderRadius: 9, background: N[700], display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+        <span style={{ width: 30, height: 30, borderRadius: 10, background: N[700], display: 'grid', placeItems: 'center', flexShrink: 0 }}>
           <Icon icon={Activity} size={15} />
         </span>
         <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25, minWidth: 0, flex: '1 1 160px' }}>
-          <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tituloChamada}</span>
+          <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tituloChamada}</span>
           <span style={{ fontSize: 12, color: TXT_ESCURO.secundario, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{subtituloChamada}</span>
         </div>
         {isMedico && (
@@ -1018,23 +1018,23 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
       <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 14, padding: '0 16px', position: 'relative' }}>
 
         {/* Palco */}
-        <div style={{ flex: 1, minWidth: 0, position: 'relative', borderRadius: T.radius['3xl'], overflow: 'hidden', background: `radial-gradient(circle at 50% 42%, #2f2a46, ${N[800]} 72%)` }}>
+        <div style={{ flex: 1, minWidth: 0, position: 'relative', borderRadius: T.radius['3xl'], overflow: 'hidden', background: `radial-gradient(circle at 50% 42%, #1D2A44, ${N[800]} 72%)` }}>
           {/* Vídeo remoto: contain = letterbox para vídeo em retrato */}
           <video ref={remoteRef} autoPlay playsInline
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', background: 'transparent' }} />
 
           {/* Aguardando o outro participante */}
           {!remoteConectado && (
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 20, background: `radial-gradient(circle at 50% 42%, #2f2a46, ${N[800]} 72%)` }}>
-              <span style={{ width: 132, height: 132, borderRadius: '50%', background: N[600], color: '#D9D2FF', display: 'grid', placeItems: 'center', fontSize: 42, fontWeight: 700, animation: 'salaAnel 2.4s ease-in-out infinite' }}>
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 20, background: `radial-gradient(circle at 50% 42%, #1D2A44, ${N[800]} 72%)` }}>
+              <span style={{ width: 132, height: 132, borderRadius: '50%', background: N[600], color: '#D3DEF7', display: 'grid', placeItems: 'center', fontSize: 42, fontWeight: 600, animation: 'salaAnel 2.4s ease-in-out infinite' }}>
                 {iniciais(nomeOutro) || <Icon icon={UserRound} size={48} />}
               </span>
               <span style={{ fontSize: 15, fontWeight: 600 }}>{isMedico ? 'Aguardando paciente entrar…' : 'Conectando…'}</span>
               {isMedico && (
-                <div style={{ width: 'min(380px, 100%)', background: '#fff', color: T.text.primary, borderRadius: 18, padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <span style={{ fontSize: 15, fontWeight: 700 }}>Sua sala está pronta</span>
+                <div style={{ width: 'min(380px, 100%)', background: '#fff', color: T.text.primary, borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <span style={{ fontSize: 15, fontWeight: 600 }}>Sua sala está pronta</span>
                   <span style={{ fontSize: 13, color: T.text.secondary, lineHeight: 1.5 }}>Envie o link para o paciente. Ele entra pelo navegador, sem instalar nada.</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 5px 0 12px', borderRadius: 11, background: T.bg.page }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 40, padding: '0 5px 0 12px', borderRadius: 10, background: T.bg.page }}>
                     <span className="mono" style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: T.text.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {typeof window !== 'undefined' ? window.location.host + window.location.pathname : ''}
                     </span>
@@ -1054,15 +1054,15 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
 
           {/* Self-view (PiP) */}
           {(tela === 'chamada' || entrando) && (
-            <div style={{ position: 'absolute', right: 16, bottom: 16, width: 'min(220px, 32%)', minWidth: 110, aspectRatio: '16/10', borderRadius: 14, overflow: 'hidden', background: camOn ? '#2B2840' : '#24232B', border: `1px solid ${branco(0.1)}`, zIndex: 10 }}>
+            <div style={{ position: 'absolute', right: 16, bottom: 16, width: 'min(220px, 32%)', minWidth: 110, aspectRatio: '16/10', borderRadius: 12, overflow: 'hidden', background: camOn ? '#2B2840' : '#1D1D1F', border: `1px solid ${branco(0.1)}`, zIndex: 10 }}>
               <video ref={localRef} autoPlay playsInline muted
                 style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }} />
               {!camOn && (
-                <div style={{ position: 'absolute', inset: 0, background: '#24232B', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 12, color: '#C3C1CC' }}>
+                <div style={{ position: 'absolute', inset: 0, background: '#1D1D1F', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 12, color: '#B8B8BE' }}>
                   <Icon icon={VideoOff} size={15} />Câmera desligada
                 </div>
               )}
-              <span style={{ position: 'absolute', left: 8, bottom: 8, display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 7, background: 'rgba(0,0,0,.45)', fontSize: 11.5, fontWeight: 600 }}>
+              <span style={{ position: 'absolute', left: 8, bottom: 8, display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 8, background: 'rgba(0,0,0,.45)', fontSize: 12, fontWeight: 600 }}>
                 <Icon icon={micOn ? Mic : MicOff} size={12} />Você
               </span>
             </div>
@@ -1074,12 +1074,12 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
               {toastsIA.map(t => {
                 const cfg = CFG_INSIGHT[t.tipo]
                 return (
-                  <div key={t.id} style={{ background: N[800], border: `1px solid ${branco(0.1)}`, borderRadius: 14, padding: '10px 12px', display: 'flex', gap: 10, animation: 'salaToast .3s ease-out', pointerEvents: 'auto', boxShadow: '0 12px 30px -12px rgba(0,0,0,.6)' }}>
+                  <div key={t.id} style={{ background: N[800], border: `1px solid ${branco(0.1)}`, borderRadius: 12, padding: '10px 12px', display: 'flex', gap: 10, animation: 'salaToast .3s ease-out', pointerEvents: 'auto', boxShadow: '0 12px 30px -12px rgba(0,0,0,.6)' }}>
                     <span style={{ width: 26, height: 26, borderRadius: 8, flexShrink: 0, display: 'grid', placeItems: 'center', background: cfg.fundoEscuro, color: cfg.corEscura }}>
                       <Icon icon={cfg.icon} size={14} />
                     </span>
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      <span style={{ display: 'flex', fontSize: 11.5, fontWeight: 700, color: cfg.corEscura }}>
+                      <span style={{ display: 'flex', fontSize: 12, fontWeight: 600, color: cfg.corEscura }}>
                         {cfg.label}<span className="mono" style={{ marginLeft: 'auto', fontWeight: 500, color: TXT_ESCURO.terciario }}>{t.hora}</span>
                       </span>
                       <span style={{ fontSize: 13, lineHeight: 1.45, color: '#fff' }}>{t.texto}</span>
@@ -1107,7 +1107,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
             {abaPainel === 'ia' && isMedico && (
               <div ref={chatIARef} style={{ flex: 1, overflow: 'auto', padding: '4px 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {/* Gravação */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, border: `1px solid ${T.border.default}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.border.default}` }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: gravando ? T.status.dangerStrong : T.text.tertiary, animation: gravando ? 'salaPulso 1.2s infinite' : 'none' }} />
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.3 }}>
                     <span style={{ fontSize: 13, fontWeight: 600 }}>{gravando ? 'Gravando a consulta' : 'Gravação parada'}</span>
@@ -1117,7 +1117,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
                 </div>
 
                 {/* Modo Perfeita */}
-                <div style={{ padding: '10px 12px', borderRadius: 12, border: `1px solid ${modoPerfeita ? T.brand.primaryAccentSoft : T.border.default}`, background: modoPerfeita ? T.brand.primarySoftBg : T.bg.card }}>
+                <div style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${modoPerfeita ? T.brand.primaryAccentSoft : T.border.default}`, background: modoPerfeita ? T.brand.primarySoftBg : T.bg.card }}>
                   <Switch
                     checked={modoPerfeita}
                     onChange={v => setModoPerfeita(v)}
@@ -1140,16 +1140,16 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
                 {/* Insights */}
                 {modoPerfeita && (
                   <>
-                    <Overline style={{ color: '#9A98A5' }}>Insights da IA{mensagensIA.length > 0 ? ` · ${mensagensIA.length}` : ''}</Overline>
+                    <Overline style={{ color: '#717176' }}>Insights da IA{mensagensIA.length > 0 ? ` · ${mensagensIA.length}` : ''}</Overline>
                     {mensagensIA.length === 0 ? (
                       <NotaIA>Ouvindo a consulta… as sugestões aparecem em instantes.</NotaIA>
                     ) : mensagensIA.map((m, i) => {
                       const cfg = CFG_INSIGHT[m.tipo]
                       return (
-                        <div key={i} style={{ display: 'flex', gap: 10, padding: '10px 12px', borderRadius: 12, background: cfg.fundo, border: `1px solid ${cfg.borda}` }}>
+                        <div key={i} style={{ display: 'flex', gap: 10, padding: '10px 12px', borderRadius: 10, background: cfg.fundo, border: `1px solid ${cfg.borda}` }}>
                           <Icon icon={cfg.icon} size={15} color={cfg.cor} style={{ marginTop: 2 }} />
                           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <span style={{ display: 'flex', fontSize: 11.5, fontWeight: 700, color: cfg.cor }}>
+                            <span style={{ display: 'flex', fontSize: 12, fontWeight: 600, color: cfg.cor }}>
                               {cfg.label}<span className="mono" style={{ marginLeft: 'auto', fontWeight: 500, color: T.text.tertiary }}>{m.hora}</span>
                             </span>
                             <span style={{ fontSize: 13, lineHeight: 1.5, color: T.text.strong }}>{m.texto}</span>
@@ -1161,7 +1161,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
                 )}
 
                 {/* Transcrição ao vivo */}
-                <Overline style={{ color: '#9A98A5' }}>Transcrição ao vivo</Overline>
+                <Overline style={{ color: '#717176' }}>Transcrição ao vivo</Overline>
                 {transcricao ? (
                   <span style={{ fontSize: 13, lineHeight: 1.55, color: T.text.strong, whiteSpace: 'pre-wrap' }}>{transcricao}</span>
                 ) : (
@@ -1188,20 +1188,20 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
                     }
                     return (
                       <div key={(item._tipo === 'anexo' ? 'a' : 'm') + i} style={{ display: 'flex', flexDirection: 'column', alignItems: meu ? 'flex-end' : 'flex-start', gap: 3 }}>
-                        <span style={{ fontSize: 11, color: T.text.tertiary }}>{meu ? 'Você' : item.de === 'Medico' ? 'Médico' : item.de} · <span className="mono">{item.hora}</span></span>
+                        <span style={{ fontSize: 12, color: T.text.tertiary }}>{meu ? 'Você' : item.de === 'Medico' ? 'Médico' : item.de} · <span className="mono">{item.hora}</span></span>
                         {item._tipo === 'anexo' ? (
                           (item as any).tipo?.startsWith('image/') ? (
                             <a href={(item as any).url} download={(item as any).nome || 'imagem'} style={{ ...bolha, padding: 4, textDecoration: 'none', display: 'block' }}
                               onClick={e => { e.preventDefault(); const link = document.createElement('a'); link.href = (item as any).url; link.download = (item as any).nome || 'imagem'; document.body.appendChild(link); link.click(); document.body.removeChild(link) }}>
-                              <img src={(item as any).url} alt={(item as any).nome} style={{ width: '100%', borderRadius: 9, cursor: 'pointer', maxHeight: 160, objectFit: 'cover', display: 'block' }} />
-                              <span style={{ display: 'block', fontSize: 11.5, padding: '4px 6px 2px', opacity: 0.85, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{(item as any).nome}</span>
+                              <img src={(item as any).url} alt={(item as any).nome} style={{ width: '100%', borderRadius: 10, cursor: 'pointer', maxHeight: 160, objectFit: 'cover', display: 'block' }} />
+                              <span style={{ display: 'block', fontSize: 12, padding: '4px 6px 2px', opacity: 0.85, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{(item as any).nome}</span>
                             </a>
                           ) : (
                             <a href={(item as any).url} download={(item as any).nome} style={{ ...bolha, display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
                               <Icon icon={FileText} size={16} />
                               <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                                 <span style={{ fontSize: 12.5, fontWeight: 600, maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{(item as any).nome}</span>
-                                <span style={{ fontSize: 11, opacity: 0.75 }}>Clique para baixar</span>
+                                <span style={{ fontSize: 12, opacity: 0.75 }}>Clique para baixar</span>
                               </span>
                             </a>
                           )
@@ -1214,14 +1214,14 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
                   <div ref={endRef} />
                 </div>
                 <div style={{ padding: 12, borderTop: `1px solid ${T.border.muted}` }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 5, borderRadius: 12, border: `1px solid ${T.border.default}` }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 5, borderRadius: 10, border: `1px solid ${T.border.default}` }}>
                     <IconButton icon={enviandoAnexo ? undefined : Paperclip} size={32} onClick={() => anexoInputRef.current?.click()} disabled={enviandoAnexo} title="Enviar arquivo" aria-label="Enviar arquivo">
                       {enviandoAnexo ? <Spinner size={13} cor={T.brand.primary} trilho={T.brand.primaryAccent} /> : null}
                     </IconButton>
                     <input value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && enviarChat()}
                       placeholder="Enviar mensagem"
                       style={{ flex: 1, minWidth: 0, height: 32, border: 'none', outline: 'none', background: 'transparent', fontSize: 13, fontFamily: 'inherit', color: T.text.primary }} />
-                    <button onClick={enviarChat} aria-label="Enviar" style={{ width: 32, height: 32, borderRadius: 9, border: 'none', background: T.brand.primary, color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0 }}>
+                    <button onClick={enviarChat} aria-label="Enviar" style={{ width: 32, height: 32, borderRadius: 10, border: 'none', background: T.brand.primary, color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0 }}>
                       <Icon icon={Send} size={14} />
                     </button>
                   </div>
@@ -1270,7 +1270,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
             <div style={{ padding: '18px 20px 14px', display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
               <IconTile icon={FileText} color={T.brand.primary} size={36} />
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 16, fontWeight: 700 }}>Prontuário gerado pela IA</span>
+                <span style={{ fontSize: 16, fontWeight: 600 }}>Prontuário gerado pela IA</span>
                 <span style={{ fontSize: 12.5, color: T.text.quaternary }}>Baseado na transcrição da consulta · revise antes de salvar</span>
               </div>
               <IconButton icon={X} size={32} onClick={() => setProntuarioModal(false)} aria-label="Fechar" />
@@ -1279,7 +1279,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
               {transcricao && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <Overline>Transcrição</Overline>
-                  <div style={{ background: T.bg.page, borderRadius: 12, padding: '10px 12px', fontSize: 12.5, color: T.text.muted, lineHeight: 1.6, maxHeight: 80, overflow: 'auto' }}>{transcricao}</div>
+                  <div style={{ background: T.bg.page, borderRadius: 10, padding: '10px 12px', fontSize: 12.5, color: T.text.muted, lineHeight: 1.6, maxHeight: 80, overflow: 'auto' }}>{transcricao}</div>
                 </div>
               )}
               {(['subjetivo', 'objetivo', 'avaliacao', 'plano'] as const).map(campo => {
@@ -1353,7 +1353,7 @@ type AbaPainel = 'ia' | 'chat' | 'pessoas'
 const branco = (a: number) => `rgba(255,255,255,${a})`
 
 /** Texto sobre superfícies escuras (night). */
-const TXT_ESCURO = { primario: '#D6D4DE', secundario: '#A8A5B8', terciario: '#7D7A8C' }
+const TXT_ESCURO = { primario: '#D6D4DE', secundario: '#717176', terciario: '#7D7A8C' }
 
 const ROTULO_SOAP: Record<'subjetivo' | 'objetivo' | 'avaliacao' | 'plano', string> = {
   subjetivo: 'S · Subjetivo',
@@ -1366,7 +1366,7 @@ const CFG_INSIGHT: Record<'foco' | 'sugestao' | 'alerta', {
   icon: LucideIcon; label: string; cor: string; fundo: string; borda: string; corEscura: string; fundoEscuro: string
 }> = {
   foco: { icon: Target, label: 'Foco', cor: tokens.status.infoStrong, fundo: tokens.status.infoBg, borda: '#DCE8FD', corEscura: '#93C5FD', fundoEscuro: 'rgba(96,165,250,.16)' },
-  sugestao: { icon: Lightbulb, label: 'Sugestão', cor: tokens.brand.primary, fundo: tokens.brand.primarySoftBg, borda: '#ECE8FB', corEscura: '#C4B5FD', fundoEscuro: 'rgba(167,139,250,.18)' },
+  sugestao: { icon: Lightbulb, label: 'Sugestão', cor: tokens.brand.primary, fundo: tokens.brand.primarySoftBg, borda: '#F0F3FA', corEscura: '#B7C8F0', fundoEscuro: 'rgba(167,139,250,.18)' },
   alerta: { icon: TriangleAlert, label: 'Alerta', cor: tokens.status.danger, fundo: tokens.status.dangerBg, borda: '#F8D6D3', corEscura: '#FF9A9E', fundoEscuro: 'rgba(229,72,77,.18)' },
 }
 
@@ -1436,7 +1436,7 @@ function BotaoPainel({ icon, title, ativo, badge, onClick }: {
     <button type="button" onClick={onClick} title={title} aria-label={title} aria-pressed={ativo}
       onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)}
       style={{
-        position: 'relative', width: 42, height: 42, borderRadius: 12, border: 'none', cursor: 'pointer',
+        position: 'relative', width: 42, height: 42, borderRadius: 10, border: 'none', cursor: 'pointer',
         display: 'grid', placeItems: 'center', flexShrink: 0,
         background: ativo ? tokens.brand.primaryLight : branco(h ? 0.14 : 0.08),
         color: ativo ? tokens.brand.primary : '#fff', transition: 'background .15s',
@@ -1461,7 +1461,7 @@ function PilulaEscura({ children, cor, fundo, onClick, title }: {
 
 function NotaIA({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ display: 'flex', gap: 10, padding: 12, borderRadius: 12, background: tokens.brand.primarySoftBg, border: '1px solid #ECE8FB', fontSize: 12.5, lineHeight: 1.5, color: tokens.text.strong }}>
+    <div style={{ display: 'flex', gap: 10, padding: 12, borderRadius: 10, background: tokens.brand.primarySoftBg, border: '1px solid #F0F3FA', fontSize: 12.5, lineHeight: 1.5, color: tokens.text.strong }}>
       <Icon icon={Sparkles} size={16} color={tokens.brand.primary} style={{ marginTop: 1 }} />
       <span style={{ flex: 1, minWidth: 0 }}>{children}</span>
     </div>
@@ -1470,9 +1470,9 @@ function NotaIA({ children }: { children: React.ReactNode }) {
 
 function ResumoItem({ label, valor }: { label: string; valor: React.ReactNode }) {
   return (
-    <div style={{ padding: 12, borderRadius: 12, background: tokens.bg.page, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-      <span style={{ fontSize: 11.5, color: tokens.text.quaternary }}>{label}</span>
-      <span style={{ fontSize: 13.5, fontWeight: 700, color: tokens.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{valor}</span>
+    <div style={{ padding: 12, borderRadius: 10, background: tokens.bg.page, display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+      <span style={{ fontSize: 12, color: tokens.text.quaternary }}>{label}</span>
+      <span style={{ fontSize: 13.5, fontWeight: 600, color: tokens.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{valor}</span>
     </div>
   )
 }

@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarPlus, Check, DoorOpen, MessageCircle, Stethoscope } from 'lucide-react'
+import { CalendarPlus, Check, DoorOpen, MessageCircle, Stethoscope } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Badge, Button, Card } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
@@ -14,7 +14,7 @@ import { SenhaChip, esperaTexto, horaCurta } from '@/components/atendimento/part
 
 export const linha: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderTop: `1px solid ${T.border.muted}` }
 export const cabecalho: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', padding: '14px 16px', borderBottom: `1px solid ${T.border.muted}` }
-export const tituloCard: React.CSSProperties = { fontSize: 15, fontWeight: 700, letterSpacing: '-.01em' }
+export const tituloCard: React.CSSProperties = { fontSize: 15, fontWeight: 600, letterSpacing: '-.01em' }
 
 
 /** Faixa "Médicos agora": quem está atendendo, chamando ou livre, e o tamanho da fila de cada um. */
@@ -30,17 +30,17 @@ export function MedicosAgora({ fila, config, agora }: { fila: Fila; config: Conf
           : atual ? { t: `Chamando ${atual.senha}`, cor: T.brand.primary, bg: T.brand.primarySubtle }
           : { t: 'Livre', cor: T.status.success, bg: T.status.successBg }
         return (
-          <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 14, background: '#fff', border: `1px solid ${T.border.default}`, minWidth: 230, flexShrink: 0 }}>
-            <span style={{ width: 34, height: 34, borderRadius: 11, display: 'grid', placeItems: 'center', background: estado.bg, color: estado.cor, flexShrink: 0 }}><Stethoscope size={17} /></span>
+          <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 12, background: '#fff', border: `1px solid ${T.border.default}`, minWidth: 230, flexShrink: 0 }}>
+            <span style={{ width: 34, height: 34, borderRadius: 10, display: 'grid', placeItems: 'center', background: estado.bg, color: estado.cor, flexShrink: 0 }}><Stethoscope size={17} /></span>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontSize: 13, fontWeight: 650, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.nome}</div>
+              <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.nome}</div>
               <div style={{ fontSize: 12, color: estado.cor, fontWeight: 600, whiteSpace: 'nowrap' }}>
                 {estado.t}{atual?.status === 'em_atendimento' && atual.inicio_em ? ` · ${esperaTexto(minutosDesde(atual.inicio_em, agora))}` : ''}
               </div>
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               <div style={{ fontSize: 15, fontWeight: 750 }}>{naFila}</div>
-              <div style={{ fontSize: 10.5, color: T.text.tertiary }}>{sala || 'na fila'}</div>
+              <div style={{ fontSize: 11.5, color: T.text.tertiary }}>{sala || 'na fila'}</div>
             </div>
           </div>
         )
@@ -95,7 +95,7 @@ export function SaindoDoConsultorio({ saidas, onMudou }: { saidas: Saida[]; onMu
           <div key={s.id} id={'saida-' + s.id} style={{ ...linha, borderTop: i === 0 ? 'none' : linha.borderTop, alignItems: 'flex-start', flexWrap: 'wrap', background: destaque === s.id ? T.brand.primarySubtle : undefined }}>
             <SenhaChip senha={s.senha} />
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 650 }}><NomePaciente id={s.paciente_id} nome={s.paciente?.nome} /> <span style={{ fontSize: 12, color: T.text.tertiary, fontWeight: 500 }}>· {s.medico?.nome} · saiu {horaCurta(s.fim_em)}</span></div>
+              <div style={{ fontSize: 14, fontWeight: 600 }}><NomePaciente id={s.paciente_id} nome={s.paciente?.nome} /> <span style={{ fontSize: 12, color: T.text.tertiary, fontWeight: 500 }}>· {s.medico?.nome} · saiu {horaCurta(s.fim_em)}</span></div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
                 {(s.saida_itens || []).map(it => (
                   <Badge key={it} tone={it === 'retorno' && agendado ? 'success' : 'warning'} icon={it === 'retorno' && agendado ? Check : undefined}>

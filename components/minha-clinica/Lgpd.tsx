@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import type { LucideIcon } from 'lucide-react'
-import { Eye, Upload, Pencil, Trash2, ShieldCheck, Lock, Download, Check, TriangleAlert } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
+import { Eye, Upload, Pencil, Trash2, ShieldCheck, Lock, Download, Check, TriangleAlert } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Badge, Button, Card, Field, Icon, IconTile, Input } from '@/components/ui'
 import { PrivacidadeProntuario } from './PrivacidadeProntuario'
@@ -116,7 +116,7 @@ export function Lgpd() {
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
       <IconTile icon={icon} color={cor} size={34} radius={10} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: '-.01em', color: corTitulo }}>{titulo}</h3>
+        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: corTitulo }}>{titulo}</h3>
         <p style={{ margin: '2px 0 0', fontSize: 12.5, color: T.text.quaternary }}>{sub}</p>
       </div>
     </div>
@@ -128,7 +128,7 @@ export function Lgpd() {
       {msg && (
         <div style={{
           position: 'fixed', top: 24, right: 24, zIndex: 200,
-          padding: '11px 16px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 8,
+          padding: '11px 16px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8,
           background: '#fff', border: `1px solid ${T.border.default}`, boxShadow: T.shadow.lg,
           color: msg.tipo === 'ok' ? T.status.success : T.status.danger, fontSize: 13, fontWeight: 600,
         }}>
@@ -146,10 +146,10 @@ export function Lgpd() {
             {cabecalho(ShieldCheck, 'Seus direitos (LGPD)', 'O que a lei te garante')}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
               {direitos.map(d => (
-                <div key={d.titulo} style={{ display: 'flex', gap: 10, padding: '12px', border: `1px solid ${T.border.default}`, borderRadius: 12 }}>
+                <div key={d.titulo} style={{ display: 'flex', gap: 10, padding: '12px', border: `1px solid ${T.border.default}`, borderRadius: 10 }}>
                   <span style={{ color: d.cor, display: 'inline-grid', paddingTop: 1 }}><Icon icon={d.icon} size={16} /></span>
                   <div style={{ minWidth: 0 }}>
-                    <p style={{ fontSize: 13, fontWeight: 700, color: T.text.primary, margin: '0 0 2px' }}>{d.titulo}</p>
+                    <p style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, margin: '0 0 2px' }}>{d.titulo}</p>
                     <p style={{ fontSize: 12, color: T.text.quaternary, margin: 0, lineHeight: 1.4 }}>{d.desc}</p>
                   </div>
                 </div>
@@ -190,7 +190,7 @@ export function Lgpd() {
 
           <Card style={{ borderColor: T.status.dangerLight }}>
             {cabecalho(Trash2, 'Zona de perigo', 'Ação irreversível', T.status.danger, T.status.danger)}
-            <div style={{ display: 'flex', gap: 10, background: T.status.dangerBg, borderRadius: 12, padding: '12px 14px', marginBottom: 16 }}>
+            <div style={{ display: 'flex', gap: 10, background: T.status.dangerBg, borderRadius: 10, padding: '12px 14px', marginBottom: 16 }}>
               <span style={{ color: T.status.danger, display: 'inline-grid', paddingTop: 1 }}><Icon icon={TriangleAlert} size={15} /></span>
               <p style={{ fontSize: 12.5, color: T.status.dangerDark, margin: 0, lineHeight: 1.5 }}>
                 Ao deletar sua conta, <strong>todos os dados</strong> serão apagados permanentemente: pacientes, consultas, agendamentos e configurações. Não há como recuperar.

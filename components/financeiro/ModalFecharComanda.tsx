@@ -96,7 +96,7 @@ export default function ModalFecharComanda({ comanda, usuarioId, onClose, onFech
         </div>
       )}
 
-      <div style={{ marginTop: 18, padding: 16, background: tokens.bg.muted, borderRadius: 12 }}>
+      <div style={{ marginTop: 18, padding: 16, background: tokens.bg.muted, borderRadius: 10 }}>
         {[
           ['Subtotal', comanda.valor_total],
           ['Desconto', -Number(comanda.desconto || 0)],
@@ -110,8 +110,8 @@ export default function ModalFecharComanda({ comanda, usuarioId, onClose, onFech
           )
         ))}
         <div style={{ ...resumoLinha, marginTop: 8, paddingTop: 10, borderTop: `1px solid ${tokens.border.subtle}` }}>
-          <span style={{ fontWeight: 700, color: tokens.text.primary }}>Total</span>
-          <span style={{ fontWeight: 700, fontSize: 16, color: tokens.text.primary, fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ fontWeight: 600, color: tokens.text.primary }}>Total</span>
+          <span style={{ fontWeight: 600, fontSize: 16, color: tokens.text.primary, fontVariantNumeric: 'tabular-nums' }}>
             {brl(total)}
           </span>
         </div>

@@ -7,7 +7,7 @@ import { useToast } from '@/components/Toast'
 import { tokens } from '@/lib/design-tokens'
 import { tint } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
-import { Check, CircleAlert, Copy, FileText, Loader2, Mic, PenLine, RotateCcw, Square } from 'lucide-react'
+import { Check, CircleAlert, Copy, FileText, Loader2, Mic, PenLine, RotateCcw, Square } from '@/components/icones'
 import { Badge, Button, Card, Icon, IconTile, Overline, SegmentedControl } from '@/components/ui'
 import { ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { prontuarioDemo, simularTranscricaoDemo } from '@/components/atendimento/prontuarioDemo'
@@ -203,7 +203,7 @@ export default function Ditado() {
                     alignItems: 'center', justifyContent: 'center', textAlign: 'center',
                   }}>
                     <IconTile icon={Mic} size={48} radius={15} color={gravando ? T.status.danger : T.brand.primary} style={{ marginBottom: 6 }} />
-                    <p style={{ fontSize: 14.5, fontWeight: 700, color: T.text.primary, margin: 0 }}>
+                    <p style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary, margin: 0 }}>
                       {gravando ? 'Aguardando fala…' : 'Pronto para começar'}
                     </p>
                     <p style={{ fontSize: 12.5, color: T.text.quaternary, margin: 0, maxWidth: 340, lineHeight: 1.45 }}>

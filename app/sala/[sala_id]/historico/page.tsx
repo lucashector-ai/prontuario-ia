@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, FileText, MessageSquare, Paperclip } from 'lucide-react'
+import { ArrowLeft, FileText, MessageSquare, Paperclip } from '@/components/icones'
 import { supabase } from '@/lib/supabase'
 import { tokens } from '@/lib/design-tokens'
 import { Badge, Button, EmptyState, Icon, Overline } from '@/components/ui'
@@ -42,7 +42,7 @@ export default function HistóricoSala() {
         ) : (
           <>
             <div style={{ ...cartaoPublico, padding: '20px 20px 18px' }}>
-              <h1 style={{ fontSize: 19, fontWeight: 700, color: T.text.primary, margin: 0, letterSpacing: '-.01em' }}>Registro da teleconsulta</h1>
+              <h1 style={{ fontSize: 19, fontWeight: 600, color: T.text.primary, margin: 0, letterSpacing: '-.01em' }}>Registro da teleconsulta</h1>
               {sala && (
                 <>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginTop: 16 }}>
@@ -65,7 +65,7 @@ export default function HistóricoSala() {
 
             <div style={{ ...cartaoPublico, padding: '18px 20px 20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <h2 style={{ fontSize: 15, fontWeight: 700, color: T.text.primary, margin: 0, flex: 1 }}>Mensagens</h2>
+                <h2 style={{ fontSize: 15, fontWeight: 600, color: T.text.primary, margin: 0, flex: 1 }}>Mensagens</h2>
                 <Badge>{msgs.length}</Badge>
               </div>
               {msgs.length === 0 ? (
@@ -78,7 +78,7 @@ export default function HistóricoSala() {
                       <div key={i} style={{ background: T.bg.cardSubtle, borderRadius: T.radius.input, border: `1px solid ${T.border.muted}`, padding: '10px 14px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5, flexWrap: 'wrap' }}>
                           <Badge tone={doMedico ? 'accent' : 'success'}>{m.de}</Badge>
-                          <span className="mono" style={{ fontSize: 11.5, color: T.text.tertiary }}>{m.hora}</span>
+                          <span className="mono" style={{ fontSize: 12, color: T.text.tertiary }}>{m.hora}</span>
                           {m.url && <Badge tone="info" icon={Paperclip}>arquivo</Badge>}
                         </div>
                         <p style={{ fontSize: 13.5, color: T.text.strong, margin: 0, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.msg}</p>

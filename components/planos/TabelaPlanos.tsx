@@ -1,7 +1,7 @@
 'use client'
 /** Cartões dos planos com "Quero este plano" (vira pedido por email para a equipe liberar). */
 import { useState } from 'react'
-import { Check, Sparkles, Coins } from 'lucide-react'
+import { Check, Sparkles, Coins } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Button, Card, SegmentedControl } from '@/components/ui'
 import { PLANOS_PAGOS } from '@/lib/planos'
@@ -37,7 +37,7 @@ export function TabelaPlanos({ recurso }: { recurso?: string }) {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: 17, fontWeight: 750, color: T.text.primary }}>{p.nome}</span>
-                {p.destaque && <span style={{ fontSize: 11, fontWeight: 700, color: T.brand.primary, background: T.brand.primaryLight, padding: '2px 8px', borderRadius: 99 }}>Mais escolhido</span>}
+                {p.destaque && <span style={{ fontSize: 12, fontWeight: 600, color: T.brand.primary, background: T.brand.primaryLight, padding: '2px 8px', borderRadius: 99 }}>Mais escolhido</span>}
               </div>
               <div style={{ fontSize: 13, color: T.text.tertiary, marginTop: 2 }}>{p.para}</div>
             </div>
@@ -46,9 +46,9 @@ export function TabelaPlanos({ recurso }: { recurso?: string }) {
               <span style={{ fontSize: 32, fontWeight: 750, letterSpacing: '-.03em', color: T.text.primary }}>{ciclo === 'mensal' ? p.mensal : p.anualMes}</span>
               <span style={{ fontSize: 13, color: T.text.secondary }}>/mês{ciclo === 'anual' ? ', no plano anual' : ''}</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 12, background: T.brand.primaryLight, color: T.brand.primary }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 10, background: T.brand.primaryLight, color: T.brand.primary }}>
               <Coins size={16} />
-              <span style={{ fontSize: 13.5, fontWeight: 700 }}>{p.creditos.toLocaleString('pt-BR')} créditos de IA por mês</span>
+              <span style={{ fontSize: 13.5, fontWeight: 600 }}>{p.creditos.toLocaleString('pt-BR')} créditos de IA por mês</span>
               <span style={{ fontSize: 12, fontWeight: 500, opacity: .85 }}>≈ {p.creditos.toLocaleString('pt-BR')} consultas</span>
             </div>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
@@ -59,9 +59,9 @@ export function TabelaPlanos({ recurso }: { recurso?: string }) {
               ))}
             </ul>
             {planoAtual === p.id ? (
-              <div style={{ padding: '10px 12px', borderRadius: 12, border: `1px solid ${T.border.default}`, color: T.text.secondary, fontSize: 13, fontWeight: 600, textAlign: 'center' }}>Seu plano atual</div>
+              <div style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.border.default}`, color: T.text.secondary, fontSize: 13, fontWeight: 600, textAlign: 'center' }}>Seu plano atual</div>
             ) : pedido === p.id ? (
-              <div style={{ padding: '10px 12px', borderRadius: 12, background: T.status.successBg, color: T.status.success, fontSize: 13, fontWeight: 600 }}>Pedido recebido. A equipe do Clinical 360 fala com você para ativar.</div>
+              <div style={{ padding: '10px 12px', borderRadius: 10, background: T.status.successBg, color: T.status.success, fontSize: 13, fontWeight: 600 }}>Pedido recebido. A equipe do Clinical 360 fala com você para ativar.</div>
             ) : (
               <Button variant={p.destaque ? 'primary' : 'secondary'} icon={Sparkles} onClick={() => pedir(p.id, p.nome)} disabled={!!enviando}>{enviando === p.id ? 'Enviando…' : `Quero o ${p.nome}`}</Button>
             )}
@@ -71,7 +71,7 @@ export function TabelaPlanos({ recurso }: { recurso?: string }) {
 
       {/* Como funcionam os créditos */}
       <Card style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>Como funcionam os créditos de IA</div>
+        <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Como funcionam os créditos de IA</div>
         <div style={{ fontSize: 13.5, color: T.text.secondary, lineHeight: 1.55 }}>
           Cada plano traz créditos que renovam todo mês (não acumulam). Agenda, prontuário digitado à mão, confirmações e lembretes no WhatsApp não usam créditos.
         </div>
@@ -98,7 +98,7 @@ export function TabelaPlanos({ recurso }: { recurso?: string }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
         {PACOTES.map(pc => (
           <Card key={pc.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>+{pc.creditos} créditos</div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>+{pc.creditos} créditos</div>
             <div style={{ fontSize: 13, color: T.text.tertiary }}>Pacote extra, vale 60 dias</div>
             <div style={{ fontSize: 24, fontWeight: 750, color: T.text.primary }}>R$ {pc.preco}</div>
             {pedido === pc.id
@@ -107,7 +107,7 @@ export function TabelaPlanos({ recurso }: { recurso?: string }) {
           </Card>
         ))}
         <Card style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>Profissional adicional</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Profissional adicional</div>
           <div style={{ fontSize: 13, color: T.text.tertiary }}>Mais um profissional atendendo, com +{PROFISSIONAL_EXTRA.creditos} créditos por mês</div>
           <div style={{ fontSize: 24, fontWeight: 750, color: T.text.primary }}>R$ {PROFISSIONAL_EXTRA.preco}<span style={{ fontSize: 13, fontWeight: 500, color: T.text.secondary }}>/mês</span></div>
           {pedido === 'prof'

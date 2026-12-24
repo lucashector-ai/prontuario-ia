@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarClock, UserRoundSearch, Megaphone, Stethoscope } from 'lucide-react'
+import { CalendarClock, UserRoundSearch, Megaphone, Stethoscope } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase'
 import { usePageHeader } from '@/components/shell/header-context'
@@ -116,7 +116,7 @@ export default function RetornosPage() {
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             {[0, 1, 2, 3].map(i => <div key={i} className="c360-skel" style={{ flex: '1 1 170px', height: 116, borderRadius: 16 }} />)}
           </div>
-          {[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 64, borderRadius: 14 }} />)}
+          {[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 64, borderRadius: 12 }} />)}
         </div>
       ) : aba === 'retornos' ? (
         <AbaRetornos key={ctx.id} medico={ctx} demo={demo} />

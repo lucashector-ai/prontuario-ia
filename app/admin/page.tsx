@@ -11,8 +11,8 @@ import { tokens } from '@/lib/design-tokens'
 import {
   UserRound, Headset, Users, CalendarCheck, UserPlus, Ellipsis, Pencil, Power, RotateCcw, Trash2,
   Check, Copy, Info, TriangleAlert,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '@/components/icones'
+import type { LucideIcon } from '@/components/icones'
 import { ehApoio, NOME_CARGO } from '@/lib/cargos'
 import { AtendentesChat } from '@/components/equipe/AtendentesChat'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
@@ -316,7 +316,7 @@ function Admin() {
         {/* Equipe */}
         <Card padding={0} style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 18px 4px', flexWrap: 'wrap' }}>
-            <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>Equipe</h3>
+            <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Equipe</h3>
             {aba !== 'atendentes' && <Button icon={UserPlus} onClick={() => abrirNovo(aba === 'medicos' ? 'medico' : 'recepcionista')}>Adicionar membro</Button>}
           </div>
           <Tabs
@@ -367,7 +367,7 @@ function Admin() {
                   <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 18px', borderTop: `1px solid ${T.border.muted}`, flexWrap: 'wrap', opacity: m.ativo ? 1 : 0.65 }}>
                     <Avatar nome={(m.nome || '').replace(/^Dra?\.\s*/, '')} src={m.foto_url} size={36} tom={TONS[i % TONS.length]} />
                     <span style={{ flex: 1, minWidth: 160, display: 'flex', flexDirection: 'column', lineHeight: 1.3 }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 700, color: T.text.primary }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>
                         {m.nome}{proprio && <span style={{ fontWeight: 500, color: T.text.quaternary }}> (você)</span>}
                       </span>
                       <span style={{ fontSize: 12, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta}</span>
@@ -382,7 +382,7 @@ function Admin() {
                           <div onClick={() => setMenuAberto(null)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
                           <div style={{
                             position: 'absolute', top: 'calc(100% + 6px)', right: 0, width: 200, zIndex: 50,
-                            background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 14, boxShadow: T.shadow.lg, padding: 6,
+                            background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 12, boxShadow: T.shadow.lg, padding: 6,
                           }}>
                             {acoes.map(a => (
                               <MenuItem key={a.label} icon={a.icon} danger={a.danger} onClick={() => { setMenuAberto(null); a.onClick() }}>{a.label}</MenuItem>
@@ -414,8 +414,8 @@ function Admin() {
                   <div key={m.id} style={{ padding: '10px 0', borderTop: i ? `1px solid ${T.border.muted}` : 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: m.cor || T.brand.primary, flexShrink: 0 }} />
-                      <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nome}</span>
-                      {m.criado_em && <span style={{ fontSize: 11.5, color: T.text.tertiary }}>desde {fmt(m.criado_em)}</span>}
+                      <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nome}</span>
+                      {m.criado_em && <span style={{ fontSize: 12, color: T.text.tertiary }}>desde {fmt(m.criado_em)}</span>}
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
                       {[
@@ -424,8 +424,8 @@ function Admin() {
                         { l: 'Este mês', v: s.consultasMes, destaque: true },
                       ].map(x => (
                         <div key={x.l} style={{ background: T.bg.page, borderRadius: 10, padding: '8px 10px' }}>
-                          <Overline style={{ fontSize: 10 }}>{x.l}</Overline>
-                          <div style={{ marginTop: 3, fontSize: 16, fontWeight: 700, color: x.destaque ? T.brand.primary : T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{x.v}</div>
+                          <Overline style={{ fontSize: 11.5 }}>{x.l}</Overline>
+                          <div style={{ marginTop: 3, fontSize: 16, fontWeight: 600, color: x.destaque ? T.brand.primary : T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{x.v}</div>
                         </div>
                       ))}
                     </div>
@@ -581,17 +581,17 @@ function Admin() {
       {/* Modal de senha gerada — só fecha pelo botão "Pronto" */}
       {senhaGerada && (
         <Modal onClose={() => {}} largura={480}>
-          <span style={{ width: 48, height: 48, borderRadius: 15, background: T.status.successBg, color: T.status.success, display: 'grid', placeItems: 'center', marginBottom: 14 }}>
+          <span style={{ width: 48, height: 48, borderRadius: 16, background: T.status.successBg, color: T.status.success, display: 'grid', placeItems: 'center', marginBottom: 14 }}>
             <Icon icon={Check} size={22} />
           </span>
-          <h2 style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary, margin: '0 0 6px' }}>
+          <h2 style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary, margin: '0 0 6px' }}>
             {NOME_CARGO[senhaGerada.tipo] || 'Pessoa'} cadastrado
           </h2>
           <p style={{ fontSize: 13, color: T.text.secondary, margin: '0 0 18px', lineHeight: 1.55 }}>
             Mande o convite para <strong style={{ color: T.text.primary }}>{senhaGerada.pessoa.nome}</strong>: pelo link a pessoa cria a própria senha e já entra. O link vale 7 dias.
           </p>
           {senhaGerada.convite && (
-            <div style={{ border: `1px solid ${T.brand.primaryAccent}`, background: T.brand.primarySoftBg, borderRadius: 14, padding: 14, marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ border: `1px solid ${T.brand.primaryAccent}`, background: T.brand.primarySoftBg, borderRadius: 12, padding: 14, marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <Overline>Link de convite</Overline>
               <code className="mono" style={{ fontSize: 12, color: T.text.secondary, wordBreak: 'break-all' }}>{senhaGerada.convite}</code>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -602,7 +602,7 @@ function Admin() {
           )}
           <p style={{ fontSize: 12.5, color: T.text.tertiary, margin: '0 0 10px' }}>Se preferir, passe o email e a senha provisória abaixo: no primeiro acesso a pessoa troca a senha.</p>
 
-          <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 14, padding: 14, marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, padding: 14, marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div>
               <Overline>Email</Overline>
               <p style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary, margin: '4px 0 0', wordBreak: 'break-all' }}>{senhaGerada.pessoa.email}</p>
@@ -644,7 +644,7 @@ function MenuItem({ icon, danger, onClick, children }: { icon: LucideIcon; dange
       onClick={onClick}
       onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)}
       style={{
-        width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 9,
+        width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 10,
         border: 'none', background: h ? T.bg.hover : 'transparent', cursor: 'pointer', fontFamily: 'inherit',
         fontSize: 13, textAlign: 'left', color: danger ? T.status.danger : T.text.strong,
       }}
@@ -659,7 +659,7 @@ function Aviso({ icon, tom = 'info', children }: { icon: LucideIcon; tom?: 'info
   const cor = tom === 'warning' ? T.status.warning : T.brand.primary
   const bg = tom === 'warning' ? T.status.warningBg : T.brand.primarySoftBg
   return (
-    <div style={{ display: 'flex', gap: 10, padding: '11px 13px', borderRadius: 12, background: bg, fontSize: 12.5, lineHeight: 1.5, color: T.text.strong }}>
+    <div style={{ display: 'flex', gap: 10, padding: '11px 13px', borderRadius: 10, background: bg, fontSize: 12.5, lineHeight: 1.5, color: T.text.strong }}>
       <span style={{ color: cor, display: 'inline-grid', paddingTop: 1 }}><Icon icon={icon} size={15} /></span>
       <span style={{ flex: 1, minWidth: 0 }}>{children}</span>
     </div>
@@ -674,7 +674,7 @@ function CamposComissao({ form, setForm }: any) {
   const tipo = form.comissao_tipo || 'sem'
   const base = form.comissao_base || 'receita'
   return (
-    <div style={{ marginTop: 16, padding: 14, borderRadius: 14, border: `1px solid ${T.border.default}`, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ marginTop: 16, padding: 14, borderRadius: 12, border: `1px solid ${T.border.default}`, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <Overline>Comissão</Overline>
 
       <Field label="Tipo">

@@ -8,7 +8,7 @@
  * botão "Ativar som" na primeira vez.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Maximize, Volume2, VolumeX, WifiOff } from 'lucide-react'
+import { Maximize, Volume2, VolumeX, WifiOff } from '@/components/icones'
 import { carregarPainel, type Chamada, type DadosPainel } from '@/lib/atendimento/cliente'
 import { fraseChamada } from '@/lib/atendimento/comum'
 
@@ -139,7 +139,7 @@ export default function PainelPage({ params }: { params: { token: string } }) {
     return (
       <Tela>
         <div style={{ margin: 'auto', textAlign: 'center', maxWidth: 560, padding: 24 }}>
-          <div style={{ fontSize: 34, fontWeight: 800 }}>Painel não encontrado</div>
+          <div style={{ fontSize: 34, fontWeight: 600 }}>Painel não encontrado</div>
           <div style={{ fontSize: 18, opacity: 0.75, marginTop: 12 }}>O link deste painel mudou ou foi desativado. Copie o link novo em Minha clínica → Recepção e painel.</div>
         </div>
       </Tela>
@@ -165,9 +165,9 @@ export default function PainelPage({ params }: { params: { token: string } }) {
       <header style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '2vh 2.4vw 0' }}>
         {dados?.clinica.logo_url
           ? <img src={dados.clinica.logo_url} alt="" style={{ height: '6vh', maxWidth: '14vw', objectFit: 'contain', borderRadius: 10, background: '#fff', padding: 6 }} />
-          : <span style={{ width: '6vh', height: '6vh', borderRadius: 14, background: 'rgba(255,255,255,.12)', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: '2.6vh' }}>{(dados?.clinica.nome || 'C')[0]}</span>}
+          : <span style={{ width: '6vh', height: '6vh', borderRadius: 12, background: 'rgba(255,255,255,.12)', display: 'grid', placeItems: 'center', fontWeight: 600, fontSize: '2.6vh' }}>{(dados?.clinica.nome || 'C')[0]}</span>}
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '3vh', fontWeight: 800, letterSpacing: '-.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{dados?.clinica.nome || ' '}</div>
+          <div style={{ fontSize: '3vh', fontWeight: 600, letterSpacing: '-.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{dados?.clinica.nome || ' '}</div>
           <div style={{ fontSize: '2vh', opacity: 0.7 }}>{dados?.setor.nome || ' '}</div>
         </div>
         <span style={{ flex: 1 }} />
@@ -175,14 +175,14 @@ export default function PainelPage({ params }: { params: { token: string } }) {
         {!som && (
           <button onClick={ativarSom} style={{
             display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', flexShrink: 0,
-            borderRadius: 999, border: 'none', background: '#fff', color: '#2A1E6E', fontSize: 'clamp(13px, 1.7vh, 18px)', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+            borderRadius: 999, border: 'none', background: '#fff', color: '#1D2A44', fontSize: 'clamp(13px, 1.7vh, 18px)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
           }}>
             <Volume2 size={18} /> Ativar som e tela cheia
           </button>
         )}
         {offline && <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '1.8vh', color: '#FCA5A5' }}><WifiOff size={20} /> Reconectando…</span>}
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: '4.2vh', fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{relogio.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>
+          <div style={{ fontSize: '4.2vh', fontWeight: 600, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{relogio.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>
           <div style={{ fontSize: '1.8vh', opacity: 0.7 }}>{(d => d.charAt(0).toUpperCase() + d.slice(1))(relogio.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
         </div>
       </header>
@@ -190,20 +190,20 @@ export default function PainelPage({ params }: { params: { token: string } }) {
       <main className="c360-painel-grid" style={{ padding: '2.4vh 2.4vw' }}>
         {/* Chamada atual */}
         <section style={{
-          borderRadius: 28, background: destaque ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.14)',
+          borderRadius: 20, background: destaque ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.14)',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '3vh 2vw',
           animation: destaque ? 'c360-pulsar 1.2s ease-in-out infinite' : 'none', transition: 'background .4s',
         }}>
           {atual ? (
             <div key={atual.id} style={{ animation: 'c360-entrar .5s ease-out' }}>
-              <div style={{ fontSize: '2.6vh', fontWeight: 700, letterSpacing: '.22em', textTransform: 'uppercase', opacity: 0.75 }}>Senha</div>
+              <div style={{ fontSize: '2.6vh', fontWeight: 600, letterSpacing: '.22em', opacity: 0.75 }}>Senha</div>
               <div style={{ fontSize: 'min(24vh, 16vw)', fontWeight: 900, letterSpacing: '-.03em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{atual.senha}</div>
               {atual.nome_exibicao && <div style={{ fontSize: 'min(7vh, 5vw)', fontWeight: 750, marginTop: '1.5vh' }}>{atual.nome_exibicao}</div>}
-              <div style={{ display: 'inline-flex', marginTop: '3vh', padding: '1.4vh 2.4vw', borderRadius: 999, background: '#fff', color: '#2A1E6E', fontSize: 'min(6vh, 4vw)', fontWeight: 800 }}>{atual.local}</div>
+              <div style={{ display: 'inline-flex', marginTop: '3vh', padding: '1.4vh 2.4vw', borderRadius: 999, background: '#fff', color: '#1D2A44', fontSize: 'min(6vh, 4vw)', fontWeight: 600 }}>{atual.local}</div>
             </div>
           ) : (
             <div style={{ opacity: 0.8 }}>
-              <div style={{ fontSize: '5vh', fontWeight: 800 }}>Boas-vindas</div>
+              <div style={{ fontSize: '5vh', fontWeight: 600 }}>Boas-vindas</div>
               <div style={{ fontSize: '2.6vh', marginTop: 10 }}>Aguarde. As chamadas aparecem aqui.</div>
             </div>
           )}
@@ -211,13 +211,13 @@ export default function PainelPage({ params }: { params: { token: string } }) {
 
         {/* Últimas chamadas */}
         <section style={{ display: 'flex', flexDirection: 'column', gap: '1.4vh', minHeight: 0 }}>
-          <div style={{ fontSize: '2.2vh', fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', opacity: 0.7, padding: '0 .4vw' }}>Últimas chamadas</div>
+          <div style={{ fontSize: '2.2vh', fontWeight: 600, letterSpacing: '.14em', opacity: 0.7, padding: '0 .4vw' }}>Últimas chamadas</div>
           {anteriores.length === 0 && <div style={{ fontSize: '2.2vh', opacity: 0.55, padding: '0 .4vw' }}>—</div>}
           {anteriores.map(c => (
-            <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '1.4vw', padding: '1.8vh 1.4vw', borderRadius: 18, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.1)' }}>
+            <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '1.4vw', padding: '1.8vh 1.4vw', borderRadius: 16, background: 'rgba(255,255,255,.07)', border: '1px solid rgba(255,255,255,.1)' }}>
               <span style={{ fontSize: '5vh', fontWeight: 850, fontVariantNumeric: 'tabular-nums', minWidth: '9vw' }}>{c.senha}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
-                {c.nome_exibicao && <span style={{ display: 'block', fontSize: '2.6vh', fontWeight: 650, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.nome_exibicao}</span>}
+                {c.nome_exibicao && <span style={{ display: 'block', fontSize: '2.6vh', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.nome_exibicao}</span>}
                 <span style={{ display: 'block', fontSize: '2.2vh', opacity: 0.75 }}>{c.local}</span>
               </span>
               <span style={{ fontSize: '2vh', opacity: 0.6, fontVariantNumeric: 'tabular-nums' }}>{new Date(c.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
@@ -228,7 +228,7 @@ export default function PainelPage({ params }: { params: { token: string } }) {
 
       {/* Recados (ex.: médico atrasado) */}
       {!!dados?.avisos?.length && (
-        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: '1.2vw', margin: '0 2.4vw 1.6vh', padding: '1.6vh 1.8vw', borderRadius: 18, background: '#FDE68A', color: '#422006', fontSize: '2.6vh', fontWeight: 700 }}>
+        <div role="status" style={{ display: 'flex', alignItems: 'center', gap: '1.2vw', margin: '0 2.4vw 1.6vh', padding: '1.6vh 1.8vw', borderRadius: 16, background: '#FDE68A', color: '#422006', fontSize: '2.6vh', fontWeight: 600 }}>
           <span style={{ fontSize: '3vh' }}>⏱</span>
           <span style={{ flex: 1 }}>{dados.avisos[Math.floor(relogio.getTime() / 15000) % dados.avisos.length]}</span>
           {dados.avisos.length > 1 && <span style={{ fontSize: '1.8vh', opacity: .7 }}>{dados.avisos.length} recados</span>}
@@ -242,7 +242,7 @@ export default function PainelPage({ params }: { params: { token: string } }) {
       </footer>
 
       {som && (
-        <button onClick={telaCheia} title="Tela cheia" aria-label="Tela cheia" style={{ position: 'fixed', right: 16, bottom: 'calc(6vh + 16px)', width: 40, height: 40, borderRadius: 12, border: 'none', background: 'rgba(255,255,255,.1)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', opacity: 0.5 }}>
+        <button onClick={telaCheia} title="Tela cheia" aria-label="Tela cheia" style={{ position: 'fixed', right: 16, bottom: 'calc(6vh + 16px)', width: 40, height: 40, borderRadius: 10, border: 'none', background: 'rgba(255,255,255,.1)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', opacity: 0.5 }}>
           {dados?.setor.voz === false ? <VolumeX size={18} /> : <Maximize size={18} />}
         </button>
       )}

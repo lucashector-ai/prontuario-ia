@@ -1,7 +1,7 @@
 'use client'
 /** "Consome": insumos e quantidades que saem do estoque quando o procedimento é realizado. */
 import { useEffect, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Button, Input, Select } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -35,7 +35,7 @@ export function InsumosDoProcedimento({ procedimentoId }: { procedimentoId: stri
   if (!carregado) return null
   if (!itens.length) return <div style={{ fontSize: 12, color: T.text.tertiary }}>Para dar baixa automática dos insumos, cadastre os itens em Estoque.</div>
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 12, border: `1px solid ${T.border.default}` }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 10, border: `1px solid ${T.border.default}` }}>
       <div style={{ fontSize: 12.5, fontWeight: 600, color: T.text.secondary }}>Consome do estoque (baixa automática ao concluir)</div>
       {linhas.map((l, k) => (
         <div key={k} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 90px 28px', gap: 6, alignItems: 'center' }}>

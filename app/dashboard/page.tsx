@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
 import {
   Stethoscope, UserPlus, Video, CircleCheck, Calendar, ChevronDown, ChevronLeft, ChevronRight, History, Download,
   ArrowRight, Check, Plus, ChartColumn, CalendarX, ExternalLink, PieChart,
-} from 'lucide-react'
+} from '@/components/icones'
 import { supabase } from '@/lib/supabase'
 import { tokens } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
@@ -27,10 +27,10 @@ const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'S
 
 // Séries do gráfico (tons de roxo, do mais escuro ao mais claro)
 const SERIES = [
-  { id: 'presencial', label: 'Presencial', cor: 'oklch(0.45 0.19 285)' },
-  { id: 'retorno', label: 'Retorno', cor: 'oklch(0.58 0.18 285)' },
-  { id: 'tele', label: 'Teleconsulta', cor: 'oklch(0.72 0.12 285)' },
-  { id: 'exame', label: 'Exames', cor: 'oklch(0.85 0.06 285)' },
+  { id: 'presencial', label: 'Presencial', cor: '#3257BE' },
+  { id: 'retorno', label: 'Retorno', cor: '#6C8FE8' },
+  { id: 'tele', label: 'Teleconsulta', cor: '#A9BEF2' },
+  { id: 'exame', label: 'Exames', cor: '#C9CED8' },
 ] as const
 type SerieId = typeof SERIES[number]['id']
 
@@ -284,7 +284,7 @@ export default function Dashboard() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 4px 10px' }}>
               <PassoBtn icon={ChevronLeft} onClick={() => setRef(deslocar(periodo, ref, -1))} />
-              <span style={{ fontSize: 13.5, fontWeight: 700 }}>{rotuloIntervalo(periodo, ref)}</span>
+              <span style={{ fontSize: 13.5, fontWeight: 600 }}>{rotuloIntervalo(periodo, ref)}</span>
               <PassoBtn icon={ChevronRight} onClick={() => setRef(deslocar(periodo, ref, 1))} />
             </div>
             <div style={{ display: 'flex', gap: 6, paddingTop: 10, borderTop: `1px solid ${T.border.muted}`, flexWrap: 'wrap' }}>
@@ -297,7 +297,7 @@ export default function Dashboard() {
             </div>
           </Popover>
 
-          <span style={{ fontSize: 13, color: '#9A98A5' }}>comparado a</span>
+          <span style={{ fontSize: 13, color: '#717176' }}>comparado a</span>
 
           <Popover
             aberto={aberto === 'cmp'}
@@ -363,7 +363,7 @@ const chipPreset: React.CSSProperties = {
   fontSize: 12, fontWeight: 500, color: T.text.muted, cursor: 'pointer', fontFamily: 'inherit',
 }
 const itemPopover: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', borderRadius: 9, border: 'none',
+  display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', borderRadius: 10, border: 'none',
   background: 'transparent', fontSize: 13, color: T.text.strong, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
 }
 
@@ -410,7 +410,7 @@ function Popover({ aberto, onFechar, gatilho, children, largura }: {
       {aberto && (
         <div style={{
           position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: largura, background: '#fff', zIndex: 50,
-          border: `1px solid ${T.border.default}`, borderRadius: 14, boxShadow: T.shadow.lg, padding: 8,
+          border: `1px solid ${T.border.default}`, borderRadius: 12, boxShadow: T.shadow.lg, padding: 8,
         }}>{children}</div>
       )}
     </div>
@@ -420,7 +420,7 @@ function Popover({ aberto, onFechar, gatilho, children, largura }: {
 // ── Seções ───────────────────────────────────────────────────────────────────
 
 const secao: React.CSSProperties = { border: `1px solid ${T.border.default}`, borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', background: '#fff', minWidth: 0 }
-const h2: React.CSSProperties = { margin: 0, fontSize: 16, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }
+const h2: React.CSSProperties = { margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }
 
 function GraficoMeses({ dados, ano, carregando, vazio, onAgendar }: {
   dados: Record<SerieId, number>[]; ano: number; carregando: boolean; vazio: boolean; onAgendar: () => void
@@ -451,7 +451,7 @@ function GraficoMeses({ dados, ano, carregando, vazio, onAgendar }: {
           ))}
         </div>
       ) : vazio ? (
-        <div style={{ minHeight: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed #E4E2EA', borderRadius: 14, padding: '8px 0' }}>
+        <div style={{ minHeight: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed #E7E9EC', borderRadius: 12, padding: '8px 0' }}>
           <div>
             <EmptyState icon={ChartColumn} titulo="Ainda não há atendimentos"
               descricao="Assim que você registrar consultas, a evolução mês a mês aparece aqui."
@@ -469,7 +469,7 @@ function GraficoMeses({ dados, ano, carregando, vazio, onAgendar }: {
             return (
               <div key={i} onMouseEnter={() => setHover(i)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, position: 'relative' }}>
                 <div style={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 6, paddingBottom: 1 }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1, color: on ? T.text.primary : T.text.tertiary }}>{futuro || tot === 0 ? '' : tot}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1, color: on ? T.text.primary : T.text.tertiary }}>{futuro || tot === 0 ? '' : tot}</span>
                   <div style={{
                     width: '100%', maxWidth: 36, height: futuro || tot === 0 ? 6 : `${(tot / max) * 88}%`,
                     display: 'flex', flexDirection: 'column-reverse', borderRadius: 8, overflow: 'hidden', gap: 2,
@@ -482,19 +482,19 @@ function GraficoMeses({ dados, ano, carregando, vazio, onAgendar }: {
                       ))}
                   </div>
                 </div>
-                <span style={{ fontSize: 12, color: on || i === mesAtual ? T.text.primary : T.text.tertiary, fontWeight: on || i === mesAtual ? 700 : 500 }}>{MESES_CURTOS[i]}</span>
+                <span style={{ fontSize: 12, color: on || i === mesAtual ? T.text.primary : T.text.tertiary, fontWeight: on || i === mesAtual ? 600 : 500 }}>{MESES_CURTOS[i]}</span>
                 {on && (
                   <div style={{
                     position: 'absolute', top: 6, zIndex: 3, ...(i < 8 ? { left: 'calc(50% + 28px)' } : { right: 'calc(50% + 28px)' }),
-                    background: T.night[800], color: '#fff', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 9,
+                    background: T.night[800], color: '#fff', borderRadius: 10, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 9,
                     minWidth: 160, boxShadow: '0 12px 28px -8px rgba(28,27,34,.4)', pointerEvents: 'none',
                   }}>
-                    <div style={{ fontSize: 11.5, color: T.text.tertiary }}>{MESES[i]} {ano} · {tot} atendimentos</div>
+                    <div style={{ fontSize: 12, color: T.text.tertiary }}>{MESES[i]} {ano} · {tot} atendimentos</div>
                     {SERIES.map(s => (
                       <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                         <span style={{ width: 8, height: 8, borderRadius: 3, background: s.cor }} />
-                        <span style={{ flex: 1, fontSize: 12, color: '#C3C1CC' }}>{s.label}</span>
-                        <span style={{ fontSize: 13, fontWeight: 700 }}>{m[s.id]}</span>
+                        <span style={{ flex: 1, fontSize: 12, color: '#B8B8BE' }}>{s.label}</span>
+                        <span style={{ fontSize: 13, fontWeight: 600 }}>{m[s.id]}</span>
                       </div>
                     ))}
                   </div>
@@ -542,10 +542,10 @@ function ProximosAgendamentos({ itens, carregando, nomeMedico, onVerTodos, onAbr
         const min = Math.round((dt.getTime() - agora) / 60000)
         const proxima = i === 0 && min <= 60
         const online = !!a.meet_link
-        const st = online ? { l: 'Online', c: T.brand.primary, b: '#F1EEFC' }
+        const st = online ? { l: 'Online', c: T.brand.primary, b: '#F0F3FA' }
           : a.status === 'confirmado' ? { l: 'Confirmado', c: T.status.success, b: T.status.successBg }
           : a.status === 'realizado' ? { l: 'Realizado', c: T.text.secondary, b: T.border.muted }
-          : { l: 'Aguardando', c: '#8A6A1F', b: '#FBF3DF' }
+          : { l: 'Aguardando', c: '#945600', b: '#FDF6EA' }
         const hv = hover === i
         const hojeOuNao = dt.toDateString() === new Date().toDateString()
           ? '' : dt.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '') + ' · '
@@ -553,15 +553,15 @@ function ProximosAgendamentos({ itens, carregando, nomeMedico, onVerTodos, onAbr
         return (
           <div key={a.id} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}
             style={{
-              display: 'flex', alignItems: 'center', gap: 12, padding: 10, margin: '0 -10px', borderRadius: 12,
+              display: 'flex', alignItems: 'center', gap: 12, padding: 10, margin: '0 -10px', borderRadius: 10,
               background: hv || proxima ? (proxima ? T.brand.primarySoftBg : T.bg.page) : 'transparent',
               boxShadow: i > 0 && !hv ? `inset 0 1px 0 ${T.border.muted}` : 'none', transition: 'background .15s',
             }}>
             <div style={{ width: 56, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span className="mono" style={{ fontSize: 12.5, color: proxima ? T.brand.primary : T.text.strong, fontWeight: proxima ? 700 : 500 }}>
+              <span className="mono" style={{ fontSize: 12.5, color: proxima ? T.brand.primary : T.text.strong, fontWeight: proxima ? 600 : 500 }}>
                 {dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
               </span>
-              {proxima && <span style={{ fontSize: 10.5, fontWeight: 700, color: T.brand.primary, whiteSpace: 'nowrap' }}>{min <= 0 ? 'agora' : `em ${min} min`}</span>}
+              {proxima && <span style={{ fontSize: 11.5, fontWeight: 600, color: T.brand.primary, whiteSpace: 'nowrap' }}>{min <= 0 ? 'agora' : `em ${min} min`}</span>}
             </div>
             <span style={{ width: 3, height: 30, borderRadius: 2, flexShrink: 0, background: online ? T.data.orange : COR[a.tipo] || T.data.purple }} />
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -577,7 +577,7 @@ function ProximosAgendamentos({ itens, carregando, nomeMedico, onVerTodos, onAbr
                 <AcaoBtn icon={ExternalLink} titulo="Abrir na agenda" onClick={() => onAbrir(a.id)} />
               </div>
             ) : (
-              <span style={{ flexShrink: 0, fontSize: 11.5, fontWeight: 600, padding: '3px 9px', borderRadius: 99, color: st.c, background: st.b }}>{st.l}</span>
+              <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 600, padding: '3px 9px', borderRadius: 99, color: st.c, background: st.b }}>{st.l}</span>
             )}
           </div>
         )
@@ -592,7 +592,7 @@ function AcaoBtn({ icon, texto, titulo, onClick, primaria, sucesso }: {
   const [c, b, bd] = primaria ? ['#fff', T.brand.primary, T.brand.primary] : sucesso ? [T.status.success, T.status.successBg, T.status.successBg] : [T.text.muted, '#fff', T.border.default]
   return (
     <button title={titulo || texto} onClick={onClick} style={{
-      height: 30, minWidth: 30, padding: texto ? '0 10px' : 0, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      height: 30, minWidth: 30, padding: texto ? '0 10px' : 0, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center',
       gap: 6, fontSize: 12, fontWeight: 600, color: c, background: b, border: `1px solid ${bd}`, cursor: 'pointer', fontFamily: 'inherit',
     }}>
       <Icon icon={icon} size={15} />{texto}
@@ -617,9 +617,9 @@ function CidsFrequentes({ itens, carregando }: { itens: { codigo: string; descri
         return (
           <div key={c.codigo} style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
-              <span className="mono" style={{ fontSize: 11.5, color: T.text.secondary, background: T.bg.hover, padding: '2px 6px', borderRadius: 6 }}>{c.codigo}</span>
+              <span className="mono" style={{ fontSize: 12, color: T.text.secondary, background: T.bg.hover, padding: '2px 6px', borderRadius: 6 }}>{c.codigo}</span>
               <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: T.text.strong }}>{c.descricao || '—'}</span>
-              <span style={{ fontWeight: 700 }}>{c.n}</span>
+              <span style={{ fontWeight: 600 }}>{c.n}</span>
               {d !== null && d !== 0 && (
                 <span style={{ fontSize: 12, fontWeight: 600, color: d > 0 ? T.status.success : T.status.danger }}>{d > 0 ? '+' : ''}{d}%</span>
               )}
@@ -651,7 +651,7 @@ function Convenios({ itens, carregando }: { itens: { label: string; n: number }[
       <h2 style={h2}>Atendimentos por convênio</h2>
       {carregando ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <div style={{ width: 132, height: 132, borderRadius: '50%', border: '16px solid #F3F2F6', flexShrink: 0 }} />
+          <div style={{ width: 132, height: 132, borderRadius: '50%', border: '16px solid #EFF0F2', flexShrink: 0 }} />
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {[0, 1, 2, 3].map(i => <span key={i} className="c360-skel" style={{ height: 12, borderRadius: 5 }} />)}
           </div>
@@ -673,20 +673,20 @@ function Convenios({ itens, carregando }: { itens: { label: string; n: number }[
             </svg>
             <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', pointerEvents: 'none' }}>
               <div>
-                <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-.03em', lineHeight: 1 }}>{ativo ? `${ativo.pct}%` : total}</div>
-                <div style={{ fontSize: 11.5, color: T.text.quaternary, marginTop: 4 }}>{ativo ? ativo.label : 'atendimentos'}</div>
+                <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-.03em', lineHeight: 1 }}>{ativo ? `${ativo.pct}%` : total}</div>
+                <div style={{ fontSize: 12, color: T.text.quaternary, marginTop: 4 }}>{ativo ? ativo.label : 'atendimentos'}</div>
               </div>
             </div>
           </div>
           <div style={{ flex: 1, minWidth: 150, display: 'flex', flexDirection: 'column', gap: 4 }}>
             {fatias.map((f, i) => (
               <div key={f.label} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} style={{
-                display: 'flex', alignItems: 'center', gap: 9, padding: '6px 8px', borderRadius: 9, fontSize: 13,
+                display: 'flex', alignItems: 'center', gap: 9, padding: '6px 8px', borderRadius: 10, fontSize: 13,
                 background: hover === i ? T.bg.page : 'transparent', transition: 'background .15s',
               }}>
                 <span style={{ width: 8, height: 8, borderRadius: 3, flexShrink: 0, background: f.cor }} />
                 <span style={{ flex: 1, minWidth: 0, color: T.text.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.label}</span>
-                <span style={{ fontWeight: 700 }}>{f.n}</span>
+                <span style={{ fontWeight: 600 }}>{f.n}</span>
                 <span style={{ width: 34, textAlign: 'right', fontSize: 12, color: T.text.quaternary }}>{f.pct}%</span>
               </div>
             ))}

@@ -8,7 +8,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Plus, Copy, Trash2, ChevronUp, ChevronDown, GripVertical, FileText, Lock, Star, Eye, PencilLine, Info, Sparkles,
-} from 'lucide-react'
+} from '@/components/icones'
 import { supabase } from '@/lib/supabase'
 import { tokens } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
@@ -211,7 +211,7 @@ function Conteudo({ demo }: { demo: boolean }) {
       </div>
 
       {semTabela && !demo && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 12.5 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 12.5 }}>
           <Icon icon={Info} size={14} />
           Os modelos personalizados ainda não estão ativos na sua conta. Os modelos prontos do sistema funcionam normalmente.
         </div>
@@ -229,7 +229,7 @@ function Conteudo({ demo }: { demo: boolean }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <Overline style={{ padding: '0 4px' }}>Meus modelos</Overline>
             {carregando ? (
-              [1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 58, borderRadius: 12 }} />)
+              [1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 58, borderRadius: 10 }} />)
             ) : (
               <>
                 {rascunho && ehNovo(rascunho.id) && (
@@ -239,7 +239,7 @@ function Conteudo({ demo }: { demo: boolean }) {
                   <ItemLista key={m.id} m={rascunho && rascunho.id === m.id ? rascunho : m} ativo={selId === m.id} padrao={padraoId === m.id} onClick={() => abrir(m)} />
                 ))}
                 {!personalizados.length && !(rascunho && ehNovo(rascunho.id)) && (
-                  <div style={{ padding: '14px 12px', borderRadius: 12, border: `1px dashed ${T.border.strong}`, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+                  <div style={{ padding: '14px 12px', borderRadius: 10, border: `1px dashed ${T.border.strong}`, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
                     <span style={{ fontSize: 12.5, color: T.text.secondary, lineHeight: 1.5 }}>Crie um modelo do seu jeito ou duplique um do sistema para ajustar.</span>
                     <Button size="sm" variant="secondary" icon={Plus} onClick={() => novo()}>Criar modelo</Button>
                   </div>
@@ -255,7 +255,7 @@ function Conteudo({ demo }: { demo: boolean }) {
           <div style={{ padding: '16px 18px', borderBottom: `1px solid ${T.border.muted}`, display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
             <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-.015em', color: T.text.primary }}>
+                <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-.015em', color: T.text.primary }}>
                   {selecionado.nome || 'Novo modelo'}
                 </h2>
                 {selecionado.sistema && <Badge tone="neutral" icon={Lock}>Sistema</Badge>}
@@ -344,7 +344,7 @@ function Editor({ m, padrao, onAlterar, onAlterarSecao, onMover, onRemover, onAd
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Overline style={{ flex: 1 }}>Seções ({m.secoes.length})</Overline>
-          <span style={{ fontSize: 11.5, color: T.text.tertiary }}>Arraste ou use as setas para ordenar</span>
+          <span style={{ fontSize: 12, color: T.text.tertiary }}>Arraste ou use as setas para ordenar</span>
         </div>
 
         {m.secoes.length === 0 && (
@@ -363,13 +363,13 @@ function Editor({ m, padrao, onAlterar, onAlterarSecao, onMover, onRemover, onAd
             style={{
               border: `1px solid ${sobre === i && arrastando !== i ? T.brand.primary : T.border.default}`,
               background: arrastando === i ? T.bg.cardSubtle : '#fff', opacity: arrastando === i ? 0.6 : 1,
-              borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, transition: 'border-color .15s',
+              borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, transition: 'border-color .15s',
             }}>
             <div className="mp-secao-top">
               <span title="Arrastar" style={{ cursor: 'grab', color: T.text.tertiary, display: 'grid', placeItems: 'center' }}>
                 <GripVertical size={16} strokeWidth={1.6} />
               </span>
-              <span className="mono" style={{ fontSize: 11.5, color: T.text.tertiary, width: 18, textAlign: 'center' }}>{i + 1}</span>
+              <span className="mono" style={{ fontSize: 12, color: T.text.tertiary, width: 18, textAlign: 'center' }}>{i + 1}</span>
               <Input value={s.titulo} placeholder="Título da seção" onChange={e => onAlterarSecao(i, { titulo: e.target.value })}
                 style={{ flex: 1, minWidth: 0, fontWeight: 600 }} />
               <IconButton icon={ChevronUp} size={30} title="Subir" disabled={i === 0} onClick={() => onMover(i, i - 1)} style={{ opacity: i === 0 ? 0.35 : 1 }} />
@@ -394,7 +394,7 @@ function Editor({ m, padrao, onAlterar, onAlterarSecao, onMover, onRemover, onAd
         {m.secoes.length > 0 && (
           <button type="button" onClick={onAdicionar}
             style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 42, borderRadius: 12,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, height: 42, borderRadius: 10,
               border: `1px dashed ${T.border.strong}`, background: 'transparent', color: T.brand.primary,
               fontSize: 13, fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer',
             }}>
@@ -415,16 +415,16 @@ function Previa({ m }: { m: ModeloProntuario }) {
         <Icon icon={Sparkles} size={14} color={T.brand.primary} />
         Assim o prontuário gerado pela IA será organizado:
       </div>
-      <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 14, padding: '18px 20px', background: T.bg.cardSubtle, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, padding: '18px 20px', background: T.bg.cardSubtle, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, paddingBottom: 12, borderBottom: `1px solid ${T.border.muted}` }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: T.text.primary, flex: 1 }}>{m.nome || 'Novo modelo'}</span>
-          <span className="mono" style={{ fontSize: 11.5, color: T.text.tertiary }}>{new Date().toLocaleDateString('pt-BR')}</span>
+          <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary, flex: 1 }}>{m.nome || 'Novo modelo'}</span>
+          <span className="mono" style={{ fontSize: 12, color: T.text.tertiary }}>{new Date().toLocaleDateString('pt-BR')}</span>
         </div>
         {m.secoes.filter(s => s.titulo.trim()).map(s => (
           <div key={s.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: T.text.strong }}>{s.titulo}</span>
-              {!s.obrigatoria && <span style={{ fontSize: 11, color: T.text.tertiary }}>opcional</span>}
+              <span style={{ fontSize: 13, fontWeight: 600, color: T.text.strong }}>{s.titulo}</span>
+              {!s.obrigatoria && <span style={{ fontSize: 12, color: T.text.tertiary }}>opcional</span>}
             </div>
             <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.55, color: T.text.quaternary, fontStyle: 'italic' }}>
               {s.instrucao || 'A IA preenche com o que for dito sobre este tema na consulta.'}
@@ -446,14 +446,14 @@ function ItemLista({ m, ativo, padrao, sugerido, novo, onClick }: {
     <button type="button" onClick={onClick}
       style={{
         all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10,
-        padding: '10px 12px', borderRadius: 12,
+        padding: '10px 12px', borderRadius: 10,
         border: `1px solid ${ativo ? T.brand.primaryAccentSoft : T.border.default}`,
         background: ativo ? T.brand.primarySoftBg : '#fff', transition: 'background .15s, border-color .15s',
       }}
       onMouseEnter={e => { if (!ativo) e.currentTarget.style.background = T.bg.hover }}
       onMouseLeave={e => { e.currentTarget.style.background = ativo ? T.brand.primarySoftBg : '#fff' }}>
       <span style={{
-        width: 32, height: 32, borderRadius: 9, flexShrink: 0, display: 'grid', placeItems: 'center',
+        width: 32, height: 32, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center',
         background: ativo ? T.brand.primaryLight : T.bg.page, color: ativo ? T.brand.primary : T.text.secondary,
       }}><FileText size={15} strokeWidth={1.6} /></span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -461,7 +461,7 @@ function ItemLista({ m, ativo, padrao, sugerido, novo, onClick }: {
           <span style={{ fontSize: 13, fontWeight: 600, color: ativo ? T.brand.primary : T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nome}</span>
           {padrao && <Star size={12} strokeWidth={1.6} fill={T.status.warningAmber} color={T.status.warningAmber} style={{ flexShrink: 0 }} />}
         </span>
-        <span style={{ fontSize: 11.5, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 12, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {novo ? 'Rascunho' : (m.especialidade || 'Geral') + ' · ' + m.secoes.length + ' seç' + (m.secoes.length === 1 ? 'ão' : 'ões')}
         </span>
       </span>
@@ -478,7 +478,7 @@ function Esqueleto() {
   return (
     <div className="mp-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 320px) minmax(0, 1fr)', gap: 16, paddingTop: 4 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {[1, 2, 3, 4].map(i => <div key={i} className="c360-skel" style={{ height: 56, borderRadius: 12 }} />)}
+        {[1, 2, 3, 4].map(i => <div key={i} className="c360-skel" style={{ height: 56, borderRadius: 10 }} />)}
       </div>
       <div className="c360-skel" style={{ height: 360, borderRadius: 16 }} />
     </div>

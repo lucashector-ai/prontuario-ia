@@ -1,6 +1,6 @@
 'use client'
 /** Tela mostrada no lugar de um recurso que não faz parte do plano Grátis: o que falta e os planos. */
-import { Lock } from 'lucide-react'
+import { Lock } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { IconTile } from '@/components/ui'
 import { NOME_RECURSO, type Recurso } from '@/lib/planos'

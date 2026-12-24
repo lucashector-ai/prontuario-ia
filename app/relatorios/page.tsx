@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { Printer, Calendar, Users, RotateCw, Info, X, ChartColumnBig } from 'lucide-react'
+import { Printer, Calendar, Users, RotateCw, Info, X, ChartColumnBig } from '@/components/icones'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Button, Badge, EmptyState, Input, Select, SegmentedControl, Chip } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -152,7 +152,7 @@ export default function RelatoriosPage() {
 
   const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
-  if (!pronto) return <div style={{ padding: 20 }}><span className="c360-skel" style={{ display: 'block', height: 40, borderRadius: 12 }} /></div>
+  if (!pronto) return <div style={{ padding: 20 }}><span className="c360-skel" style={{ display: 'block', height: 40, borderRadius: 10 }} /></div>
 
   if (!medicos.length) {
     return (
@@ -237,7 +237,7 @@ export default function RelatoriosPage() {
       ) : (
         <div ref={raiz} className="rel-secoes" style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
           <div className="rel-print-only" style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>Relatório de gestão{medicoAtual ? ` · ${medicoAtual.nome}` : ''}</div>
+            <div style={{ fontSize: 20, fontWeight: 600 }}>Relatório de gestão{medicoAtual ? ` · ${medicoAtual.nome}` : ''}</div>
             <div style={{ fontSize: 12.5, color: T.text.quaternary }}>
               {rotuloIntervalo(intervalo)} · comparado a {rotuloIntervalo(anterior)} · gerado em {new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
             </div>

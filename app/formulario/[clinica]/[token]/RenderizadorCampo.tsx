@@ -1,6 +1,6 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { Check } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Input, Textarea } from '@/components/ui'
 import type { Campo } from '@/lib/formularios/types'
@@ -149,7 +149,7 @@ export default function RenderizadorCampo({ campo, valor, onChange }: Props) {
                     background: ativo ? tokens.brand.primarySoftBg : tokens.bg.card,
                     color: ativo ? tokens.brand.primary : tokens.text.strong,
                     fontSize: 14,
-                    fontWeight: ativo ? 700 : 600,
+                    fontWeight: ativo ? 600 : 600,
                     fontFamily: 'inherit',
                     fontVariantNumeric: 'tabular-nums',
                     cursor: 'pointer',

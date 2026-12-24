@@ -25,14 +25,14 @@ export function HipotesesCard({ hipoteses }: { hipoteses: any }) {
     <div style={{ background: 'white', borderRadius: 16, overflow: 'hidden', border: `1px solid ${tokens.bg.hoverStrong}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 20px', background: ACCENT_LIGHT }}>
         <div style={{
-          width: 26, height: 26, borderRadius: 7,
+          width: 26, height: 26, borderRadius: 8,
           background: 'white', color: ACCENT,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 13, fontWeight: 700,
+          fontSize: 13, fontWeight: 600,
         }}>
           H
         </div>
-        <span style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase' as const, letterSpacing: '0.06em', color: ACCENT }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: ACCENT }}>
           Hipóteses diagnósticas
         </span>
       </div>
@@ -47,15 +47,14 @@ export function HipotesesCard({ hipoteses }: { hipoteses: any }) {
                   width: 22, height: 22, borderRadius: '50%',
                   background: ACCENT_LIGHT, color: ACCENT,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 11, fontWeight: 700, flexShrink: 0,
+                  fontSize: 12, fontWeight: 600, flexShrink: 0,
                 }}>{i + 1}</span>
-                <span style={{ fontSize: 14, fontWeight: 700, color: tokens.text.primary }}>{h.nome}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: tokens.text.primary }}>{h.nome}</span>
                 {h.probabilidade && (
                   <span style={{
-                    fontSize: 10, fontWeight: 700,
+                    fontSize: 11.5, fontWeight: 600,
                     color: corProb.text, background: corProb.bg,
-                    padding: '3px 10px', borderRadius: 12,
-                    textTransform: 'uppercase' as const, letterSpacing: '0.04em',
+                    padding: '3px 10px', borderRadius: 10,
                   }}>
                     {corProb.label}
                   </span>

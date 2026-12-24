@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { FileText, Pencil, Trash2, Plus, Download, Sparkles, SearchX, ScrollText, Pill, Users, LockKeyhole } from 'lucide-react'
+import { FileText, Pencil, Trash2, Plus, Download, Sparkles, SearchX, ScrollText, Pill, Users, LockKeyhole } from '@/components/icones'
 import { supabase } from '@/lib/supabase'
 import { tokens } from '@/lib/design-tokens'
 import {
@@ -36,7 +36,7 @@ const ehTeleconsulta = (c: any) => !!(c.meet_link || c.sala_id)
 /** Rótulo de seção do prontuário (11.5/700 +.05em). */
 function RotuloSecao({ children }: { children: React.ReactNode }) {
   return (
-    <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.tertiary }}>
+    <span style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary }}>
       {children}
     </span>
   )
@@ -242,7 +242,7 @@ export default function Historico() {
       {toast && (
         <div style={{
           position: 'fixed', top: 24, right: 24, zIndex: 300,
-          padding: '11px 16px', borderRadius: 12,
+          padding: '11px 16px', borderRadius: 10,
           background: toast.tipo === 'ok' ? T.status.successBg : T.status.dangerBg,
           color: toast.tipo === 'ok' ? T.status.success : T.status.danger,
           fontSize: 13, fontWeight: 600, boxShadow: T.shadow.lg,
@@ -263,7 +263,7 @@ export default function Historico() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 'calc(100vh - 250px)', minHeight: 200, overflow: 'auto', scrollbarWidth: 'thin' }}>
             {carregando ? (
               [0, 1, 2, 3, 4].map(i => (
-                <div key={i} style={{ padding: '12px 14px', borderRadius: 14, border: `1px solid ${T.border.default}`, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div key={i} style={{ padding: '12px 14px', borderRadius: 12, border: `1px solid ${T.border.default}`, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div className="c360-skel" style={{ height: 14, width: '60%', borderRadius: 6 }} />
                   <div className="c360-skel" style={{ height: 11, width: '40%', borderRadius: 6 }} />
                   <div className="c360-skel" style={{ height: 11, width: '85%', borderRadius: 6 }} />
@@ -297,7 +297,7 @@ export default function Historico() {
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '18px 20px', borderBottom: `1px solid ${T.border.muted}`, flexWrap: 'wrap' }}>
                 <Avatar nome={selecionada.pacientes?.nome || 'Paciente'} size={46} />
                 <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>
+                  <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>
                     {selecionada.pacientes?.nome || 'Consulta avulsa'}
                   </span>
                   <span style={{ fontSize: 12.5, color: T.text.quaternary }}>
@@ -346,7 +346,7 @@ export default function Historico() {
                     <div key={s.key} style={{ display: 'flex', gap: 14 }}>
                       <span style={{
                         width: 30, height: 30, borderRadius: 10, background: T.brand.primarySubtle, color: T.brand.primary,
-                        display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0,
+                        display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600, flexShrink: 0,
                       }}>{s.letra}</span>
                       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <RotuloSecao>{s.titulo}</RotuloSecao>
@@ -374,7 +374,7 @@ export default function Historico() {
                             display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 10,
                             border: `1px solid ${T.border.default}`, fontSize: 13, color: T.text.primary,
                           }}>
-                            <span className="mono" style={{ fontSize: 11.5, color: T.brand.primary, fontWeight: 500 }}>{cid.codigo}</span>
+                            <span className="mono" style={{ fontSize: 12, color: T.brand.primary, fontWeight: 500 }}>{cid.codigo}</span>
                             {cid.descricao}
                           </span>
                         ))}
@@ -400,7 +400,7 @@ export default function Historico() {
 
               {abaAtiva === 'rx' && temReceita && (
                 <div style={{ padding: '18px 20px 22px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 14px', borderRadius: 12, background: T.bg.page }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 14px', borderRadius: 10, background: T.bg.page }}>
                     <span style={{
                       width: 34, height: 34, borderRadius: 10, background: '#fff', color: T.brand.primary,
                       display: 'grid', placeItems: 'center', flexShrink: 0, border: `1px solid ${T.border.default}`,
@@ -415,7 +415,7 @@ export default function Historico() {
               {abaAtiva === 'tx' && temTranscricao && (
                 <div style={{ padding: '18px 20px 22px' }}>
                   <div style={{
-                    padding: '14px 16px', borderRadius: 12, background: T.bg.cardSubtle, border: `1px solid ${T.border.muted}`,
+                    padding: '14px 16px', borderRadius: 10, background: T.bg.cardSubtle, border: `1px solid ${T.border.muted}`,
                     maxHeight: 520, overflow: 'auto',
                   }}>
                     <ConversaConsulta texto={selecionada.transcricao} compacto />
@@ -479,14 +479,14 @@ function ItemConsulta({ c, ativa, data, medico, onClick }: {
       onMouseLeave={() => setH(false)}
       style={{
         all: 'unset', cursor: 'pointer', boxSizing: 'border-box', width: '100%',
-        display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px', borderRadius: 14,
+        display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px', borderRadius: 12,
         border: `1px solid ${ativa ? T.brand.primary : h ? T.brand.primaryAccentSoft : T.border.default}`,
         background: ativa ? T.brand.primarySoftBg : '#fff', transition: 'border-color .15s, background .15s',
       }}
     >
       <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 700, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomePaciente}</span>
-        <span style={{ fontSize: 11.5, color: T.text.quaternary, whiteSpace: 'nowrap' }}>{data}</span>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomePaciente}</span>
+        <span style={{ fontSize: 12, color: T.text.quaternary, whiteSpace: 'nowrap' }}>{data}</span>
       </span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: T.text.quaternary }}>
         {primNomeMed && <span style={{ width: 7, height: 7, borderRadius: '50%', background: medico?.cor || T.brand.primary, flexShrink: 0 }} />}
@@ -494,7 +494,7 @@ function ItemConsulta({ c, ativa, data, medico, onClick }: {
       </span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         {cid && (
-          <span className="mono" style={{ fontSize: 11, fontWeight: 500, padding: '2px 6px', borderRadius: 6, background: T.brand.primarySubtle, color: T.brand.primary, flexShrink: 0 }}>{cid}</span>
+          <span className="mono" style={{ fontSize: 12, fontWeight: 500, padding: '2px 6px', borderRadius: 6, background: T.brand.primarySubtle, color: T.brand.primary, flexShrink: 0 }}>{cid}</span>
         )}
         <span style={{ fontSize: 12, color: T.text.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{resumo}</span>
       </span>
@@ -515,15 +515,15 @@ function ListaHipoteses({ hipoteses }: { hipoteses: any }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <RotuloSecao>Hipóteses diagnósticas</RotuloSecao>
-      <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${T.border.default}`, borderRadius: 12 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${T.border.default}`, borderRadius: 10 }}>
         {lista.map((h, i) => {
           const p = PROB[(h.probabilidade || '').toLowerCase()]
           return (
             <div key={i} style={{ display: 'flex', gap: 10, padding: '10px 12px', borderTop: i ? `1px solid ${T.border.muted}` : 'none' }}>
-              <span style={{ width: 22, height: 22, borderRadius: '50%', background: T.brand.primaryLight, color: T.brand.primary, display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{i + 1}</span>
+              <span style={{ width: 22, height: 22, borderRadius: '50%', background: T.brand.primaryLight, color: T.brand.primary, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 600, flexShrink: 0 }}>{i + 1}</span>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 700, color: T.text.primary }}>{h.nome}</span>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{h.nome}</span>
                   {h.probabilidade && <Badge tone={p?.tone || 'neutral'}>{p?.label || h.probabilidade}</Badge>}
                 </span>
                 {h.justificativa && <span style={{ fontSize: 12.5, color: T.text.secondary, lineHeight: 1.5 }}>{h.justificativa}</span>}
@@ -538,13 +538,13 @@ function ListaHipoteses({ hipoteses }: { hipoteses: any }) {
 
 function ItemAnexo({ icon, nome, meta, onBaixar }: { icon: any; nome: string; meta: string; onBaixar: () => void }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, border: `1px solid ${T.border.default}` }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.border.default}` }}>
       <span style={{ width: 34, height: 34, borderRadius: 10, background: T.brand.primarySubtle, color: T.brand.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
         <Icon icon={icon} size={16} />
       </span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
         <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nome}</span>
-        <span style={{ fontSize: 11.5, color: T.text.quaternary }}>{meta}</span>
+        <span style={{ fontSize: 12, color: T.text.quaternary }}>{meta}</span>
       </span>
       <IconButton icon={Download} size={32} title="Baixar" aria-label="Baixar" onClick={onBaixar} />
     </div>

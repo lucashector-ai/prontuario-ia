@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { tokens } from '@/lib/design-tokens'
 import { Button, Icon, IconButton } from '@/components/ui'
-import { MessageSquare, PanelLeftClose, Plus, Trash2 } from 'lucide-react'
+import { MessageSquare, PanelLeftClose, Plus, Trash2 } from '@/components/icones'
 import {
   listarConversas, criarConversa, listarMensagens, deletarConversa,
   type Conversa, type Mensagem,
@@ -154,7 +154,7 @@ export default function AssistenteIAPage() {
         <div className="ia-lista" style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, minHeight: 0 }}>
           <Button icon={Plus} block onClick={novaConversa}>Nova conversa</Button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 0 0 6px' }}>
-            <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: '#9A98A5' }}>Recentes</span>
+            <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: '#717176' }}>Recentes</span>
             <IconButton icon={PanelLeftClose} size={28} onClick={() => setSidebarAberta(false)} aria-label="Ocultar conversas" title="Ocultar conversas" />
           </div>
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -180,7 +180,7 @@ export default function AssistenteIAPage() {
 
       {/* Área do chat */}
       <div style={{
-        border: '1px solid ' + tokens.border.default, borderRadius: 18, minWidth: 0, minHeight: 0,
+        border: '1px solid ' + tokens.border.default, borderRadius: 16, minWidth: 0, minHeight: 0,
         display: 'flex', flexDirection: 'column', overflow: 'hidden', background: tokens.bg.card,
       }}>
         <ChatAssistente
@@ -238,7 +238,7 @@ function ItemConversa({ titulo, quando, ativa, onAbrir, onDeletar }: {
           fontSize: 13, fontWeight: 600, color: ativa ? tokens.brand.primaryDarkText : tokens.text.strong,
           whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>{titulo}</span>
-        {quando && <span style={{ fontSize: 11.5, color: tokens.text.tertiary }}>{quando}</span>}
+        {quando && <span style={{ fontSize: 12, color: tokens.text.tertiary }}>{quando}</span>}
       </span>
       <button
         type="button"

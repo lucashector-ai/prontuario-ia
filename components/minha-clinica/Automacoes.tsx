@@ -1,8 +1,8 @@
 "use client"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import type { LucideIcon } from "lucide-react"
-import { RefreshCw, CalendarCheck, Star, FileText, FileDown, Send, Lightbulb, Check, Sparkles, Clock, UserRoundCheck } from "lucide-react"
+import type { LucideIcon } from '@/components/icones'
+import { RefreshCw, CalendarCheck, Star, FileText, FileDown, Send, Lightbulb, Check, Sparkles, Clock, UserRoundCheck } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Badge, Button, Card, Icon, IconTile, SegmentedControl } from '@/components/ui'
 import { ConfiguracaoConfirmacoes } from '@/components/confirmacoes/ConfiguracaoConfirmacoes'
@@ -70,7 +70,7 @@ export function Automacoes() {
       <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
         <IconTile icon={icon} color={cor} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: "-.01em", color: T.text.primary }}>{titulo}</h3>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: "-.01em", color: T.text.primary }}>{titulo}</h3>
           <p style={{ margin: "4px 0 0", fontSize: 13, color: T.text.secondary, lineHeight: 1.55 }}>{desc}</p>
         </div>
       </div>
@@ -86,14 +86,14 @@ export function Automacoes() {
     <div style={{ display: "flex", gap: 12, padding: "14px 16px", borderRadius: 16, border: `1px solid ${T.border.default}`, background: T.bg.page }}>
       <span style={{ color: T.status.warning, display: "inline-grid", paddingTop: 1 }}><Icon icon={Lightbulb} size={16} /></span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 13, fontWeight: 700, color: T.text.strong, margin: "0 0 4px" }}>{titulo}</p>
+        <p style={{ fontSize: 13, fontWeight: 600, color: T.text.strong, margin: "0 0 4px" }}>{titulo}</p>
         <p style={{ fontSize: 12.5, color: T.text.secondary, margin: 0, lineHeight: 1.55 }}>{children}</p>
       </div>
     </div>
   )
 
   const codigo = (txt: string) => (
-    <code className="mono" style={{ background: "#fff", border: `1px solid ${T.border.default}`, padding: "1px 6px", borderRadius: 6, fontSize: 11.5, color: T.text.strong }}>{txt}</code>
+    <code className="mono" style={{ background: "#fff", border: `1px solid ${T.border.default}`, padding: "1px 6px", borderRadius: 6, fontSize: 12, color: T.text.strong }}>{txt}</code>
   )
 
   const resultadoCard = (rotulo: string, valor: React.ReactNode) => (
@@ -111,7 +111,7 @@ export function Automacoes() {
       {msg && (
         <div style={{
           position: "fixed", top: 24, right: 24, zIndex: 200, maxWidth: 400,
-          padding: "11px 16px", borderRadius: 12, display: "flex", alignItems: "center", gap: 8,
+          padding: "11px 16px", borderRadius: 10, display: "flex", alignItems: "center", gap: 8,
           background: "#fff", border: `1px solid ${T.border.default}`, boxShadow: T.shadow.lg,
           color: msg.tipo === "ok" ? T.status.success : T.status.danger, fontSize: 13, fontWeight: 600,
         }}>
@@ -189,7 +189,7 @@ export function Automacoes() {
             <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
               <IconTile icon={FileDown} color={T.data.pink} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: "-.01em", color: T.text.primary }}>Relatório mensal completo em PDF</h3>
+                <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: "-.01em", color: T.text.primary }}>Relatório mensal completo em PDF</h3>
                 <p style={{ margin: "4px 0 0", fontSize: 13, color: T.text.secondary, lineHeight: 1.55 }}>
                   Gera um PDF completo do mês atual com consultas, crescimento, diagnósticos mais frequentes, próximos agendamentos e análise por IA. Ideal para arquivar ou compartilhar com a gestão da clínica.
                 </p>
@@ -244,16 +244,16 @@ export function Automacoes() {
                   { label: "Alertas pendentes", valor: resultado.alertas_pendentes?.length ?? 0, cor: T.status.danger },
                   { label: "Novos no WhatsApp", valor: resultado.novos_pacientes_wpp ?? 0, cor: T.data.green },
                 ].map(m => (
-                  <div key={m.label} style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, padding: "14px 14px" }}>
+                  <div key={m.label} style={{ border: `1px solid ${T.border.default}`, borderRadius: 10, padding: "14px 14px" }}>
                     <p style={{ fontSize: 12.5, fontWeight: 600, color: T.text.secondary, margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
                       <span style={{ width: 7, height: 7, borderRadius: "50%", background: m.cor }} />{m.label}
                     </p>
-                    <p style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-.03em", color: T.text.primary, margin: "8px 0 0", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{m.valor}</p>
+                    <p style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-.03em", color: T.text.primary, margin: "8px 0 0", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{m.valor}</p>
                   </div>
                 ))}
               </div>
               {resultado.resumo_ia && (
-                <div style={{ marginTop: 10, display: "flex", gap: 10, background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}`, borderRadius: 12, padding: "12px 14px" }}>
+                <div style={{ marginTop: 10, display: "flex", gap: 10, background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}`, borderRadius: 10, padding: "12px 14px" }}>
                   <span style={{ color: T.brand.primary, display: "inline-grid", paddingTop: 1 }}><Icon icon={Sparkles} size={15} /></span>
                   <p style={{ fontSize: 13, color: T.text.strong, margin: 0, lineHeight: 1.55 }}>{resultado.resumo_ia}</p>
                 </div>

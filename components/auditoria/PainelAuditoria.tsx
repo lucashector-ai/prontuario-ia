@@ -8,7 +8,7 @@
  *   <PainelAuditoria demo />                     // dados de exemplo (também com ?demo=1)
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Download, ShieldCheck, ChevronLeft, ChevronRight, TriangleAlert, RotateCcw } from 'lucide-react'
+import { Download, ShieldCheck, ChevronLeft, ChevronRight, TriangleAlert, RotateCcw } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Badge, Button, Card, EmptyState, Field, Input, SearchInput, Select, Avatar, Icon } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -145,7 +145,7 @@ export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo 
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: T.text.primary }}>Registro de acessos</h3>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: T.text.primary }}>Registro de acessos</h3>
           <p style={{ margin: '4px 0 0', fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>
             Quem abriu, editou ou exportou dados de pacientes. Exigido pela LGPD e pelo CFM; os registros não podem ser alterados.
           </p>
@@ -158,7 +158,7 @@ export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo 
       {modoDemo && <Badge tone="pending" dot style={{ alignSelf: 'flex-start' }}>Modo demonstração — dados de exemplo</Badge>}
 
       {tabelaAusente && (
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 12, background: T.status.warningBg, color: T.status.warningText, fontSize: 12.5, lineHeight: 1.45 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warningText, fontSize: 12.5, lineHeight: 1.45 }}>
           <Icon icon={TriangleAlert} size={15} />
           <span>O registro de acessos ainda não está ativo na sua conta. Fale com o suporte do Clinical 360 para liberar.</span>
         </div>
@@ -223,7 +223,7 @@ export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo 
                   <p style={{ margin: '3px 0 0', fontSize: 12.5, color: T.text.secondary, overflowWrap: 'anywhere' }}>
                     {ROTULO_RECURSO[r.recurso] || r.recurso}{r.paciente_nome ? ' · ' + r.paciente_nome : ''}
                   </p>
-                  <p className="mono" style={{ margin: '3px 0 0', fontSize: 11.5, color: T.text.tertiary }}>
+                  <p className="mono" style={{ margin: '3px 0 0', fontSize: 12, color: T.text.tertiary }}>
                     {fmtDataHora(r.criado_em)}{r.ip ? ' · ' + r.ip : ''}
                   </p>
                 </div>
@@ -236,7 +236,7 @@ export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo 
               <thead>
                 <tr style={{ background: T.bg.page }}>
                   {['Quando', 'Quem', 'Ação', 'Paciente', 'IP / navegador'].map(h => (
-                    <th key={h} style={{ textAlign: 'left', padding: '10px 14px', fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.quaternary, whiteSpace: 'nowrap' }}>{h}</th>
+                    <th key={h} style={{ textAlign: 'left', padding: '10px 14px', fontSize: 12, fontWeight: 600, color: T.text.quaternary, whiteSpace: 'nowrap' }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -253,7 +253,7 @@ export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo 
                           <Avatar nome={r.usuario_nome || '?'} size={26} />
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontWeight: 600, color: T.text.primary }}>{r.usuario_nome || 'Usuário'}</div>
-                            <div style={{ fontSize: 11.5, color: T.text.quaternary }}>{ROTULO_USUARIO[r.usuario_tipo] || r.usuario_tipo}</div>
+                            <div style={{ fontSize: 12, color: T.text.quaternary }}>{ROTULO_USUARIO[r.usuario_tipo] || r.usuario_tipo}</div>
                           </div>
                         </div>
                       </td>
@@ -262,7 +262,7 @@ export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo 
                           <Badge tone={TOM_ACAO[r.acao] || 'neutral'}>{ROTULO_ACAO[r.acao] || r.acao}</Badge>
                           <span style={{ color: T.text.strong }}>{ROTULO_RECURSO[r.recurso] || r.recurso}</span>
                         </div>
-                        {det && <div style={{ marginTop: 4, fontSize: 11.5, color: T.text.quaternary, maxWidth: 280 }}>{det}</div>}
+                        {det && <div style={{ marginTop: 4, fontSize: 12, color: T.text.quaternary, maxWidth: 280 }}>{det}</div>}
                       </td>
                       <td style={{ padding: '10px 14px', verticalAlign: 'top', color: T.text.strong }}>
                         {r.paciente_id && !String(r.paciente_id).startsWith('demo') ? (
@@ -271,7 +271,7 @@ export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo 
                       </td>
                       <td style={{ padding: '10px 14px', verticalAlign: 'top' }}>
                         <div className="mono" style={{ fontSize: 12, color: T.text.secondary }}>{r.ip || '—'}</div>
-                        {r.user_agent && <div style={{ fontSize: 11.5, color: T.text.tertiary }}>{resumoUA(r.user_agent)}</div>}
+                        {r.user_agent && <div style={{ fontSize: 12, color: T.text.tertiary }}>{resumoUA(r.user_agent)}</div>}
                       </td>
                     </tr>
                   )

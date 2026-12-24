@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Activity, AlertTriangle, BellRing, HeartPulse, Megaphone, Send, Settings2, UserX, Users } from 'lucide-react'
+import { Activity, AlertTriangle, BellRing, HeartPulse, Megaphone, Send, Settings2, UserX, Users } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Button, Card, EmptyState, Field, Input, Select, Textarea } from '@/components/ui'
@@ -70,7 +70,7 @@ export default function TriagemPage() {
   return (
     <div className="c360-pagina" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {config && !triagemLigada && !demo && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12, background: T.status.infoBg, color: T.status.infoStrong, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10, background: T.status.infoBg, color: T.status.infoStrong, fontSize: 13 }}>
           <HeartPulse size={18} />
           <span style={{ flex: 1 }}>A triagem está desligada: hoje o check-in manda o paciente direto para o médico. Para ligar, vá em Minha clínica → Recepção e painel e ative “Triagem antes do médico”.</span>
           <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Ligar triagem</Button>
@@ -103,8 +103,8 @@ export default function TriagemPage() {
                 <div key={a.id} style={{ ...linha, borderTop: i === 0 ? 'none' : linha.borderTop }}>
                   <SenhaChip senha={a.senha} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 650, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.paciente?.nome?.split(' ').slice(0, 2).join(' ')}</div>
-                    <div style={{ fontSize: 11.5, color: T.text.secondary, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>espera {esperaTexto(minutosDesde(a.chegada_em, agora))} <SeloPrioridade prioridade={a.prioridade} /></div>
+                    <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.paciente?.nome?.split(' ').slice(0, 2).join(' ')}</div>
+                    <div style={{ fontSize: 12, color: T.text.secondary, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>espera {esperaTexto(minutosDesde(a.chegada_em, agora))} <SeloPrioridade prioridade={a.prioridade} /></div>
                   </div>
                   <Button size="sm" variant="secondary" onClick={() => chamar(a.id)} disabled={chamando || !!atual || !salaId}>Chamar</Button>
                 </div>
@@ -132,8 +132,8 @@ export default function TriagemPage() {
           ) : (
             <Card>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 10px', gap: 12 }}>
-                <span style={{ width: 56, height: 56, borderRadius: 18, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary }}><HeartPulse size={26} /></span>
-                <div style={{ fontSize: 18, fontWeight: 700 }}>{salaId ? `${sala?.nome} livre` : 'Escolha a sala de triagem'}</div>
+                <span style={{ width: 56, height: 56, borderRadius: 16, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary }}><HeartPulse size={26} /></span>
+                <div style={{ fontSize: 18, fontWeight: 600 }}>{salaId ? `${sala?.nome} livre` : 'Escolha a sala de triagem'}</div>
                 <div style={{ fontSize: 13.5, color: T.text.secondary, maxWidth: 420 }}>
                   {!salaId ? 'A TV chama o paciente para esta sala.' : espera.length ? `${espera.length} aguardando. O próximo é ${espera[0].paciente?.nome?.split(' ')[0] || espera[0].senha}.` : 'Quando a recepção confirmar a chegada, o paciente aparece aqui.'}
                 </div>
@@ -148,7 +148,7 @@ export default function TriagemPage() {
   )
 }
 
-const cab: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', fontSize: 13.5, fontWeight: 700, borderBottom: `1px solid ${T.border.muted}` }
+const cab: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', fontSize: 13.5, fontWeight: 600, borderBottom: `1px solid ${T.border.muted}` }
 const linha: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderTop: `1px solid ${T.border.muted}` }
 const vazio: React.CSSProperties = { padding: 14, fontSize: 13, color: T.text.tertiary }
 
@@ -192,13 +192,13 @@ function FormTriagem({ at, chamando, onRechamar, onAusente, onPronto }: { at: At
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <Card padding={0}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', padding: '16px 20px' }}>
-          <span className="mono" style={{ fontSize: 28, fontWeight: 800, color: T.brand.primary }}>{at.senha}</span>
+          <span className="mono" style={{ fontSize: 28, fontWeight: 600, color: T.brand.primary }}>{at.senha}</span>
           <div style={{ flex: 1, minWidth: 200 }}>
-            <button onClick={() => abrirFicha(at.paciente_id)} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 18, fontWeight: 700, color: T.text.primary }}>{at.paciente?.nome}</button>
+            <button onClick={() => abrirFicha(at.paciente_id)} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 18, fontWeight: 600, color: T.text.primary }}>{at.paciente?.nome}</button>
             <div style={{ fontSize: 13, color: T.text.secondary, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               {[anos !== null ? `${anos} anos` : null, at.medico?.nome, ficha?.agendamento?.motivo].filter(Boolean).join(' · ')}<SeloPrioridade prioridade={at.prioridade} />
             </div>
-            {ficha?.paciente.alergias && <div style={{ marginTop: 6, fontSize: 12.5, fontWeight: 650, color: T.status.danger, display: 'flex', gap: 6, alignItems: 'center' }}><AlertTriangle size={14} /> Alergia: {ficha.paciente.alergias}</div>}
+            {ficha?.paciente.alergias && <div style={{ marginTop: 6, fontSize: 12.5, fontWeight: 600, color: T.status.danger, display: 'flex', gap: 6, alignItems: 'center' }}><AlertTriangle size={14} /> Alergia: {ficha.paciente.alergias}</div>}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="ghost" icon={UserX} onClick={onAusente} style={{ color: T.status.danger }}>Não apareceu</Button>
@@ -230,7 +230,7 @@ function FormTriagem({ at, chamando, onRechamar, onAusente, onPronto }: { at: At
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {Array.from({ length: 11 }, (_, n) => (
                 <button key={n} onClick={() => setDor(dor === n ? null : n)} style={{
-                  width: 34, height: 34, borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 700, fontSize: 13,
+                  width: 34, height: 34, borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600, fontSize: 13,
                   border: `1px solid ${dor === n ? 'transparent' : T.border.default}`,
                   background: dor === n ? (n >= 8 ? '#F27A1A' : n >= 5 ? '#E3B008' : T.brand.primary) : '#fff', color: dor === n ? '#fff' : T.text.secondary,
                 }}>{n}</button>
@@ -241,7 +241,7 @@ function FormTriagem({ at, chamando, onRechamar, onAusente, onPronto }: { at: At
       </Card>
 
       <Card titulo="Classificação de risco">
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', borderRadius: 12, marginBottom: 12, background: `color-mix(in srgb, ${corSug.cor} 10%, #fff)` }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', borderRadius: 10, marginBottom: 12, background: `color-mix(in srgb, ${corSug.cor} 10%, #fff)` }}>
           <span style={{ width: 12, height: 12, borderRadius: '50%', background: corSug.cor, marginTop: 4, flexShrink: 0 }} />
           <div style={{ fontSize: 13 }}>
             <b>Sugestão: {corSug.label}</b> ({corSug.prazo})
@@ -253,11 +253,11 @@ function FormTriagem({ at, chamando, onRechamar, onAusente, onPronto }: { at: At
             const ativo = escolhido === r.valor
             return (
               <button key={r.valor} onClick={() => setRisco(r.valor)} style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3, padding: '10px 12px', borderRadius: 12, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
+                display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3, padding: '10px 12px', borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
                 border: `2px solid ${ativo ? r.cor : T.border.default}`, background: ativo ? `color-mix(in srgb, ${r.cor} 12%, #fff)` : '#fff',
               }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 700, color: T.text.primary }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: r.cor }} />{r.label}</span>
-                <span style={{ fontSize: 11.5, color: T.text.secondary }}>{r.descricao} · {r.prazo}</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 600, color: T.text.primary }}><span style={{ width: 10, height: 10, borderRadius: '50%', background: r.cor }} />{r.label}</span>
+                <span style={{ fontSize: 12, color: T.text.secondary }}>{r.descricao} · {r.prazo}</span>
               </button>
             )
           })}

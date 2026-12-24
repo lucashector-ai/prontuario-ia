@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Check, Circle } from 'lucide-react'
+import { Check, Circle } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 
 export interface RegrasSenha {

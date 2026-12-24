@@ -90,7 +90,7 @@ export default function BuilderCampos({ campos, onChange }: Props) {
           padding: 32,
           textAlign: 'center',
           background: tokens.bg.cardSubtle,
-          borderRadius: 12,
+          borderRadius: 10,
           fontSize: 14,
           color: tokens.text.tertiary,
         }}>
@@ -122,11 +122,11 @@ export default function BuilderCampos({ campos, onChange }: Props) {
           <div style={{
             background: '#fff',
             border: '1px solid ' + tokens.border.default,
-            borderRadius: 12,
+            borderRadius: 10,
             padding: 8,
             boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
           }}>
-            <div style={{ padding: '8px 8px 4px', fontSize: 12, fontWeight: 600, color: tokens.text.tertiary, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            <div style={{ padding: '8px 8px 4px', fontSize: 12, fontWeight: 600, color: tokens.text.tertiary, }}>
               Tipo da pergunta
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 4 }}>
@@ -173,7 +173,7 @@ export default function BuilderCampos({ campos, onChange }: Props) {
               padding: '12px',
               background: tokens.brand.primaryLight,
               border: '1.5px dashed ' + tokens.brand.primary,
-              borderRadius: 12,
+              borderRadius: 10,
               color: tokens.brand.primary,
               fontSize: 14,
               fontWeight: 600,
@@ -201,7 +201,7 @@ function ItemCampo({ campo, idx, total, expandido, onExpandir, onAtualizar, onRe
     <div style={{
       background: '#fff',
       border: '1px solid ' + (expandido ? tokens.brand.primary : tokens.border.default),
-      borderRadius: 12,
+      borderRadius: 10,
       overflow: 'hidden',
       transition: 'all 0.15s',
     }}>
@@ -226,7 +226,7 @@ function ItemCampo({ campo, idx, total, expandido, onExpandir, onAtualizar, onRe
           alignItems: 'center',
           justifyContent: 'center',
           fontSize: 12,
-          fontWeight: 700,
+          fontWeight: 600,
           flexShrink: 0,
         }}>
           {idx + 1}

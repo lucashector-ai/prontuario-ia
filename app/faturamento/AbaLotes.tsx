@@ -1,6 +1,6 @@
 'use client'
 import React, { useState } from 'react'
-import { Download, Send, Undo2, ChevronDown, ChevronRight, Layers, Pencil } from 'lucide-react'
+import { Download, Send, Undo2, ChevronDown, ChevronRight, Layers, Pencil } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Button, Card, IconButton, Modal, Field, Input, Icon } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
@@ -59,7 +59,7 @@ export function AbaLotes({ fat, abrirGuia, irPara }: { fat: Faturamento; abrirGu
               <IconButton icon={exp ? ChevronDown : ChevronRight} size={30} onClick={() => setAberto(exp ? null : l.id)} aria-label="Ver guias do lote" />
               <div style={{ flex: '1 1 200px', minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 700, color: T.text.primary }}>Lote {l.numero_lote}</span>
+                  <span style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary }}>Lote {l.numero_lote}</span>
                   <ConvenioBadge convenio={op?.nome} size="sm" />
                   <StatusLoteBadge status={l.status} />
                 </div>
@@ -71,7 +71,7 @@ export function AbaLotes({ fat, abrirGuia, irPara }: { fat: Faturamento; abrirGu
                   {l.xml_hash && <span title="Hash MD5 do epílogo TISS">Hash <span className="mono">{l.xml_hash.slice(0, 8)}…</span></span>}
                 </div>
               </div>
-              <span style={{ fontSize: 15, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: T.text.primary }}>{brl(l.valor_total)}</span>
+              <span style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: T.text.primary }}>{brl(l.valor_total)}</span>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <Button size="sm" variant="secondary" icon={Download} disabled={ocupado === l.id} onClick={() => exportar(l)}>Exportar XML</Button>
                 {l.status === 'aberto' && <Button size="sm" icon={Send} onClick={() => { setProtocolo(l.protocolo || ''); setEnvio({ lote: l, modo: 'enviar' }) }}>Marcar enviado</Button>}

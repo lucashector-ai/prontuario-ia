@@ -7,8 +7,8 @@ import {
   SquareCheckBig, Download, Upload, UserPlus, ArrowUpDown, ChevronDown, ChevronRight, Check, X,
   Trash2, Users, Phone, Mail, IdCard, Shield, Cake, Stethoscope, CalendarDays, Mic, ArrowRight,
   ChevronsLeft, ChevronLeft, ChevronsRight, CreditCard,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '@/components/icones'
+import type { LucideIcon } from '@/components/icones'
 import { ImportarPacientes } from '@/components/ImportarPacientes'
 import { tokens } from '@/lib/design-tokens'
 import {
@@ -90,6 +90,8 @@ export default function Pacientes() {
   const [carregando, setCarregando] = useState(true)
   const [mostrarForm, setMostrarForm] = useState(false)
   const [mostrarImport, setMostrarImport] = useState(false)
+  // Vindo de Primeiros passos: já abre a importação
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('importar') === '1') setMostrarImport(true) }, [])
   const [form, setForm] = useState({ nome: '', data_nascimento: '', sexo: '', telefone: '', email: '', cpf: '', convenio: '', convenio_outro: '', medico_id: '' })
   const [salvando, setSalvando] = useState(false)
   const [busca, setBusca] = useState('')
@@ -333,7 +335,7 @@ export default function Pacientes() {
   const cabecalhoTabela: React.CSSProperties = {
     display: 'grid', gridTemplateColumns: colunas, gap: 12, alignItems: 'center',
     padding: '11px 16px', background: T.bg.muted, borderBottom: `1px solid ${T.border.default}`,
-    fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.quaternary,
+    fontSize: 12, fontWeight: 600, color: T.text.quaternary,
   }
 
   return (
@@ -693,7 +695,7 @@ function ItemMenu({ ativo, onClick, children }: { ativo?: boolean; onClick: () =
       onMouseLeave={() => setH(false)}
       style={{
         width: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10,
-        padding: '9px 10px', borderRadius: 9, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+        padding: '9px 10px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
         background: h ? T.bg.hover : 'transparent', fontSize: 13, color: T.text.strong, textAlign: 'left',
       }}
     >
@@ -742,7 +744,7 @@ function LinhaPaciente({ p, colunas, idade, modoSelecao, selecionado, mostrarMed
       <span style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
         <Avatar nome={p.nome || '?'} size={36} tom={tomAvatar(p.nome || '')} src={p.foto_url} />
         <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.3 }}>
-          <span style={{ fontWeight: 700, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.nome}</span>
+          <span style={{ fontWeight: 600, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.nome}</span>
           {meta && <span style={{ fontSize: 12, color: T.text.quaternary }}>{meta}</span>}
           {compacto && (p.telefone || p.convenio) && (
             <span style={{ fontSize: 12, color: T.text.quaternary, display: 'flex', gap: 6, alignItems: 'center', marginTop: 2 }}>
@@ -817,7 +819,7 @@ function AcaoRapida({ icon, label, primaria, tone, onClick }: { icon: LucideIcon
       onMouseLeave={() => setH(false)}
       style={{
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '12px 6px',
-        borderRadius: 12, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+        borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
         background: bg, color: cor, fontSize: 12, fontWeight: 600, transition: 'background .15s',
       }}
     >
@@ -861,7 +863,7 @@ function DrawerPaciente({ p, idade, onClose, onAbrir, onConsulta, onDeletar }: {
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <Avatar nome={p.nome || '?'} size={56} tom={tomAvatar(p.nome || '')} src={p.foto_url} />
           <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>{p.nome}</span>
+            <span style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>{p.nome}</span>
             {meta && <span style={{ fontSize: 12.5, color: T.text.quaternary }}>{meta}</span>}
           </div>
         </div>

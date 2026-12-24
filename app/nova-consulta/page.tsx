@@ -9,7 +9,7 @@ import { ConsentimentoGravacao, camposConsentimento } from '@/components/atendim
 import {
   Mic, Zap, Pause, Play, Sparkles, AudioLines, CircleCheck, CircleDashed, LoaderCircle, CircleAlert,
   Copy, Download, Check, Plus, FlaskConical, FileBadge, Printer, MessageCircle, RefreshCw, TriangleAlert, Lightbulb, Target,
-} from 'lucide-react'
+} from '@/components/icones'
 import { useTranscricao } from '@/lib/transcricao/useTranscricao'
 import { useToast } from '@/components/Toast'
 import { supabase } from '@/lib/supabase'
@@ -505,7 +505,7 @@ const handleCopiar = () => {
     <Card style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <Icon icon={Sparkles} size={15} color={T.brand.primary} />
-        <h3 style={{ margin: 0, flex: 1, fontSize: 14, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>Sugestões da IA</h3>
+        <h3 style={{ margin: 0, flex: 1, fontSize: 14, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Sugestões da IA</h3>
         {carregandoSugestoes && <Icon icon={LoaderCircle} size={14} color={T.brand.primary} style={{ animation: 'spin .8s linear infinite' }} />}
       </div>
       {!modoPerfeita ? (
@@ -611,7 +611,7 @@ const handleCopiar = () => {
           <>
             {estado === 'gravando' && (
               <span style={{
-                display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 12px', borderRadius: 99, fontSize: 12.5, fontWeight: 700,
+                display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 12px', borderRadius: 99, fontSize: 12.5, fontWeight: 600,
                 background: gravandoPausado ? T.status.warningBg : T.status.dangerBg,
                 color: gravandoPausado ? T.status.warning : T.status.dangerStrong,
               }}>
@@ -640,11 +640,11 @@ const handleCopiar = () => {
         <div className={'nc-grid' + (temContexto || pacienteSelecionado?.id ? '' : ' solo')}>
           <div style={{ ...cardCentro, gap: 22 }}>
             <span style={{
-              width: 76, height: 76, borderRadius: 24, background: T.brand.primarySubtle, color: T.brand.primary,
+              width: 76, height: 76, borderRadius: 20, background: T.brand.primarySubtle, color: T.brand.primary,
               display: 'grid', placeItems: 'center', border: `1px solid ${T.brand.primaryAccentLight}`,
             }}><Icon icon={Mic} size={32} /></span>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
-              <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '-.025em', color: T.text.primary }}>Pronto para iniciar a consulta?</h2>
+              <h2 style={{ margin: 0, fontSize: 24, fontWeight: 600, letterSpacing: '-.025em', color: T.text.primary }}>Pronto para iniciar a consulta?</h2>
               <p style={{ margin: 0, fontSize: 14, color: T.text.quaternary, lineHeight: 1.6, maxWidth: 460 }}>
                 Fale normalmente com o paciente. A IA transcreve em tempo real e, ao final, gera o prontuário SOAP, sugere CIDs e hipóteses diagnósticas.
               </p>
@@ -663,7 +663,7 @@ const handleCopiar = () => {
                 onClick={handleIniciar}
                 disabled={!autorizou}
                 title={autorizou ? undefined : 'Marque que o paciente autorizou a gravação'}
-                style={{ height: 50, padding: '0 28px', borderRadius: 14, fontSize: 15, boxShadow: T.shadow.accent }}
+                style={{ height: 50, padding: '0 28px', borderRadius: 12, fontSize: 15, boxShadow: T.shadow.accent }}
               >
                 Iniciar gravação
               </Button>
@@ -695,14 +695,14 @@ const handleCopiar = () => {
 
             <div style={{ flex: 1, overflow: 'auto', padding: '20px 22px', background: T.bg.cardSubtle, display: 'flex', flexDirection: 'column', gap: 16 }}>
               {erro && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 12, background: T.status.dangerBg, color: T.status.danger, fontSize: 13 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 10, background: T.status.dangerBg, color: T.status.danger, fontSize: 13 }}>
                   <Icon icon={CircleAlert} size={16} />
                   <span style={{ flex: 1 }}>{erro}</span>
                   <Button variant="secondary" size="sm" onClick={() => { pararGravacao(); setEstado('idle') }}>Voltar</Button>
                 </div>
               )}
               {vozBaixa && !gravandoPausado && (
-                <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 13 }}>
+                <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 13 }}>
                   <Icon icon={TriangleAlert} size={16} />
                   <span>O som está chegando bem baixo. Estamos amplificando, mas aproxime o microfone se puder.</span>
                 </div>
@@ -727,11 +727,11 @@ const handleCopiar = () => {
                 icon={gravandoPausado ? Play : Pause}
                 onClick={pausarGravacao}
                 disabled={transcrevendo}
-                style={{ height: 46, flex: '1 1 140px', borderRadius: 12, fontSize: 14 }}
+                style={{ height: 46, flex: '1 1 140px', borderRadius: 10, fontSize: 14 }}
               >
                 {gravandoPausado ? 'Retomar' : 'Pausar'}
               </Button>
-              <Button onClick={handleParar} disabled={transcrevendo} style={{ height: 46, flex: '3 1 260px', borderRadius: 12, fontSize: 14 }}>
+              <Button onClick={handleParar} disabled={transcrevendo} style={{ height: 46, flex: '3 1 260px', borderRadius: 10, fontSize: 14 }}>
                 {transcrevendo
                   ? <><Icon icon={LoaderCircle} size={16} style={{ animation: 'spin 1s linear infinite' }} />Finalizando transcrição…</>
                   : <><span style={{ width: 11, height: 11, borderRadius: 3, background: '#fff' }} />Encerrar e gerar prontuário</>}
@@ -751,7 +751,7 @@ const handleCopiar = () => {
           <span style={{ width: 64, height: 64, borderRadius: 20, background: T.brand.primaryLight, color: T.brand.primary, display: 'grid', placeItems: 'center' }}>
             <Icon icon={Sparkles} size={28} active />
           </span>
-          <span style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>Gerando o prontuário…</span>
+          <span style={{ fontSize: 19, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Gerando o prontuário…</span>
           <div style={{ width: 'min(340px, 100%)', display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
             {ETAPAS_GERACAO.map((label, i) => {
               const feita = etapaGeracao > i, atual = etapaGeracao === i
@@ -779,11 +779,11 @@ const handleCopiar = () => {
       {/* ── Erro ─────────────────────────────────────────────────────────── */}
       {estado === 'erro' && (
         <div style={{ ...cardCentro, gap: 14 }}>
-          <span style={{ width: 48, height: 48, borderRadius: 15, background: T.status.dangerBg, color: T.status.danger, display: 'grid', placeItems: 'center' }}>
+          <span style={{ width: 48, height: 48, borderRadius: 16, background: T.status.dangerBg, color: T.status.danger, display: 'grid', placeItems: 'center' }}>
             <Icon icon={CircleAlert} size={22} />
           </span>
           <div>
-            <p style={{ fontSize: 14.5, fontWeight: 700, color: T.text.primary, margin: '0 0 4px' }}>Não foi possível gerar o prontuário</p>
+            <p style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary, margin: '0 0 4px' }}>Não foi possível gerar o prontuário</p>
             <p style={{ fontSize: 12.5, color: T.text.quaternary, margin: 0 }}>{erroMsg || 'Tente de novo.'}</p>
           </div>
           <Button variant="secondary" onClick={handleNovo}>Recomeçar</Button>
@@ -795,7 +795,7 @@ const handleCopiar = () => {
         <div className="nc-grid">
           <div style={{ ...cardBase, display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: `1px solid ${T.border.muted}`, flexWrap: 'wrap' }}>
-              <Badge tone="success" icon={CircleCheck} style={{ fontSize: 12.5, fontWeight: 700, padding: '6px 12px' }}>Prontuário pronto</Badge>
+              <Badge tone="success" icon={CircleCheck} style={{ fontSize: 12.5, fontWeight: 600, padding: '6px 12px' }}>Prontuário pronto</Badge>
               <span style={{ fontSize: 12.5, color: T.text.quaternary }}>
                 {[segundos > 0 ? mmss(segundos) + ' de gravação' : null, palavras + ' palavras', 'edite o texto direto nas seções'].filter(Boolean).join(' · ')}
               </span>
@@ -829,7 +829,7 @@ const handleCopiar = () => {
           <div className="nc-lateral">
             {/* Prescrição (Memed) */}
             <Card style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>Prescrição</h3>
+              <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Prescrição</h3>
               <span style={{ fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.5 }}>
                 Receita digital com validade ICP-Brasil e envio direto para a farmácia, via Memed.
               </span>
@@ -840,7 +840,7 @@ const handleCopiar = () => {
 
             {/* Documentos */}
             <Card style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <h3 style={{ margin: '0 0 2px', fontSize: 14, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>Documentos</h3>
+              <h3 style={{ margin: '0 0 2px', fontSize: 14, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Documentos</h3>
               <LinhaDocumento
                 icon={FlaskConical}
                 label="Pedido de exames"
@@ -863,7 +863,7 @@ const handleCopiar = () => {
                       <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, padding: '8px 0', borderTop: `1px solid ${T.border.muted}` }}>
                         <div style={{ minWidth: 0 }}>
                           <p style={{ fontSize: 12.5, fontWeight: 600, color: T.text.primary, margin: 0 }}>{e.nome}</p>
-                          {e.indicacao && <p style={{ fontSize: 11.5, color: T.text.quaternary, margin: '2px 0 0', lineHeight: 1.4 }}>{e.indicacao}</p>}
+                          {e.indicacao && <p style={{ fontSize: 12, color: T.text.quaternary, margin: '2px 0 0', lineHeight: 1.4 }}>{e.indicacao}</p>}
                         </div>
                         {e.urgencia && <Badge tone={e.urgencia === 'urgente' ? 'danger' : 'success'}>{e.urgencia}</Badge>}
                       </div>
@@ -877,7 +877,7 @@ const handleCopiar = () => {
                     type="number" min={1} max={30} value={diasAtestado}
                     onChange={e => setDiasAtestado(Number(e.target.value))}
                     aria-label="Dias de atestado"
-                    style={{ width: 64, minHeight: 32, height: 32, padding: '4px 8px', textAlign: 'center', fontSize: 13, borderRadius: 9 }}
+                    style={{ width: 64, minHeight: 32, height: 32, padding: '4px 8px', textAlign: 'center', fontSize: 13, borderRadius: 10 }}
                   />
                   <span style={{ fontSize: 12.5, color: T.text.secondary, flex: 1 }}>dia{diasAtestado !== 1 ? 's' : ''}</span>
                   <Button size="sm" icon={Printer} onClick={imprimirAtestado} disabled={!pacienteSelecionado && !pacienteAvulso?.nome} title={!pacienteSelecionado && !pacienteAvulso?.nome ? 'Escolha o paciente primeiro' : undefined}>Imprimir</Button>
@@ -900,7 +900,7 @@ const handleCopiar = () => {
             {/* Resumo / orientações ao paciente */}
             <Card style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <h3 style={{ margin: 0, flex: 1, fontSize: 14, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>Orientações ao paciente</h3>
+                <h3 style={{ margin: 0, flex: 1, fontSize: 14, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Orientações ao paciente</h3>
                 {resumoPaciente && (
                   <>
                     <IconButton icon={Copy} size={30} title="Copiar" aria-label="Copiar" onClick={() => { navigator.clipboard.writeText(resumoPaciente) }} />
@@ -917,7 +917,7 @@ const handleCopiar = () => {
                 </>
               ) : (
                 <>
-                  <p style={{ margin: 0, fontSize: 12.5, color: T.text.strong, lineHeight: 1.6, whiteSpace: 'pre-wrap', background: T.bg.page, borderRadius: 12, padding: '10px 12px', maxHeight: 260, overflow: 'auto' }}>
+                  <p style={{ margin: 0, fontSize: 12.5, color: T.text.strong, lineHeight: 1.6, whiteSpace: 'pre-wrap', background: T.bg.page, borderRadius: 10, padding: '10px 12px', maxHeight: 260, overflow: 'auto' }}>
                     {resumoPaciente}
                   </p>
                   <Button variant="secondary" icon={MessageCircle} onClick={() => enviarWhatsApp('resumo', resumoPaciente)} block>
@@ -942,15 +942,15 @@ const handleCopiar = () => {
             {/* Salvar / nova */}
             <Card style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {!consultaSalva ? (
-                <Button icon={Check} onClick={() => salvarConsulta(prontuario)} style={{ height: 44, borderRadius: 12, fontSize: 14 }}>
+                <Button icon={Check} onClick={() => salvarConsulta(prontuario)} style={{ height: 44, borderRadius: 10, fontSize: 14 }}>
                   Salvar no histórico
                 </Button>
               ) : editado ? (
-                <Button icon={Check} onClick={salvarAlteracoes} disabled={salvandoEdicao} style={{ height: 44, borderRadius: 12, fontSize: 14 }}>
+                <Button icon={Check} onClick={salvarAlteracoes} disabled={salvandoEdicao} style={{ height: 44, borderRadius: 10, fontSize: 14 }}>
                   {salvandoEdicao ? 'Salvando…' : 'Salvar alterações no histórico'}
                 </Button>
               ) : (
-                <span style={{ height: 44, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: T.status.success, background: T.status.successBg }}>
+                <span style={{ height: 44, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 14, fontWeight: 600, color: T.status.success, background: T.status.successBg }}>
                   <Icon icon={CircleCheck} size={16} />Salvo no histórico
                 </span>
               )}
@@ -961,7 +961,7 @@ const handleCopiar = () => {
                   pacienteConvenio={pacienteSelecionado?.convenio ?? pacientes.find((p: any) => p.id === pacienteSelecionado?.id)?.convenio}
                 />
               )}
-              <Button variant="secondary" icon={Plus} onClick={handleNovo} style={{ height: 40, borderRadius: 12 }}>Nova consulta</Button>
+              <Button variant="secondary" icon={Plus} onClick={handleNovo} style={{ height: 40, borderRadius: 10 }}>Nova consulta</Button>
             </Card>
 
             {cardContexto}
@@ -1042,7 +1042,7 @@ function SecoesModelo({ secoes, nomeModelo, onEditar }: {
       <Overline>{nomeModelo ? `Modelo · ${nomeModelo}` : 'Seções do modelo'}</Overline>
       {secoes.map((sec, i) => (
         <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: T.text.primary }}>{sec.titulo}</span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary }}>{sec.titulo}</span>
           <Textarea
             value={sec.conteudo || ''}
             onChange={e => onEditar(i, e.target.value)}

@@ -1,7 +1,7 @@
 'use client'
 /** Ficha do paciente: arquivos que ele enviou pelo portal e documentos liberados para ele. */
 import { useEffect, useState } from 'react'
-import { FileText, Paperclip, ExternalLink } from 'lucide-react'
+import { FileText, Paperclip, ExternalLink } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Card } from '@/components/ui'
 
@@ -16,7 +16,7 @@ export function ArquivosDoPaciente({ pacienteId }: { pacienteId: string }) {
   const data = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
   return (
     <Card style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: T.text.primary }}>Arquivos e documentos</h3>
+      <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: T.text.primary }}>Arquivos e documentos</h3>
       {d.anexos.map(a => (
         <a key={a.id} href={a.url || undefined} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: T.text.primary, textDecoration: 'none', padding: '6px 0' }}>
           <Paperclip size={15} color={T.brand.primary} />

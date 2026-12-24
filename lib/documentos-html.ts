@@ -66,7 +66,7 @@ export function paginaDocumento(titulo: string, d: DadosDocumento, corpo: string
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/><title>${esc(titulo)} — ${esc(d.paciente.nome)}</title>
 <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#111;padding:56px;max-width:760px;margin:0 auto;font-size:14px;line-height:1.8}
 @page{size:A4;margin:18mm}@media print{.no-print{display:none!important}body{padding:0}}
-.btn{position:fixed;top:20px;right:20px;padding:10px 20px;background:#5B3FD0;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600}
+.btn{position:fixed;top:20px;right:20px;padding:10px 20px;background:#3F6BDA;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600}
 .cab{text-align:center;border-bottom:2px solid #111;padding-bottom:16px;margin-bottom:28px}
 .cab .clin{font-size:16px;font-weight:700}.cab .info{font-size:11.5px;color:#444;line-height:1.5}
 h1{font-size:17px;letter-spacing:.12em;text-transform:uppercase;text-align:center;margin:0 0 22px}

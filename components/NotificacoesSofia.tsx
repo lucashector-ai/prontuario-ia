@@ -76,7 +76,7 @@ export function NotificacoesSofia({ medicoId }: { medicoId: string }) {
             position: 'absolute', top: 4, right: 4,
             minWidth: 16, height: 16, padding: '0 5px',
             background: tokens.status.danger, color: 'white',
-            borderRadius: 10, fontSize: 10, fontWeight: 700,
+            borderRadius: 10, fontSize: 11.5, fontWeight: 600,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             {notificacoes.length > 9 ? '9+' : notificacoes.length}
@@ -92,15 +92,15 @@ export function NotificacoesSofia({ medicoId }: { medicoId: string }) {
           />
           <div style={{
             position: 'absolute', top: 44, right: 0, width: 340,
-            background: 'white', borderRadius: 12,
+            background: 'white', borderRadius: 10,
             boxShadow: '0 10px 40px rgba(0,0,0,0.12)',
             zIndex: 100, overflow: 'hidden',
           }}>
             <div style={{ padding: '14px 16px', borderBottom: `1px solid ${tokens.bg.hoverStrong}` }}>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: tokens.text.primary }}>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: tokens.text.primary }}>
                 Notificações da Sofia
               </p>
-              <p style={{ margin: '2px 0 0', fontSize: 11, color: tokens.text.tertiary }}>
+              <p style={{ margin: '2px 0 0', fontSize: 12, color: tokens.text.tertiary }}>
                 {notificacoes.length === 0 ? 'Tudo em dia 💜' : `${notificacoes.length} novas`}
               </p>
             </div>
@@ -131,11 +131,11 @@ export function NotificacoesSofia({ medicoId }: { medicoId: string }) {
                           {n.titulo}
                         </p>
                         {n.descricao && (
-                          <p style={{ margin: '2px 0 0', fontSize: 11, color: tokens.text.secondary }}>
+                          <p style={{ margin: '2px 0 0', fontSize: 12, color: tokens.text.secondary }}>
                             {n.descricao}
                           </p>
                         )}
-                        <p style={{ margin: '4px 0 0', fontSize: 10, color: tokens.text.tertiary }}>
+                        <p style={{ margin: '4px 0 0', fontSize: 11.5, color: tokens.text.tertiary }}>
                           {new Date(n.criada_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                         </p>
                       </div>

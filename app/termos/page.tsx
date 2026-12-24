@@ -47,7 +47,7 @@ export default function TermosPage() {
 
       <section className="termos-section" style={{ background: tokens.bg.page, borderBottom: `1px solid ${tokens.neutral[150]}` }}>
         <div style={{ maxWidth: 760, margin: '0 auto' }}>
-          <p style={{ fontSize: 12, fontWeight: 700, color: tokens.brand.primary, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 12px' }}>Termos de Uso</p>
+          <p style={{ fontSize: 12, fontWeight: 600, color: tokens.brand.primary, margin: '0 0 12px' }}>Termos de Uso</p>
           <h1 style={{ fontSize: 38, fontWeight: 500, letterSpacing: '-0.03em', lineHeight: 1.1, margin: '0 0 14px', color: tokens.neutral[900] }}>
             As regras para usar o Clinical 360.
           </h1>
@@ -283,7 +283,10 @@ export default function TermosPage() {
             Estes Termos, em conjunto com a <a href="/privacidade">Política de Privacidade</a>, constituem o acordo integral entre as partes em relação ao uso da plataforma, prevalecendo sobre quaisquer entendimentos anteriores, verbais ou escritos.
           </p>
 
-          <h2>18. Contato</h2>
+          <h2>18. Créditos</h2>
+          <p>Ícones Solar, por <a href="https://www.figma.com/community/file/1166831539721848736" target="_blank" rel="noreferrer">480 Design</a>, sob a licença CC BY 4.0.</p>
+
+          <h2>19. Contato</h2>
           <p>
             Dúvidas sobre estes Termos podem ser encaminhadas para <a href="mailto:privacidade@clinical360.app">privacidade@clinical360.app</a>.
           </p>

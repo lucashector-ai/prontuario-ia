@@ -83,3 +83,31 @@ export function lerToken(token?: string | null): TokenDecodificado | null {
     return null
   }
 }
+
+// ── Link de "Esqueci a senha" ────────────────────────────────────────────
+// Assinado com uma chave derivada: nunca vale como sessão. `marca` é um resumo da senha atual,
+// então o link deixa de valer assim que a senha muda (uso único), sem precisar de tabela.
+export const VALIDADE_LINK_SENHA_S = 3600
+
+export async function assinarLinkSenha(email: string, marca: string): Promise<string> {
+  const s = segredo()
+  if (!s) throw new Error('SUPABASE_JWT_SECRET não configurado')
+  const dados = b64url(JSON.stringify({ email, marca, exp: Math.floor(Date.now() / 1000) + VALIDADE_LINK_SENHA_S }))
+  return `${dados}.${b64url(new Uint8Array(await crypto.subtle.sign('HMAC', await chave(s + ':trocar-senha'), enc.encode(dados))))}`
+}
+
+export async function lerLinkSenha(token?: string | null): Promise<{ email: string; marca: string } | null> {
+  const s = segredo()
+  const [dados, assinatura, resto] = (token || '').split('.')
+  if (!s || !dados || !assinatura || resto !== undefined) return null
+  try {
+    if (!await crypto.subtle.verify('HMAC', await chave(s + ':trocar-senha'), deB64url(assinatura), enc.encode(dados))) return null
+    const c = JSON.parse(new TextDecoder().decode(deB64url(dados)))
+    return c.email && c.marca && c.exp * 1000 > Date.now() ? { email: c.email, marca: c.marca } : null
+  } catch { return null }
+}
+
+/** Resumo curto da senha guardada, para o link valer uma vez só. */
+export async function marcaDaSenha(hashes: string[]): Promise<string> {
+  return b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(hashes.join('|'))))).slice(0, 22)
+}

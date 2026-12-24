@@ -8,7 +8,7 @@
  *   <ResumoPreConsulta pacienteId="x" medicoId="y" demo />   // dados de exemplo, sem rede
  */
 import React, { useCallback, useEffect, useState } from 'react'
-import { Sparkles, RefreshCw, TriangleAlert, MessageCircleQuestion, Circle, CircleAlert } from 'lucide-react'
+import { Sparkles, RefreshCw, TriangleAlert, MessageCircleQuestion, Circle, CircleAlert } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Icon, Overline, Badge } from '@/components/ui'
 import type { RespostaResumoPreConsulta } from '@/app/api/resumo-pre-consulta/tipos'
@@ -92,18 +92,18 @@ export function ResumoPreConsulta({ pacienteId, medicoId, demo, style }: Props) 
       {/* Cabeçalho */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{
-          width: 30, height: 30, borderRadius: 9, flexShrink: 0, display: 'grid', placeItems: 'center',
+          width: 30, height: 30, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center',
           background: T.brand.primarySubtle, color: T.brand.primary, border: `1px solid ${T.brand.primaryAccentLight}`,
         }}><Icon icon={Sparkles} size={15} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>Antes da consulta</h3>
-          <span style={{ fontSize: 11.5, color: T.text.quaternary }}>
+          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Antes da consulta</h3>
+          <span style={{ fontSize: 12, color: T.text.quaternary }}>
             {carregando ? 'Lendo o histórico…' : dados?.fonte === 'dados' ? 'Resumo dos dados (IA indisponível)' : dados?.fonte === 'primeira' ? 'Sem histórico' : hora ? 'Resumo da IA · ' + hora : 'Resumo da IA'}
           </span>
         </div>
         <button type="button" onClick={() => carregar(true)} disabled={carregando} title="Atualizar resumo"
           style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderRadius: 9,
+            display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderRadius: 10,
             border: `1px solid ${T.border.default}`, background: '#fff', color: T.text.muted, fontSize: 12, fontWeight: 600,
             fontFamily: 'inherit', cursor: carregando ? 'default' : 'pointer', opacity: carregando ? 0.6 : 1, flexShrink: 0,
           }}>
@@ -143,7 +143,7 @@ export function ResumoPreConsulta({ pacienteId, medicoId, demo, style }: Props) 
 
           {r.alertas.length > 0 && (
             <div style={{
-              display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 12,
+              display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 10,
               background: T.status.dangerBg, border: `1px solid ${T.status.dangerLight}`,
             }}>
               {r.alertas.map((a, i) => (

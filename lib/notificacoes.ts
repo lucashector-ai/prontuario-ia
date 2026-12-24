@@ -7,8 +7,8 @@
  *   const mais = await listarNotificacoes({ filtro: 'todas', antes: pg.cursor })
  *   await marcarNotificacao(id, false)   // volta para não lida
  */
-import type { LucideIcon } from 'lucide-react'
-import { AlarmClock, Bell, DoorOpen, Siren, CalendarClock, CalendarCheck, CalendarX, ClipboardCheck, ListChecks, RefreshCw, Sun, Video } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
+import { AlarmClock, Bell, DoorOpen, Siren, CalendarClock, CalendarCheck, CalendarX, ClipboardCheck, ListChecks, RefreshCw, Sun, Video } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { ehDemo } from '@/lib/demo'
 

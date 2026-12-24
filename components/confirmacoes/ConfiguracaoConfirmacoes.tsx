@@ -5,7 +5,7 @@
  * e mostra os números dos últimos 30 dias. `?demo=1` usa dados de exemplo e não grava.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { BellRing, CalendarCheck, CalendarClock, CheckCircle2, Clock, Hourglass, MessageCircle, RotateCcw, Send, TriangleAlert, UserX } from 'lucide-react'
+import { BellRing, CalendarCheck, CalendarClock, CheckCircle2, Clock, Hourglass, MessageCircle, RotateCcw, Send, TriangleAlert, UserX } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase'
 import { Badge, Button, Card, Field, Icon, IconTile, ProgressBar, SegmentedControl, Select, Switch, Textarea } from '@/components/ui'
@@ -160,7 +160,7 @@ export function ConfiguracaoConfirmacoes() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {aviso && (
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 14px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 12.5, fontWeight: 600 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 14px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 12.5, fontWeight: 600 }}>
           <Icon icon={TriangleAlert} size={15} />{aviso}
         </div>
       )}
@@ -209,7 +209,7 @@ export function ConfiguracaoConfirmacoes() {
               <span style={{ fontSize: 12, color: T.text.quaternary, marginRight: 2 }}>Inserir</span>
               {PLACEHOLDERS.map(p => (
                 <button key={p} type="button" className="mono" onClick={() => set(chaveModelo, config[chaveModelo] + p)} style={{
-                  fontSize: 11.5, padding: '3px 8px', borderRadius: 8, cursor: 'pointer', fontFamily: undefined,
+                  fontSize: 12, padding: '3px 8px', borderRadius: 8, cursor: 'pointer', fontFamily: undefined,
                   border: `1px solid ${T.border.default}`, background: '#fff', color: T.text.strong,
                 }}>{p}</button>
               ))}
@@ -230,8 +230,8 @@ export function ConfiguracaoConfirmacoes() {
           </div>
 
           {/* Pré-visualização estilo WhatsApp */}
-          <div style={{ borderRadius: 14, background: T.bg.chatBg, border: `1px solid ${T.border.default}`, padding: 14, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.tertiary }}>Pré-visualização</span>
+          <div style={{ borderRadius: 12, background: T.bg.chatBg, border: `1px solid ${T.border.default}`, padding: 14, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary }}>Pré-visualização</span>
             <div style={{ alignSelf: 'flex-start', maxWidth: '92%', background: '#fff', borderRadius: '4px 12px 12px 12px', boxShadow: '0 1px 1px rgba(0,0,0,.06)', overflow: 'hidden' }}>
               <p style={{ margin: 0, padding: '8px 10px', fontSize: 13, lineHeight: 1.45, color: T.text.chatPrimary, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                 {previa || <span style={{ color: T.text.tertiary }}>Mensagem vazia</span>}
@@ -260,11 +260,11 @@ export function ConfiguracaoConfirmacoes() {
                 { label: 'Sem resposta', valor: estat.sem_resposta, icon: Hourglass, cor: T.data.orange },
                 { label: 'Faltas', valor: estat.faltas, icon: UserX, cor: T.data.pink },
               ]).map(m => (
-                <div key={m.label} style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, padding: 12, display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <div key={m.label} style={{ border: `1px solid ${T.border.default}`, borderRadius: 10, padding: 12, display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                   <IconTile icon={m.icon} color={m.cor} size={32} radius={10} />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 12, color: T.text.secondary, fontWeight: 600 }}>{m.label}</div>
-                    <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-.02em', color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{m.valor}</div>
+                    <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-.02em', color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{m.valor}</div>
                   </div>
                 </div>
               ))}
@@ -274,7 +274,7 @@ export function ConfiguracaoConfirmacoes() {
                 <span style={{ fontSize: 13, fontWeight: 600, color: T.text.strong, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <Icon icon={BellRing} size={14} color={T.brand.primary} />Taxa de comparecimento
                 </span>
-                <span style={{ fontSize: 18, fontWeight: 700, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 18, fontWeight: 600, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>
                   {estat.taxa_comparecimento === null ? '—' : estat.taxa_comparecimento + '%'}
                 </span>
               </div>

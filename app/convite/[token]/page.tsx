@@ -2,11 +2,8 @@
 /** Convite da equipe: a pessoa abre o link, vê a clínica e cria a própria senha. */
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Eye, EyeOff, UserPlus, CircleAlert } from 'lucide-react'
-import { tokens as T } from '@/lib/design-tokens'
-import { TelaAcesso } from '@/components/TelaAcesso'
-import { Button, Field, Input } from '@/components/ui'
-import { SenhaStrength, senhaEhForte } from '@/components/SenhaStrength'
+import { senhaEhForte } from '@/components/SenhaStrength'
+import { TelaAzul, TituloAzul, ColunaAzul, CampoAzul, AcaoAzul, LinkAzul, AvisoAzul, RegrasDaSenha } from '@/components/azul'
 import { guardarToken } from '@/lib/sessao'
 import { NOME_CARGO } from '@/lib/cargos'
 import { primeiroNome } from '@/lib/nome'
@@ -18,7 +15,7 @@ export default function ConvitePage() {
   const [erro, setErro] = useState('')
   const [senha, setSenha] = useState('')
   const [confirma, setConfirma] = useState('')
-  const [ver, setVer] = useState(false)
+  const [aceitou, setAceitou] = useState(false)
   const [salvando, setSalvando] = useState(false)
 
   useEffect(() => {
@@ -29,9 +26,9 @@ export default function ConvitePage() {
     }).catch(() => setErro('Sem conexão com a internet. Confira e tente de novo.'))
   }, [token])
 
-  async function criar() {
-    setErro('')
-    if (!senhaEhForte(senha)) return setErro('A senha ainda não atende aos critérios abaixo.')
+  async function criar(e: React.FormEvent) {
+    e.preventDefault(); setErro('')
+    if (!senhaEhForte(senha)) return setErro('A senha ainda não atende a todas as regras.')
     if (senha !== confirma) return setErro('As senhas não são iguais.')
     setSalvando(true)
     try {
@@ -48,36 +45,35 @@ export default function ConvitePage() {
 
   if (!dados) {
     return (
-      <TelaAcesso titulo={erro ? 'Convite indisponível' : 'Abrindo o convite…'} descricao={erro || 'Só um instante.'}
-        icone={<CircleAlert size={22} strokeWidth={1.6} />} tomIcone={erro ? 'danger' : undefined}>
-        {erro && <Button block onClick={() => router.push('/login')}>Ir para o login</Button>}
-      </TelaAcesso>
+      <TelaAzul>
+        <TituloAzul largura="7em" apoio={erro || 'Só um instante.'}>{erro ? 'Este convite não abriu' : 'Abrindo o convite'}</TituloAzul>
+        <ColunaAzul>{erro && <AcaoAzul tom="branca" larga seta href="/login">Ir para o login</AcaoAzul>}</ColunaAzul>
+      </TelaAzul>
     )
   }
 
+  const papel = (NOME_CARGO[dados.cargo] || 'Médico').toLowerCase()
+  if (!aceitou) {
+    return (
+      <TelaAzul rodape={<span>Convite para {dados.email}</span>}>
+        <TituloAzul largura="10em" apoio={`${primeiroNome(dados.nome, 'Olá')}, o seu acesso é de ${papel}.`}>{dados.clinica || 'Uma clínica'} convidou você para a equipe</TituloAzul>
+        <ColunaAzul>
+          <AcaoAzul tom="branca" larga seta onClick={() => setAceitou(true)}>Aceitar convite</AcaoAzul>
+          <LinkAzul href="/">Conhecer o Clinical 360</LinkAzul>
+        </ColunaAzul>
+      </TelaAzul>
+    )
+  }
   return (
-    <TelaAcesso
-      titulo={`Olá, ${primeiroNome(dados.nome, '')}!`}
-      descricao={`${dados.clinica || 'A clínica'} convidou você para o Clinical 360 como ${(NOME_CARGO[dados.cargo] || 'Médico').toLowerCase()}. Crie sua senha para entrar.`}
-      icone={<UserPlus size={22} strokeWidth={1.6} />}
-    >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <Field label="Seu email (login)"><Input value={dados.email} disabled style={{ minHeight: 44 }} /></Field>
-        <Field label="Crie uma senha">
-          <div style={{ position: 'relative' }}>
-            <Input type={ver ? 'text' : 'password'} value={senha} onChange={e => setSenha(e.target.value)} autoComplete="new-password" autoFocus style={{ minHeight: 44, paddingRight: 42 }} />
-            <button type="button" onClick={() => setVer(v => !v)} aria-label={ver ? 'Ocultar senha' : 'Mostrar senha'} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: T.text.tertiary, display: 'flex' }}>
-              {ver ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-          <SenhaStrength senha={senha} />
-        </Field>
-        <Field label="Repita a senha">
-          <Input type={ver ? 'text' : 'password'} value={confirma} onChange={e => setConfirma(e.target.value)} autoComplete="new-password" style={{ minHeight: 44 }} onKeyDown={e => { if (e.key === 'Enter') criar() }} />
-        </Field>
-        {erro && <div style={{ padding: '10px 12px', borderRadius: 12, background: T.status.dangerBg, color: T.status.danger, fontSize: 13 }}>{erro}</div>}
-        <Button size="lg" block onClick={criar} disabled={salvando}>{salvando ? 'Entrando…' : 'Criar senha e entrar'}</Button>
-      </div>
-    </TelaAcesso>
+    <TelaAzul rodape={<LinkAzul onClick={() => { setErro(''); setAceitou(false) }}>Voltar</LinkAzul>}>
+      <TituloAzul largura="6em" apoio={<>Você vai entrar com <strong style={{ fontWeight: 600 }}>{dados.email}</strong>.</>}>Crie a sua senha</TituloAzul>
+      <ColunaAzul onSubmit={criar}>
+        {erro && <AvisoAzul>{erro}</AvisoAzul>}
+        <CampoAzul claro rotulo="Nova senha" type="password" autoComplete="new-password" autoFocus value={senha} onChange={e => setSenha(e.target.value)} />
+        <CampoAzul rotulo="Repita a senha" type="password" autoComplete="new-password" value={confirma} erro={!!confirma && senha !== confirma} onChange={e => setConfirma(e.target.value)} />
+        <RegrasDaSenha senha={senha} />
+        <AcaoAzul type="submit" carregando={salvando}>{salvando ? 'Entrando…' : 'Entrar na equipe'}</AcaoAzul>
+      </ColunaAzul>
+    </TelaAzul>
   )
 }

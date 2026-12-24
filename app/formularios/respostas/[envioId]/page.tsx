@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { ArrowLeft, CalendarCheck, Clock, FileText, FileX, Mail, Phone, Sparkles } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, Clock, FileText, FileX, Mail, Phone, Sparkles } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Button, Card, EmptyState, Icon, IconTile } from '@/components/ui'
 import { usePageHeader } from '@/components/shell/header-context'
@@ -186,7 +186,7 @@ export default function VerRespostaPage() {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <IconTile icon={Sparkles} size={30} radius={9} />
-                <span style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>Resumo gerado por IA</span>
+                <span style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>Resumo gerado por IA</span>
               </div>
               {resposta?.resumo_ia ? (
                 <div style={{ fontSize: 13.5, lineHeight: 1.6, whiteSpace: 'pre-wrap', color: T.text.strong }}>
@@ -208,7 +208,7 @@ export default function VerRespostaPage() {
             {/* Respostas detalhadas */}
             <Card padding={0} style={{ overflow: 'hidden' }}>
               <div style={{ padding: '16px 18px', display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>
+                <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>
                   Respostas completas
                 </h3>
                 <span style={{ fontSize: 12.5, color: T.text.quaternary }}>{template.campos.length} perguntas</span>

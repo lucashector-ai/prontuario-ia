@@ -1,5 +1,5 @@
-import type { LucideIcon } from 'lucide-react'
-import { ClipboardList, FilePenLine, ListChecks, MessageSquareHeart, FileText } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
+import { ClipboardList, FilePenLine, ListChecks, MessageSquareHeart, FileText } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import type { Template } from '@/lib/formularios/types'
 

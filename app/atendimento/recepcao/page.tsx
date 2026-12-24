@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   AlarmClock, ArrowUpDown, CalendarPlus, MonitorSpeaker, Check, CheckCheck, Clock, DoorOpen, Hourglass, Megaphone, MessageCircle, Ticket, MonitorPlay, Printer, RotateCcw, Settings2, Stethoscope, UserCheck, UserPlus, UserX, Users, XCircle,
-} from 'lucide-react'
+} from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Badge, Button, Card, EmptyState, Field, IconButton, Input, KpiCard, Modal, ModalAcoes, SearchInput, SegmentedControl, Select } from '@/components/ui'
@@ -133,7 +133,7 @@ export default function RecepcaoPage() {
       </div>
 
       {semSetores && !demo && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12, background: T.status.infoBg, color: T.status.infoStrong, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10, background: T.status.infoBg, color: T.status.infoStrong, fontSize: 13 }}>
           <MonitorPlay size={18} />
           <span style={{ flex: 1 }}>Cadastre a sala de espera e os consultórios para usar o painel de chamada na TV.</span>
           <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Configurar</Button>
@@ -144,7 +144,7 @@ export default function RecepcaoPage() {
       {!!fila?.avisos?.length && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {fila.avisos.map(a => (
-            <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 12, background: '#FEF3C7', color: '#713F12', fontSize: 13 }}>
+            <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 10, background: '#FEF3C7', color: '#713F12', fontSize: 13 }}>
               <AlarmClock size={16} />
               <span style={{ flex: 1 }}><b>Na TV:</b> {a.texto} <span style={{ opacity: .7 }}>· até {horaCurta(a.expira_em)}</span></span>
               <Button size="sm" variant="ghost" onClick={async () => { try { await retirarAviso(a.id); avisarFila(); recarregar() } catch (e: any) { notificar(e.message, 'erro') } }}>Retirar</Button>
@@ -184,11 +184,11 @@ export default function RecepcaoPage() {
             return (
               <div key={e.id} style={{ ...linha, borderTop: i === 0 ? 'none' : linha.borderTop }}>
                 <div style={{ width: 54, flexShrink: 0 }}>
-                  <div className="mono" style={{ fontSize: 15, fontWeight: 700 }}>{horaCurta(e.data_hora)}</div>
-                  {atraso > 15 && <div style={{ fontSize: 11, color: T.status.danger, fontWeight: 600 }}>{atraso < 120 ? `+${esperaTexto(atraso)}` : 'atrasado'}</div>}
+                  <div className="mono" style={{ fontSize: 15, fontWeight: 600 }}>{horaCurta(e.data_hora)}</div>
+                  {atraso > 15 && <div style={{ fontSize: 12, color: T.status.danger, fontWeight: 600 }}>{atraso < 120 ? `+${esperaTexto(atraso)}` : 'atrasado'}</div>}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 650, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                     <NomePaciente id={e.paciente?.id} nome={e.paciente?.nome} />
                     {anos !== null && <span style={{ fontSize: 12, color: T.text.tertiary, fontWeight: 500 }}>{anos} anos</span>}
                     <SeloPrioridade prioridade={prioridadePelaIdade(e.paciente?.data_nascimento)} />
@@ -265,9 +265,9 @@ export default function RecepcaoPage() {
   )
 }
 
-const kbd: React.CSSProperties = { fontSize: 11, border: `1px solid ${T.border.default}`, borderRadius: 6, padding: '1px 6px', background: T.bg.page, color: T.text.secondary, fontFamily: 'inherit' }
+const kbd: React.CSSProperties = { fontSize: 12, border: `1px solid ${T.border.default}`, borderRadius: 6, padding: '1px 6px', background: T.bg.page, color: T.text.secondary, fontFamily: 'inherit' }
 function Secao({ titulo }: { titulo: string }) {
-  return <div style={{ padding: '10px 16px 4px', fontSize: 11.5, fontWeight: 700, color: T.text.tertiary, textTransform: 'uppercase', letterSpacing: '.06em' }}>{titulo}</div>
+  return <div style={{ padding: '10px 16px 4px', fontSize: 12, fontWeight: 600, color: T.text.tertiary, }}>{titulo}</div>
 }
 
 function LinhaNaClinica({ a, agora, posicao, children }: { a: Atendimento; agora: number; posicao?: number; children?: React.ReactNode }) {
@@ -275,7 +275,7 @@ function LinhaNaClinica({ a, agora, posicao, children }: { a: Atendimento; agora
     <div style={{ ...linha, borderTop: 'none', padding: '10px 16px' }}>
       <SenhaChip senha={a.senha} destaque={a.status === 'chamado'} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 650, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ fontSize: 14, fontWeight: 600, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <NomePaciente id={a.paciente_id} nome={a.paciente?.nome} /> <SeloRisco risco={a.risco} /> <SeloPrioridade prioridade={a.prioridade} />
         </div>
         <div style={{ fontSize: 12.5, color: T.text.secondary, marginTop: 2 }}>
@@ -325,7 +325,7 @@ function ModalCheckin({ esperado, onClose, onPronto }: { esperado: Esperado; onC
       <div style={{ fontSize: 13.5, color: T.text.secondary, marginBottom: 14 }}>
         <b style={{ color: T.text.primary }}>{p?.nome}</b> · {esperado.medico?.nome} · {horaCurta(esperado.data_hora)}{esperado.motivo ? ` · ${esperado.motivo}` : ''}
       </div>
-      <div style={{ fontSize: 12, fontWeight: 700, color: T.text.tertiary, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>Conferir dados</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, marginBottom: 8 }}>Conferir dados</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginBottom: 16 }}>
         <Field label="Celular"><Input value={telefone} onChange={e => setTelefone(e.target.value)} placeholder="(11) 98765-4321" inputMode="tel" /></Field>
         <Field label="Convênio"><Input value={convenio} onChange={e => setConvenio(e.target.value)} placeholder="Particular" /></Field>

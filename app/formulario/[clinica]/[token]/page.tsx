@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import type { LucideIcon } from 'lucide-react'
-import { CircleAlert, CircleCheck, Link2Off, Send } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
+import { CircleAlert, CircleCheck, Link2Off, Send } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Button, IconTile, ProgressBar } from '@/components/ui'
 import { CascaPublica, Spinner, cartaoPublico } from '@/components/publico/CascaPublica'
@@ -130,7 +130,7 @@ export default function FormularioPublicoPage() {
               {dados.medico.especialidade && ' · ' + dados.medico.especialidade}
             </div>
           )}
-          <h1 style={{ fontSize: 20, fontWeight: 700, color: T.text.primary, margin: 0, letterSpacing: '-.01em', lineHeight: 1.25 }}>
+          <h1 style={{ fontSize: 20, fontWeight: 600, color: T.text.primary, margin: 0, letterSpacing: '-.01em', lineHeight: 1.25 }}>
             {dados.template.nome}
           </h1>
           {dados.template.descricao && (
@@ -211,7 +211,7 @@ function TelaInfo({ icone, tom, titulo, descricao, clinica }: {
           color={ok ? T.status.success : T.status.danger}
           style={{ marginBottom: 10, background: ok ? T.status.successBg : T.status.dangerBg }}
         />
-        <h2 style={{ fontSize: 20, fontWeight: 700, color: T.text.primary, margin: 0, letterSpacing: '-.01em' }}>
+        <h2 style={{ fontSize: 20, fontWeight: 600, color: T.text.primary, margin: 0, letterSpacing: '-.01em' }}>
           {titulo}
         </h2>
         {descricao && (

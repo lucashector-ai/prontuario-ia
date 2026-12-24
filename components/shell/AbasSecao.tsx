@@ -29,13 +29,13 @@ export function AbasSecao({ abas }: { abas: Aba[] }) {
   const visiveis = abas.filter(a => !(a.so === 'gestor' && !perfil.gestor) && !(a.so === 'clinico' && perfil.apoio))
   if (visiveis.length < 2) return null
   return (
-    <nav aria-label="Seções" style={{ display: 'flex', gap: 2, padding: '0 14px', borderBottom: `1px solid ${T.border.default}`, overflowX: 'auto', scrollbarWidth: 'none' }}>
+    <nav aria-label="Seções" className="c360-abas" style={{ display: 'flex', gap: 2, padding: 2, margin: '20px 20px 0 24px', width: 'fit-content', maxWidth: 'calc(100% - 44px)', boxSizing: 'border-box', borderRadius: 10, background: 'rgba(20,30,50,0.042)', overflowX: 'auto', scrollbarWidth: 'none' }}>
       {visiveis.map(a => {
         const ativa = a.href === pathname
         return (
           <Link key={a.href} href={a.href + demo} aria-current={ativa ? 'page' : undefined} style={{
-            padding: '12px 12px 10px', fontSize: 13.5, fontWeight: ativa ? 700 : 600, whiteSpace: 'nowrap', textDecoration: 'none',
-            color: ativa ? T.brand.primary : T.text.secondary, borderBottom: `2px solid ${ativa ? T.brand.primary : 'transparent'}`, marginBottom: -1,
+            display: 'flex', alignItems: 'center', height: 30, padding: '0 12px', borderRadius: 8, fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', textDecoration: 'none',
+            color: ativa ? T.text.primary : T.text.secondary, background: ativa ? '#fff' : 'transparent', boxShadow: ativa ? T.shadow.md : 'none',
           }}>{a.label}</Link>
         )
       })}

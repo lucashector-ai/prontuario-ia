@@ -1,5 +1,5 @@
 'use client'
-import { Lightbulb, UserX } from 'lucide-react'
+import { Lightbulb, UserX } from '@/components/icones'
 import { EmptyState } from '@/components/ui'
 import type { CelulaFalta } from '@/lib/relatorios/calculos'
 import { BASE_MINIMA, DIAS_CURTOS, DIAS_PLURAL, faixaHoras } from '@/lib/relatorios/calculos'
@@ -38,7 +38,7 @@ export function Faltas({ mapa, ranking, insights, carregando, onCsv }: {
       ) : (
         <>
           {insights.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', borderRadius: 14, background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}` }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px', borderRadius: 12, background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}` }}>
               {insights.map((t, i) => (
                 <div key={i} style={{ display: 'flex', gap: 9, alignItems: 'flex-start', fontSize: 13, lineHeight: 1.5, color: T.text.strong }}>
                   <Lightbulb size={15} strokeWidth={1.6} color={T.brand.primary} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden />
@@ -56,13 +56,13 @@ export function Faltas({ mapa, ranking, insights, carregando, onCsv }: {
                 style={{ display: 'grid', gridTemplateColumns: `34px repeat(${horas.length}, minmax(0, 1fr))`, gap: 3 }}>
                 <span />
                 {horas.map((h, k) => (
-                  <span key={h} className={k % 2 ? 'rel-mapa-h-impar' : undefined} style={{ fontSize: 10.5, color: T.text.tertiary, textAlign: 'center' }}>{h}h</span>
+                  <span key={h} className={k % 2 ? 'rel-mapa-h-impar' : undefined} style={{ fontSize: 11.5, color: T.text.tertiary, textAlign: 'center' }}>{h}h</span>
                 ))}
                 {dias.map(d => (
                   <Linha key={d} d={d} horas={horas} mapa={mapa} />
                 ))}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12, fontSize: 11.5, color: T.text.quaternary }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12, fontSize: 12, color: T.text.quaternary }}>
                 <span>Taxa de falta</span>
                 {FAIXAS.map(f => (
                   <span key={f.label} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -77,7 +77,7 @@ export function Faltas({ mapa, ranking, insights, carregando, onCsv }: {
 
             {/* Ranking */}
             <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.tertiary, marginBottom: 10 }}>Horários com mais faltas</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, marginBottom: 10 }}>Horários com mais faltas</div>
               {ranking.length === 0 ? (
                 <p style={{ fontSize: 13, color: T.text.quaternary, margin: 0 }}>Nenhum horário com faltas suficientes para ranquear.</p>
               ) : (
@@ -85,9 +85,9 @@ export function Faltas({ mapa, ranking, insights, carregando, onCsv }: {
                   {ranking.map((r, i) => (
                     <li key={`${r.dia}-${r.hora}`} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 13 }}>
-                        <span style={{ width: 16, color: T.text.tertiary, fontWeight: 700, fontSize: 12 }}>{i + 1}</span>
+                        <span style={{ width: 16, color: T.text.tertiary, fontWeight: 600, fontSize: 12 }}>{i + 1}</span>
                         <span style={{ flex: 1, fontWeight: 600, color: T.text.strong }}>{DIAS_CURTOS[r.dia]} · <span className="mono">{String(r.hora).padStart(2, '0')}h</span></span>
-                        <span style={{ fontWeight: 700 }}>{r.faltas}</span>
+                        <span style={{ fontWeight: 600 }}>{r.faltas}</span>
                         <span style={{ fontSize: 12, color: T.text.quaternary, minWidth: 74, textAlign: 'right' }}>de {r.base} ({pctTxt(r.taxa)})</span>
                       </div>
                       <div style={{ marginLeft: 24, height: 6, borderRadius: 99, background: T.border.muted, overflow: 'hidden' }}>
@@ -120,7 +120,7 @@ function Linha({ d, horas, mapa }: { d: number; horas: number[]; mapa: CelulaFal
             <span style={{
               width: '100%', height: 30, borderRadius: 6, boxSizing: 'border-box',
               background: cor ? cor.bg : T.bg.page, border: cor ? 'none' : `1px dashed ${c.base ? T.border.strong : T.border.default}`,
-              color: cor?.escuro ? '#fff' : T.text.muted, fontSize: 10, fontWeight: 700, display: 'grid', placeItems: 'center',
+              color: cor?.escuro ? '#fff' : T.text.muted, fontSize: 11.5, fontWeight: 600, display: 'grid', placeItems: 'center',
               cursor: 'default', overflow: 'hidden',
             }} className="rel-celula">
               <span className="rel-celula-txt">{confiavel && c.taxa! >= 0.1 ? Math.round(c.taxa! * 100) : ''}</span>

@@ -237,7 +237,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
           padding: '20px 24px', borderBottom: '1px solid #f3f4f6',
         }}>
           <div>
-            <h2 style={{ fontSize: 17, fontWeight: 700, color: tokens.text.primary, margin: '0 0 2px' }}>
+            <h2 style={{ fontSize: 17, fontWeight: 600, color: tokens.text.primary, margin: '0 0 2px' }}>
               Importar pacientes
             </h2>
             <p style={{ fontSize: 12, color: tokens.text.tertiary, margin: 0 }}>
@@ -278,9 +278,8 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
               {medicos.length > 1 && (
                 <div>
                   <label style={{
-                    fontSize: 11, fontWeight: 600, color: tokens.text.secondary,
+                    fontSize: 12, fontWeight: 600, color: tokens.text.secondary,
                     display: 'block', marginBottom: 6,
-                    textTransform: 'uppercase' as const, letterSpacing: '0.04em',
                   }}>
                     Vincular pacientes a
                   </label>
@@ -299,7 +298,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                       <option key={m.id} value={m.id}>Dr(a). {m.nome}</option>
                     ))}
                   </select>
-                  <p style={{ fontSize: 11, color: tokens.text.tertiary, margin: '6px 0 0', lineHeight: 1.5 }}>
+                  <p style={{ fontSize: 12, color: tokens.text.tertiary, margin: '6px 0 0', lineHeight: 1.5 }}>
                     Se deixar sem vínculo, o médico será atribuído quando o paciente fizer a primeira consulta.
                   </p>
                 </div>
@@ -322,7 +321,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                 style={{
                   display: 'flex', alignItems: 'center', gap: 14,
                   padding: 18, background: 'white',
-                  border: `1.5px solid ${tokens.border.default}`, borderRadius: 12,
+                  border: `1.5px solid ${tokens.border.default}`, borderRadius: 10,
                   cursor: 'pointer', textAlign: 'left' as const,
                   transition: 'border-color 0.15s',
                 }}
@@ -340,7 +339,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                   </svg>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <p style={{ fontSize: 14, fontWeight: 700, color: tokens.text.primary, margin: '0 0 3px' }}>
+                  <p style={{ fontSize: 14, fontWeight: 600, color: tokens.text.primary, margin: '0 0 3px' }}>
                     Arquivo CSV ou Excel
                   </p>
                   <p style={{ fontSize: 12, color: tokens.text.secondary, margin: 0, lineHeight: 1.5 }}>
@@ -359,7 +358,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
               {/* Google Sheets */}
               <div style={{
                 padding: 18, background: 'white',
-                border: `1.5px solid ${tokens.border.default}`, borderRadius: 12,
+                border: `1.5px solid ${tokens.border.default}`, borderRadius: 10,
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
                   <div style={{
@@ -375,7 +374,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                     </svg>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <p style={{ fontSize: 14, fontWeight: 700, color: tokens.text.primary, margin: '0 0 3px' }}>
+                    <p style={{ fontSize: 14, fontWeight: 600, color: tokens.text.primary, margin: '0 0 3px' }}>
                       Google Sheets
                     </p>
                     <p style={{ fontSize: 12, color: tokens.text.secondary, margin: 0, lineHeight: 1.5 }}>
@@ -412,7 +411,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
 
               {/* Modelo */}
               <div style={{
-                background: tokens.status.warningBgAlt, borderRadius: 12, padding: '14px 16px',
+                background: tokens.status.warningBgAlt, borderRadius: 10, padding: '14px 16px',
                 border: `1px solid ${tokens.status.warningLightAlt}`,
                 display: 'flex', alignItems: 'center', gap: 12,
               }}>
@@ -422,10 +421,10 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                   <line x1="12" y1="8" x2="12.01" y2="8"/>
                 </svg>
                 <div style={{ flex: 1 }}>
-                  <p style={{ fontSize: 12, fontWeight: 700, color: tokens.status.warningText, margin: '0 0 2px' }}>
+                  <p style={{ fontSize: 12, fontWeight: 600, color: tokens.status.warningText, margin: '0 0 2px' }}>
                     Primeira vez? Baixe o modelo
                   </p>
-                  <p style={{ fontSize: 11, color: tokens.status.warningText, margin: 0, lineHeight: 1.5 }}>
+                  <p style={{ fontSize: 12, color: tokens.status.warningText, margin: 0, lineHeight: 1.5 }}>
                     Colunas aceitas: nome, cpf, data_nascimento, telefone, sexo, email
                   </p>
                 </div>
@@ -449,20 +448,20 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
               {/* Resumo */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 20 }}>
                 <div style={{ padding: '12px 16px', background: tokens.bg.muted, borderRadius: 10 }}>
-                  <p style={{ fontSize: 10, color: tokens.text.secondary, margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600 }}>Total</p>
-                  <p style={{ fontSize: 20, fontWeight: 700, color: tokens.text.primary, margin: 0 }}>{preview.total}</p>
+                  <p style={{ fontSize: 11.5, color: tokens.text.secondary, margin: '0 0 4px', fontWeight: 600 }}>Total</p>
+                  <p style={{ fontSize: 20, fontWeight: 600, color: tokens.text.primary, margin: 0 }}>{preview.total}</p>
                 </div>
                 <div style={{ padding: '12px 16px', background: tokens.status.successBgSoft, borderRadius: 10 }}>
-                  <p style={{ fontSize: 10, color: tokens.status.successText, margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600 }}>Válidos</p>
-                  <p style={{ fontSize: 20, fontWeight: 700, color: tokens.status.successText, margin: 0 }}>{preview.validos}</p>
+                  <p style={{ fontSize: 11.5, color: tokens.status.successText, margin: '0 0 4px', fontWeight: 600 }}>Válidos</p>
+                  <p style={{ fontSize: 20, fontWeight: 600, color: tokens.status.successText, margin: 0 }}>{preview.validos}</p>
                 </div>
                 <div style={{ padding: '12px 16px', background: tokens.status.warningBgAlt, borderRadius: 10 }}>
-                  <p style={{ fontSize: 10, color: tokens.status.warningText, margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600 }}>Duplicados</p>
-                  <p style={{ fontSize: 20, fontWeight: 700, color: tokens.status.warningText, margin: 0 }}>{preview.duplicados}</p>
+                  <p style={{ fontSize: 11.5, color: tokens.status.warningText, margin: '0 0 4px', fontWeight: 600 }}>Duplicados</p>
+                  <p style={{ fontSize: 20, fontWeight: 600, color: tokens.status.warningText, margin: 0 }}>{preview.duplicados}</p>
                 </div>
                 <div style={{ padding: '12px 16px', background: tokens.status.dangerBg, borderRadius: 10 }}>
-                  <p style={{ fontSize: 10, color: tokens.status.dangerDark, margin: '0 0 4px', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600 }}>Inválidos</p>
-                  <p style={{ fontSize: 20, fontWeight: 700, color: tokens.status.dangerDark, margin: 0 }}>{preview.invalidos}</p>
+                  <p style={{ fontSize: 11.5, color: tokens.status.dangerDark, margin: '0 0 4px', fontWeight: 600 }}>Inválidos</p>
+                  <p style={{ fontSize: 20, fontWeight: 600, color: tokens.status.dangerDark, margin: 0 }}>{preview.invalidos}</p>
                 </div>
               </div>
 
@@ -474,11 +473,11 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                 <table style={{ width: '100%', borderCollapse: 'collapse' as const, fontSize: 12 }}>
                   <thead style={{ position: 'sticky' as const, top: 0, background: tokens.bg.muted, zIndex: 1 }}>
                     <tr>
-                      <th style={{ padding: '10px 12px', textAlign: 'left' as const, fontSize: 10, fontWeight: 700, color: tokens.text.secondary, textTransform: 'uppercase' as const, letterSpacing: '0.04em' }}>Linha</th>
-                      <th style={{ padding: '10px 12px', textAlign: 'left' as const, fontSize: 10, fontWeight: 700, color: tokens.text.secondary, textTransform: 'uppercase' as const, letterSpacing: '0.04em' }}>Nome</th>
-                      <th style={{ padding: '10px 12px', textAlign: 'left' as const, fontSize: 10, fontWeight: 700, color: tokens.text.secondary, textTransform: 'uppercase' as const, letterSpacing: '0.04em' }}>CPF</th>
-                      <th style={{ padding: '10px 12px', textAlign: 'left' as const, fontSize: 10, fontWeight: 700, color: tokens.text.secondary, textTransform: 'uppercase' as const, letterSpacing: '0.04em' }}>Telefone</th>
-                      <th style={{ padding: '10px 12px', textAlign: 'left' as const, fontSize: 10, fontWeight: 700, color: tokens.text.secondary, textTransform: 'uppercase' as const, letterSpacing: '0.04em' }}>Status</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'left' as const, fontSize: 11.5, fontWeight: 600, color: tokens.text.secondary, }}>Linha</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'left' as const, fontSize: 11.5, fontWeight: 600, color: tokens.text.secondary, }}>Nome</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'left' as const, fontSize: 11.5, fontWeight: 600, color: tokens.text.secondary, }}>CPF</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'left' as const, fontSize: 11.5, fontWeight: 600, color: tokens.text.secondary, }}>Telefone</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'left' as const, fontSize: 11.5, fontWeight: 600, color: tokens.text.secondary, }}>Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -488,7 +487,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                         <td style={{ padding: '8px 12px', color: tokens.text.primary, fontWeight: 500 }}>
                           {l.dados.nome || <span style={{ color: tokens.status.danger }}>(vazio)</span>}
                         </td>
-                        <td style={{ padding: '8px 12px', color: tokens.text.secondary, fontFamily: 'monospace' as const, fontSize: 11 }}>
+                        <td style={{ padding: '8px 12px', color: tokens.text.secondary, fontFamily: 'monospace' as const, fontSize: 12 }}>
                           {l.dados.cpf || '—'}
                         </td>
                         <td style={{ padding: '8px 12px', color: tokens.text.secondary }}>
@@ -496,13 +495,13 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                         </td>
                         <td style={{ padding: '8px 12px' }}>
                           {l.status === 'valido' && (
-                            <span style={{ fontSize: 10, color: tokens.status.successText, background: tokens.status.successBgSoft, padding: '2px 8px', borderRadius: 10, fontWeight: 600 }}>Válido</span>
+                            <span style={{ fontSize: 11.5, color: tokens.status.successText, background: tokens.status.successBgSoft, padding: '2px 8px', borderRadius: 10, fontWeight: 600 }}>Válido</span>
                           )}
                           {l.status === 'duplicado' && (
-                            <span style={{ fontSize: 10, color: tokens.status.warningText, background: tokens.status.warningBgAlt, padding: '2px 8px', borderRadius: 10, fontWeight: 600 }} title={l.motivo}>Duplicado</span>
+                            <span style={{ fontSize: 11.5, color: tokens.status.warningText, background: tokens.status.warningBgAlt, padding: '2px 8px', borderRadius: 10, fontWeight: 600 }} title={l.motivo}>Duplicado</span>
                           )}
                           {l.status === 'invalido' && (
-                            <span style={{ fontSize: 10, color: tokens.status.dangerDark, background: tokens.status.dangerBg, padding: '2px 8px', borderRadius: 10, fontWeight: 600 }} title={l.motivo}>Inválido</span>
+                            <span style={{ fontSize: 11.5, color: tokens.status.dangerDark, background: tokens.status.dangerBg, padding: '2px 8px', borderRadius: 10, fontWeight: 600 }} title={l.motivo}>Inválido</span>
                           )}
                         </td>
                       </tr>
@@ -510,7 +509,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                   </tbody>
                 </table>
                 {preview.linhas.length > 100 && (
-                  <div style={{ padding: '10px 12px', background: tokens.bg.muted, textAlign: 'center' as const, fontSize: 11, color: tokens.text.secondary }}>
+                  <div style={{ padding: '10px 12px', background: tokens.bg.muted, textAlign: 'center' as const, fontSize: 12, color: tokens.text.secondary }}>
                     Mostrando primeiras 100 de {preview.linhas.length} linhas. Todas serão processadas.
                   </div>
                 )}
@@ -546,7 +545,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                     padding: '10px 22px', borderRadius: 10,
                     background: preview.validos === 0 && !(completarExistentes && preview.duplicados > 0) ? tokens.text.tertiary : ACCENT,
                     color: 'white', border: 'none',
-                    fontSize: 13, fontWeight: 700,
+                    fontSize: 13, fontWeight: 600,
                     cursor: preview.validos === 0 && !(completarExistentes && preview.duplicados > 0) ? 'not-allowed' : 'pointer',
                   }}
                 >
@@ -588,7 +587,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                   <polyline points="20 6 9 17 4 12"/>
                 </svg>
               </div>
-              <h3 style={{ fontSize: 18, fontWeight: 700, color: tokens.text.primary, margin: '0 0 6px' }}>
+              <h3 style={{ fontSize: 18, fontWeight: 600, color: tokens.text.primary, margin: '0 0 6px' }}>
                 Importação concluída!
               </h3>
               <p style={{ fontSize: 13, color: tokens.text.secondary, margin: '0 0 24px' }}>
@@ -597,25 +596,25 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
 
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginBottom: 24 }}>
                 <div style={{ padding: '10px 16px', background: tokens.status.successBgSoft, borderRadius: 10, minWidth: 100 }}>
-                  <p style={{ fontSize: 20, fontWeight: 700, color: tokens.status.successText, margin: '0 0 2px' }}>{resultado.inseridos}</p>
-                  <p style={{ fontSize: 11, color: tokens.status.successText, margin: 0 }}>Importados</p>
+                  <p style={{ fontSize: 20, fontWeight: 600, color: tokens.status.successText, margin: '0 0 2px' }}>{resultado.inseridos}</p>
+                  <p style={{ fontSize: 12, color: tokens.status.successText, margin: 0 }}>Importados</p>
                 </div>
                 {resultado.atualizados > 0 && (
                   <div style={{ padding: '10px 16px', background: tokens.status.infoBg, borderRadius: 10, minWidth: 100 }}>
-                    <p style={{ fontSize: 20, fontWeight: 700, color: tokens.status.infoStrong, margin: '0 0 2px' }}>{resultado.atualizados}</p>
-                    <p style={{ fontSize: 11, color: tokens.status.infoStrong, margin: 0 }}>Completados</p>
+                    <p style={{ fontSize: 20, fontWeight: 600, color: tokens.status.infoStrong, margin: '0 0 2px' }}>{resultado.atualizados}</p>
+                    <p style={{ fontSize: 12, color: tokens.status.infoStrong, margin: 0 }}>Completados</p>
                   </div>
                 )}
                 {resultado.pulados > 0 && (
                   <div style={{ padding: '10px 16px', background: tokens.status.warningBgAlt, borderRadius: 10, minWidth: 100 }}>
-                    <p style={{ fontSize: 20, fontWeight: 700, color: tokens.status.warningText, margin: '0 0 2px' }}>{resultado.pulados}</p>
-                    <p style={{ fontSize: 11, color: tokens.status.warningText, margin: 0 }}>Duplicados</p>
+                    <p style={{ fontSize: 20, fontWeight: 600, color: tokens.status.warningText, margin: '0 0 2px' }}>{resultado.pulados}</p>
+                    <p style={{ fontSize: 12, color: tokens.status.warningText, margin: 0 }}>Duplicados</p>
                   </div>
                 )}
                 {resultado.invalidos > 0 && (
                   <div style={{ padding: '10px 16px', background: tokens.status.dangerBg, borderRadius: 10, minWidth: 100 }}>
-                    <p style={{ fontSize: 20, fontWeight: 700, color: tokens.status.dangerDark, margin: '0 0 2px' }}>{resultado.invalidos}</p>
-                    <p style={{ fontSize: 11, color: tokens.status.dangerDark, margin: 0 }}>Inválidos</p>
+                    <p style={{ fontSize: 20, fontWeight: 600, color: tokens.status.dangerDark, margin: '0 0 2px' }}>{resultado.invalidos}</p>
+                    <p style={{ fontSize: 12, color: tokens.status.dangerDark, margin: 0 }}>Inválidos</p>
                   </div>
                 )}
               </div>
@@ -625,7 +624,7 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
                 style={{
                   padding: '11px 28px', borderRadius: 10,
                   background: ACCENT, color: 'white', border: 'none',
-                  fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                  fontSize: 13, fontWeight: 600, cursor: 'pointer',
                 }}
               >
                 Ver pacientes

@@ -12,7 +12,7 @@ import {
   AlarmClock, AlertTriangle, BellRing, CalendarPlus, CheckCircle2, ClipboardList, DoorOpen, ExternalLink, History, Megaphone, MessageCircle,
   MonitorPlay, Pill, Play, Settings2, Stethoscope, UserX, Users,
   CirclePlus,
-} from 'lucide-react'
+} from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Badge, Button, Card, Chip, EmptyState, Field, Input, Modal, ModalAcoes, Select, Switch, Textarea } from '@/components/ui'
@@ -158,7 +158,7 @@ export default function ConsultorioPage() {
           return atraso ? (
             <Badge tone="warning" icon={AlarmClock}>
               Atraso avisado · <button onClick={async () => { try { await encerrarAtraso(medicoId); avisarFila(); recarregar(); notificar('Recado de atraso retirado da TV') } catch (e: any) { notificar(e.message, 'erro') } }}
-                style={{ border: 'none', background: 'none', padding: 0, marginLeft: 4, cursor: 'pointer', color: 'inherit', fontWeight: 700, textDecoration: 'underline', fontFamily: 'inherit', fontSize: 'inherit' }}>encerrar</button>
+                style={{ border: 'none', background: 'none', padding: 0, marginLeft: 4, cursor: 'pointer', color: 'inherit', fontWeight: 600, textDecoration: 'underline', fontFamily: 'inherit', fontSize: 'inherit' }}>encerrar</button>
             </Badge>
           ) : <Button variant="ghost" icon={AlarmClock} onClick={() => setAtrasoAberto(true)} disabled={!medicoId}>Avisar atraso</Button>
         })()}
@@ -170,7 +170,7 @@ export default function ConsultorioPage() {
       </div>
 
       {semSalas && !demo && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12, background: T.status.infoBg, color: T.status.infoStrong, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10, background: T.status.infoBg, color: T.status.infoStrong, fontSize: 13 }}>
           <DoorOpen size={18} />
           <span style={{ flex: 1 }}>Cadastre os consultórios para o painel da TV mostrar para onde o paciente deve ir.</span>
           <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Configurar</Button>
@@ -190,13 +190,13 @@ export default function ConsultorioPage() {
               : espera.length === 0 ? <div style={vazio}>Ninguém na sala de espera.</div>
               : espera.map((a, i) => (
                 <div key={a.id} style={{ ...linha, borderTop: i === 0 ? 'none' : linha.borderTop }}>
-                  <span style={{ width: 20, fontSize: 12, color: T.text.tertiary, fontWeight: 650 }}>{i + 1}º</span>
+                  <span style={{ width: 20, fontSize: 12, color: T.text.tertiary, fontWeight: 600 }}>{i + 1}º</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <SenhaChip senha={a.senha} />
-                      <span style={{ fontSize: 13, fontWeight: 650, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.paciente?.nome?.split(' ').slice(0, 2).join(' ')}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.paciente?.nome?.split(' ').slice(0, 2).join(' ')}</span>
                     </div>
-                    <div style={{ fontSize: 11.5, color: T.text.secondary, marginTop: 3, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: 12, color: T.text.secondary, marginTop: 3, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                       {a.horario_previsto ? `agendado ${horaCurta(a.horario_previsto)}` : 'encaixe'} · espera {esperaTexto(minutosDesde(a.chegada_em, agora))}
                       <SeloRisco risco={a.risco} /><SeloPrioridade prioridade={a.prioridade} />
                     </div>
@@ -206,7 +206,7 @@ export default function ConsultorioPage() {
               ))}
             {ausentes.length > 0 && (
               <div style={{ borderTop: `1px solid ${T.border.muted}`, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 700, color: T.text.tertiary, textTransform: 'uppercase', letterSpacing: '.05em' }}>Não responderam à chamada</div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, }}>Não responderam à chamada</div>
                 {ausentes.map(a => (
                   <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
                     <SenhaChip senha={a.senha} /><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.paciente?.nome?.split(' ')[0]}</span>
@@ -222,7 +222,7 @@ export default function ConsultorioPage() {
               <summary style={{ ...cab, cursor: 'pointer', borderBottom: 'none' }}>Ainda não chegaram · {naoChegaram.length}</summary>
               {naoChegaram.length === 0 ? <div style={vazio}>Todos os agendados já chegaram.</div> : naoChegaram.map(e => (
                 <div key={e.id} style={{ ...linha, padding: '8px 14px' }}>
-                  <span className="mono" style={{ fontSize: 12.5, fontWeight: 700, width: 42 }}>{horaCurta(e.data_hora)}</span>
+                  <span className="mono" style={{ fontSize: 12.5, fontWeight: 600, width: 42 }}>{horaCurta(e.data_hora)}</span>
                   <span style={{ flex: 1, fontSize: 12.5, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.paciente?.nome}</span>
                   {minutosDesde(e.data_hora, agora) > 15 && <Badge tone="danger">atrasado</Badge>}
                 </div>
@@ -237,7 +237,7 @@ export default function ConsultorioPage() {
                 <div key={a.id} style={{ ...linha, padding: '8px 14px' }}>
                   <CheckCircle2 size={15} color={T.status.success} />
                   <span style={{ flex: 1, fontSize: 12.5 }}>{a.paciente?.nome?.split(' ').slice(0, 2).join(' ')}</span>
-                  <span className="mono" style={{ fontSize: 11.5, color: T.text.tertiary }}>{horaCurta(a.inicio_em)}–{horaCurta(a.fim_em)}</span>
+                  <span className="mono" style={{ fontSize: 12, color: T.text.tertiary }}>{horaCurta(a.inicio_em)}–{horaCurta(a.fim_em)}</span>
                 </div>
               ))}
             </details>
@@ -255,14 +255,14 @@ export default function ConsultorioPage() {
           ) : (
             <Card>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 10px', gap: 12 }}>
-                <span style={{ width: 56, height: 56, borderRadius: 18, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary }}><DoorOpen size={26} /></span>
-                <div style={{ fontSize: 18, fontWeight: 700 }}>Consultório livre</div>
+                <span style={{ width: 56, height: 56, borderRadius: 16, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary }}><DoorOpen size={26} /></span>
+                <div style={{ fontSize: 18, fontWeight: 600 }}>Consultório livre</div>
                 <div style={{ fontSize: 13.5, color: T.text.secondary, maxWidth: 420 }}>
                   {espera.length ? `${espera.length} ${espera.length === 1 ? 'paciente aguardando' : 'pacientes aguardando'}. O próximo é ${espera[0].paciente?.nome?.split(' ')[0] || espera[0].senha}${espera[0].prioridade !== 'normal' ? ' (prioritário)' : ''}.` : 'Ninguém aguardando agora. Quando a recepção confirmar a chegada, o paciente aparece aqui.'}
                 </div>
                 <button onClick={() => chamarProximo()} disabled={!podeChamar} style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 12, height: 64, padding: '0 34px', borderRadius: 18, border: 'none', marginTop: 6,
-                  fontFamily: 'inherit', fontSize: 18, fontWeight: 700, color: '#fff', cursor: podeChamar ? 'pointer' : 'not-allowed',
+                  display: 'inline-flex', alignItems: 'center', gap: 12, height: 64, padding: '0 34px', borderRadius: 16, border: 'none', marginTop: 6,
+                  fontFamily: 'inherit', fontSize: 18, fontWeight: 600, color: '#fff', cursor: podeChamar ? 'pointer' : 'not-allowed',
                   background: T.brand.primary, boxShadow: '0 10px 24px -10px rgba(90, 64, 220, .55)', opacity: podeChamar ? 1 : 0.45,
                 }}>
                   <Megaphone size={22} /> {chamando ? 'Chamando…' : espera.length ? `Chamar próximo · ${espera[0].senha}` : 'Fila vazia'}
@@ -306,7 +306,7 @@ export default function ConsultorioPage() {
   )
 }
 
-const cab: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', fontSize: 13.5, fontWeight: 700, borderBottom: `1px solid ${T.border.muted}`, listStyle: 'none' }
+const cab: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', fontSize: 13.5, fontWeight: 600, borderBottom: `1px solid ${T.border.muted}`, listStyle: 'none' }
 const linha: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderTop: `1px solid ${T.border.muted}` }
 const vazio: React.CSSProperties = { padding: '14px', fontSize: 13, color: T.text.tertiary }
 
@@ -335,10 +335,10 @@ function PacienteAtual({ at, medicoId, agora, chamando, mudando, onEntrou, onAus
       {/* Cabeçalho do paciente */}
       <Card padding={0} style={{ overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', padding: '18px 20px', background: emAtendimento ? '#fff' : T.brand.primarySubtle }}>
-          <span className="mono" style={{ fontSize: 30, fontWeight: 800, color: T.brand.primary, letterSpacing: '-.02em' }}>{at.senha}</span>
+          <span className="mono" style={{ fontSize: 30, fontWeight: 600, color: T.brand.primary, letterSpacing: '-.02em' }}>{at.senha}</span>
           <div style={{ flex: 1, minWidth: 220 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <button onClick={() => abrirFicha(at.paciente_id)} title="Ver ficha e histórico" style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 19, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>{at.paciente?.nome || 'Paciente'}</button>
+              <button onClick={() => abrirFicha(at.paciente_id)} title="Ver ficha e histórico" style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 19, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>{at.paciente?.nome || 'Paciente'}</button>
               <SeloStatus status={at.status} /><SeloRisco risco={at.risco} completo /><SeloPrioridade prioridade={at.prioridade} />
               {ficha?.paciente.alergias && <Badge tone="danger" icon={AlertTriangle}>Alergia: {ficha.paciente.alergias}</Badge>}
             </div>
@@ -395,7 +395,7 @@ function FichaLateral({ ficha, pacienteId }: { ficha: Ficha | null; pacienteId: 
     <div style={{ display: 'flex', gap: 8 }}>
       {(() => { const I = icon; return <I size={15} color={alerta ? T.status.danger : T.text.tertiary} style={{ flexShrink: 0, marginTop: 2 }} /> })()}
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: alerta ? T.status.danger : T.text.tertiary, textTransform: 'uppercase', letterSpacing: '.05em' }}>{titulo}</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: alerta ? T.status.danger : T.text.tertiary, }}>{titulo}</div>
         <div style={{ fontSize: 13, color: alerta ? T.status.danger : T.text.primary, fontWeight: alerta ? 600 : 400, lineHeight: 1.45 }}>{texto}</div>
       </div>
     </div>
@@ -410,7 +410,7 @@ function FichaLateral({ ficha, pacienteId }: { ficha: Ficha | null; pacienteId: 
         {item(ClipboardList, 'Motivo', ficha.agendamento?.motivo || null)}
         {ficha.agendamento?.pre_consulta_contexto && (
           <div style={{ padding: 10, borderRadius: 10, background: T.status.successBg }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: T.status.success, textTransform: 'uppercase', letterSpacing: '.05em' }}><MessageCircle size={13} /> Pré-consulta (WhatsApp)</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: T.status.success, }}><MessageCircle size={13} /> Pré-consulta (WhatsApp)</div>
             <div style={{ fontSize: 12.5, marginTop: 4, lineHeight: 1.45, whiteSpace: 'pre-wrap', maxHeight: 140, overflowY: 'auto' }}>{ficha.agendamento.pre_consulta_contexto}</div>
           </div>
         )}
@@ -418,10 +418,10 @@ function FichaLateral({ ficha, pacienteId }: { ficha: Ficha | null; pacienteId: 
         {p.telefone && <div style={{ fontSize: 12.5, color: T.text.secondary }}>Celular: {formatarTelefone(p.telefone)}</div>}
 
         <div style={{ borderTop: `1px solid ${T.border.muted}`, paddingTop: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: T.text.tertiary, textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 8 }}><History size={13} /> Últimas consultas</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: T.text.tertiary, marginBottom: 8 }}><History size={13} /> Últimas consultas</div>
           {ficha.consultas.length === 0 ? <div style={{ fontSize: 12.5, color: T.text.tertiary }}>Primeira consulta.</div> : ficha.consultas.map(c => (
             <div key={c.id} style={{ marginBottom: 8 }}>
-              <div style={{ fontSize: 11.5, color: T.text.tertiary }}>{new Date(c.data_hora || c.criado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
+              <div style={{ fontSize: 12, color: T.text.tertiary }}>{new Date(c.data_hora || c.criado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
               <div style={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.4 }}>{c.diagnostico_principal || (Array.isArray(c.cids) && c.cids[0]?.descricao) || 'Consulta'}</div>
               {c.plano && <div style={{ fontSize: 12, color: T.text.secondary, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.plano}</div>}
             </div>
@@ -508,19 +508,19 @@ function ModalSala({ config, atual, outros, onEscolher, onClose }: {
       <div style={{ fontSize: 13, color: T.text.secondary, marginBottom: 14 }}>A TV chama os pacientes para esta sala e a recepção vê onde você está.</div>
       {setores.map(s => (
         <div key={s.id} style={{ marginBottom: 14 }}>
-          {setores.length > 1 && <div style={{ fontSize: 11.5, fontWeight: 700, color: T.text.tertiary, textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8 }}>{s.nome}</div>}
+          {setores.length > 1 && <div style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, marginBottom: 8 }}>{s.nome}</div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 }}>
             {config.consultorios.filter(c => c.setor_id === s.id && c.ativo).map(c => {
               const ocupado = outros.find(m => m.consultorio_id === c.id)
               const ativo = atual === c.id
               return (
                 <button key={c.id} onClick={() => onEscolher(c.id)} style={{
-                  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, padding: '14px 14px', borderRadius: 14, cursor: 'pointer', textAlign: 'left',
+                  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, padding: '14px 14px', borderRadius: 12, cursor: 'pointer', textAlign: 'left',
                   fontFamily: 'inherit', background: ativo ? T.brand.primarySubtle : '#fff', border: `1px solid ${ativo ? T.brand.primaryAccent : T.border.default}`,
                 }}>
                   <DoorOpen size={20} color={ativo ? T.brand.primary : T.text.secondary} />
-                  <span style={{ fontSize: 14.5, fontWeight: 700, color: T.text.primary }}>{c.nome}</span>
-                  <span style={{ fontSize: 11.5, color: ocupado ? T.status.warning : T.status.success, fontWeight: 600 }}>{ocupado ? `Usado por ${ocupado.nome.split(' ').slice(0, 2).join(' ')}` : 'Livre'}</span>
+                  <span style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary }}>{c.nome}</span>
+                  <span style={{ fontSize: 12, color: ocupado ? T.status.warning : T.status.success, fontWeight: 600 }}>{ocupado ? `Usado por ${ocupado.nome.split(' ').slice(0, 2).join(' ')}` : 'Livre'}</span>
                 </button>
               )
             })}
@@ -542,17 +542,17 @@ function CartaoTriagem({ t }: { t: Triagem }) {
   ]
   return (
     <Card padding={0} style={{ overflow: 'hidden', border: r ? `1px solid ${r.cor}` : undefined }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', background: r ? `color-mix(in srgb, ${r.cor} 12%, #fff)` : undefined, fontSize: 13.5, fontWeight: 700 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', background: r ? `color-mix(in srgb, ${r.cor} 12%, #fff)` : undefined, fontSize: 13.5, fontWeight: 600 }}>
         <span style={{ width: 10, height: 10, borderRadius: '50%', background: r?.cor }} /> Triagem · {r?.label}
-        <span style={{ marginLeft: 'auto', fontSize: 11.5, fontWeight: 500, color: T.text.secondary }}>{new Date(t.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+        <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 500, color: T.text.secondary }}>{new Date(t.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
       </div>
       <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {t.queixa && <div style={{ fontSize: 13, lineHeight: 1.45 }}><b>Queixa:</b> {t.queixa}</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
           {itens.filter(([, v]) => v).map(([k, v]) => (
             <div key={k} style={{ padding: '6px 8px', borderRadius: 8, background: T.bg.page }}>
-              <div style={{ fontSize: 10.5, color: T.text.tertiary, fontWeight: 700 }}>{k}</div>
-              <div style={{ fontSize: 13, fontWeight: 650 }}>{v}</div>
+              <div style={{ fontSize: 11.5, color: T.text.tertiary, fontWeight: 600 }}>{k}</div>
+              <div style={{ fontSize: 13, fontWeight: 600 }}>{v}</div>
             </div>
           ))}
         </div>

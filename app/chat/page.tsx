@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MessagesSquare, Columns3, Zap, Plus, ChevronDown, Check, Pencil, Trash2, Users } from 'lucide-react'
+import { MessagesSquare, Columns3, Zap, Plus, ChevronDown, Check, Pencil, Trash2, Users } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Button, Modal, Field, Input, Textarea, Avatar, EmptyState } from '@/components/ui'
@@ -114,7 +114,7 @@ export default function ChatPage() {
 
         <div style={{ position: 'relative', display: mobile ? 'none' : 'block' }}>
           <button onClick={() => setMenuAtendente(!menuAtendente)} style={{
-            display: 'flex', alignItems: 'center', gap: 8, height: 38, padding: '0 12px', minWidth: 180, borderRadius: 11,
+            display: 'flex', alignItems: 'center', gap: 8, height: 38, padding: '0 12px', minWidth: 180, borderRadius: 10,
             border: `1px solid ${T.border.default}`, background: '#fff', cursor: 'pointer', fontSize: 13.5, fontWeight: 500, fontFamily: 'inherit', color: T.text.strong,
           }}>
             <span style={{ flex: 1, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{rotuloAtendente}</span>
@@ -184,12 +184,12 @@ export default function ChatPage() {
 
 function Segmentado({ opcoes, valor, onChange }: { opcoes: { id: string; label: string; icon?: React.ReactNode; classeRotulo?: string }[]; valor: string; onChange: (v: string) => void }) {
   return (
-    <div style={{ display: 'flex', padding: 3, gap: 2, background: T.bg.page, border: `1px solid ${T.border.default}`, borderRadius: 12 }}>
+    <div style={{ display: 'flex', padding: 3, gap: 2, background: T.bg.page, border: `1px solid ${T.border.default}`, borderRadius: 10 }}>
       {opcoes.map(o => {
         const on = o.id === valor
         return (
           <button key={o.id} title={o.label} onClick={() => onChange(o.id)} style={{
-            display: 'flex', alignItems: 'center', gap: 7, padding: '6px 12px', borderRadius: 9, border: 'none', cursor: 'pointer', whiteSpace: 'nowrap',
+            display: 'flex', alignItems: 'center', gap: 7, padding: '6px 12px', borderRadius: 10, border: 'none', cursor: 'pointer', whiteSpace: 'nowrap',
             fontSize: 13, fontFamily: 'inherit', fontWeight: on ? 600 : 500,
             color: on ? T.text.primary : T.text.quaternary, background: on ? '#fff' : 'transparent', boxShadow: on ? T.shadow.md : 'none',
           }}>{o.icon}<span className={o.classeRotulo}>{o.label}</span></button>
@@ -220,7 +220,7 @@ function ModalRespostas({ api, onFechar }: { api: ReturnType<typeof useChat>; on
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 340, overflowY: 'auto' }}>
             {api.respostas.length === 0 && <div style={{ fontSize: 13, color: T.text.tertiary, padding: '18px 0', textAlign: 'center' }}>Nenhuma resposta cadastrada ainda.</div>}
             {api.respostas.map(r => (
-              <div key={r.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', border: `1px solid ${T.border.default}`, borderRadius: 12 }}>
+              <div key={r.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', border: `1px solid ${T.border.default}`, borderRadius: 10 }}>
                 <span className="mono" style={{ fontSize: 12.5, color: T.brand.primary, flexShrink: 0, paddingTop: 1 }}>/{r.atalho}</span>
                 <span style={{ flex: 1, fontSize: 13, color: T.text.strong, lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>{r.texto}</span>
                 <button onClick={() => setEditando({ id: r.id, atalho: r.atalho, texto: r.texto })} aria-label="Editar" style={miniBtn}><Pencil size={14} /></button>

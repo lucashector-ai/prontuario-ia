@@ -43,7 +43,7 @@ export function PreConsultaCard({ pacienteId, medicoId }: Props) {
   const dataFmt = new Date(preConsulta.criado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
   return (
-    <div style={{ margin: '16px 24px 0', background: tokens.status.successBg, border: `1px solid ${tokens.status.successLight}`, borderRadius: 12, overflow: 'hidden' }}>
+    <div style={{ margin: '16px 24px 0', background: tokens.status.successBg, border: `1px solid ${tokens.status.successLight}`, borderRadius: 10, overflow: 'hidden' }}>
       <button onClick={() => setExpandido(!expandido)}
         style={{ width: '100%', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
         <div style={{ width: 32, height: 32, borderRadius: 8, background: tokens.status.success, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -53,10 +53,10 @@ export function PreConsultaCard({ pacienteId, medicoId }: Props) {
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: tokens.status.successDarker }}>Pré-consulta Sofia</p>
-            <span style={{ fontSize: 10, fontWeight: 600, color: tokens.status.success, background: 'white', padding: '1px 7px', borderRadius: 10 }}>WhatsApp</span>
+            <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: tokens.status.successDarker }}>Pré-consulta Sofia</p>
+            <span style={{ fontSize: 11.5, fontWeight: 600, color: tokens.status.success, background: 'white', padding: '1px 7px', borderRadius: 10 }}>WhatsApp</span>
           </div>
-          <p style={{ margin: '2px 0 0', fontSize: 11, color: tokens.status.successHover }}>Respostas coletadas em {dataFmt}</p>
+          <p style={{ margin: '2px 0 0', fontSize: 12, color: tokens.status.successHover }}>Respostas coletadas em {dataFmt}</p>
         </div>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={tokens.status.successHover} strokeWidth="2"
           style={{ transform: expandido ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.2s' }}>
@@ -70,7 +70,7 @@ export function PreConsultaCard({ pacienteId, medicoId }: Props) {
             if (!resposta || typeof resposta !== 'string') return null
             return (
               <div key={pergunta} style={{ background: 'white', borderRadius: 8, padding: '10px 12px', border: `1px solid ${tokens.accent.emeraldBg}` }}>
-                <p style={{ margin: 0, fontSize: 10, fontWeight: 700, color: tokens.status.success, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
+                <p style={{ margin: 0, fontSize: 11.5, fontWeight: 600, color: tokens.status.success, marginBottom: 4 }}>
                   {formatarChave(pergunta)}
                 </p>
                 <p style={{ margin: 0, fontSize: 13, color: tokens.text.primary, lineHeight: 1.5 }}>

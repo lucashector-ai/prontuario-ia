@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Stethoscope, Pencil, Power, RotateCcw, Check, Clock } from 'lucide-react'
+import { Plus, Stethoscope, Pencil, Power, RotateCcw, Check, Clock } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Badge, Button, Card, EmptyState, Field, Icon, IconButton, IconTile, Input, Modal, ModalAcoes, Overline, Select } from '@/components/ui'
 import { TIPOS_SALA } from '@/components/minha-clinica/SalasEquipamentos'
@@ -144,7 +144,7 @@ export function Procedimentos() {
       {msg && (
         <div style={{
           position: 'fixed', top: 24, right: 24, zIndex: 300,
-          padding: '11px 16px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 8,
+          padding: '11px 16px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8,
           background: '#fff', border: `1px solid ${T.border.default}`, boxShadow: T.shadow.lg,
           color: msg.tipo === 'ok' ? T.status.success : T.status.danger, fontSize: 13, fontWeight: 600,
         }}>
@@ -156,7 +156,7 @@ export function Procedimentos() {
       <Card padding={0} style={{ overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 18px', flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>Procedimentos</h3>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Procedimentos</h3>
             <span style={{ fontSize: 12.5, color: T.text.quaternary }}>Consultas, exames e procedimentos que a clínica oferece — aparecem na agenda e nas comandas.</span>
           </div>
           <Button icon={Plus} onClick={abrirNovo}>Novo procedimento</Button>
@@ -265,9 +265,9 @@ export function Procedimentos() {
               const margem = v - c
               const pct = (margem / v) * 100
               return (
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 12, background: T.bg.page, border: `1px solid ${T.border.default}`, fontSize: 12.5 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: T.bg.page, border: `1px solid ${T.border.default}`, fontSize: 12.5 }}>
                   <span style={{ color: T.text.secondary }}>Margem estimada</span>
-                  <span style={{ fontWeight: 700, color: margem >= 0 ? T.status.success : T.status.danger, fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ fontWeight: 600, color: margem >= 0 ? T.status.success : T.status.danger, fontVariantNumeric: 'tabular-nums' }}>
                     R$ {margem.toFixed(2).replace('.', ',')} · {pct.toFixed(0)}%
                   </span>
                 </div>
@@ -300,14 +300,14 @@ function ProcedimentoLinha({ p, fmtValor, onEditar, onDesativar, inativo }: {
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 18px', borderTop: `1px solid ${T.border.muted}`, flexWrap: 'wrap' }}>
       <IconTile icon={Stethoscope} color={inativo ? T.text.tertiary : T.data.purple} size={34} radius={10} />
       <div style={{ flex: 1, minWidth: 160, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span style={{ fontSize: 13.5, fontWeight: 700, color: inativo ? T.text.secondary : T.text.primary }}>{p.nome}</span>
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: inativo ? T.text.secondary : T.text.primary }}>{p.nome}</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: T.text.quaternary }}>
           <Icon icon={Clock} size={12} />
           <span className="mono">{p.duracao} min</span>
           {margem !== null && <span>· margem {margem}%</span>}
         </span>
       </div>
-      <span style={{ fontSize: 13.5, fontWeight: 700, color: T.text.strong, fontVariantNumeric: 'tabular-nums', minWidth: 80, textAlign: 'right' }}>
+      <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.strong, fontVariantNumeric: 'tabular-nums', minWidth: 80, textAlign: 'right' }}>
         {p.valor != null ? fmtValor(p.valor) : '—'}
       </span>
       {inativo && <Badge>Inativo</Badge>}

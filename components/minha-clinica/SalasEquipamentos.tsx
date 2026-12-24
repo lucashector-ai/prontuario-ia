@@ -5,7 +5,7 @@
  * A agenda usa isso para escolher sala e equipamento livres e impedir conflitos.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { DoorOpen, Wrench, Plus, Trash2, Cpu } from 'lucide-react'
+import { DoorOpen, Wrench, Plus, Trash2, Cpu } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Button, Card, EmptyState, Field, Input, Modal, Select } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
@@ -88,7 +88,7 @@ export function SalasEquipamentos() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <Card style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>Salas</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Salas</div>
           <div style={{ fontSize: 12.5, color: T.text.tertiary }}>O tipo diz quais procedimentos cabem em cada sala. O local aparece para a equipe (ex.: 2º andar).</div>
         </div>
         {d.salas.map(s => (
@@ -104,7 +104,7 @@ export function SalasEquipamentos() {
 
       <Card style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>Equipamentos</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Equipamentos</div>
           <div style={{ fontSize: 12.5, color: T.text.tertiary }}>O procedimento pede pelo tipo (ex.: "laser"); a agenda reserva um equipamento livre desse tipo. Fixo numa sala ou móvel.</div>
         </div>
         {d.equipamentos.map(e => {
@@ -145,7 +145,7 @@ export function SalasEquipamentos() {
       {medicos.length > 0 && (
         <Card style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>Sala padrão de cada profissional</div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Sala padrão de cada profissional</div>
             <div style={{ fontSize: 12.5, color: T.text.tertiary }}>As consultas comuns reservam essa sala quando ela está livre.</div>
           </div>
           {medicos.map(m => (

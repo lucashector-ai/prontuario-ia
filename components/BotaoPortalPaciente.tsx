@@ -1,7 +1,7 @@
 'use client'
 /** "Portal do paciente": gera (ou renova) o link pessoal do paciente e oferece copiar ou mandar pelo WhatsApp. */
 import { useState } from 'react'
-import { Copy, ExternalLink, MessageCircle, Smartphone } from 'lucide-react'
+import { Copy, ExternalLink, MessageCircle, Smartphone } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Button, Modal } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -37,7 +37,7 @@ export function BotaoPortalPaciente({ paciente, demo }: { paciente: { id: string
           <p style={{ fontSize: 13.5, color: T.text.secondary, margin: '0 0 12px', lineHeight: 1.5 }}>
             Pelo link, {primeiro || 'o paciente'} confirma a consulta, pede para remarcar, avisa que chegou e preenche os formulários da pré-consulta. Sem instalar nada. O link vale 30 dias e é renovado a cada envio.
           </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 12, border: `1px solid ${T.border.default}`, background: T.bg.hover }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.border.default}`, background: T.bg.hover }}>
             <span className="mono" style={{ flex: 1, minWidth: 0, fontSize: 12.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: T.text.primary }}>{link}</span>
             <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => window.open(link, '_blank')}>Abrir</Button>
           </div>

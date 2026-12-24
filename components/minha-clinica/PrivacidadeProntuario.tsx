@@ -5,7 +5,7 @@
  * uma consulta específica pelo Histórico.
  */
 import { useEffect, useState } from 'react'
-import { LockKeyhole } from 'lucide-react'
+import { LockKeyhole } from '@/components/icones'
 import { supabase } from '@/lib/supabase'
 import { tokens as T } from '@/lib/design-tokens'
 import { Card, IconTile, Switch } from '@/components/ui'
@@ -53,7 +53,7 @@ export function PrivacidadeProntuario() {
         <IconTile icon={LockKeyhole} size={34} radius={10} />
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>Quem vê o prontuário</h3>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Quem vê o prontuário</h3>
             <p style={{ margin: '2px 0 0', fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.5 }}>
               Por padrão, cada médico vê só os prontuários das consultas que ele fez. A recepção nunca vê o conteúdo do prontuário.
               O médico também pode compartilhar uma consulta específica pelo Histórico.

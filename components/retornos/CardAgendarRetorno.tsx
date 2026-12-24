@@ -8,7 +8,7 @@
  * retorno em aberto, mostra-o com opção de alterar. Em ?demo=1 não grava nada.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarClock, Sparkles, CalendarCheck, Pencil, UserX, BellRing } from 'lucide-react'
+import { CalendarClock, Sparkles, CalendarCheck, Pencil, UserX, BellRing } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Button, Chip, Input, IconTile } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -127,7 +127,7 @@ export default function CardAgendarRetorno({ pacienteId, pacienteNome, medicoId,
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
       <IconTile icon={CalendarClock} size={36} color={T.data.purple} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>Retorno</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>Retorno</div>
         <div style={{ fontSize: 12.5, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {sub ?? (pacienteNome ? `Para ${pacienteNome}` : 'Lembrete automático por WhatsApp')}
         </div>
@@ -141,7 +141,7 @@ export default function CardAgendarRetorno({ pacienteId, pacienteNome, medicoId,
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, opacity: 0.85 }}>
         <IconTile icon={UserX} size={36} color={T.text.tertiary} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: T.text.strong }}>Retorno indisponível</div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: T.text.strong }}>Retorno indisponível</div>
           <div style={{ fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>Vincule esta consulta a um paciente cadastrado para marcar o retorno e enviar o lembrete automático.</div>
         </div>
       </div>,
@@ -162,7 +162,7 @@ export default function CardAgendarRetorno({ pacienteId, pacienteNome, medicoId,
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <IconTile icon={CalendarCheck} size={36} color={T.data.green} />
         <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>
             {recemCriado ? 'Retorno marcado para ' : 'Retorno previsto para '}{fmtDia(existente.data_prevista)}
             {existente.motivo && <span style={{ fontWeight: 500, color: T.text.secondary }}> · {existente.motivo}</span>}
           </div>

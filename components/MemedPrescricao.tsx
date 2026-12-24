@@ -220,7 +220,7 @@ export function MemedPrescricao({ medicoId, paciente, onClose, onPrescricaoGerad
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
       }}>
         <div onClick={e => e.stopPropagation()} style={{
-          background: 'white', boxShadow: tokens.shadow.lg, borderRadius: 14, padding: 24,
+          background: 'white', boxShadow: tokens.shadow.lg, borderRadius: 12, padding: 24,
           maxWidth: 420, width: '100%',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
@@ -229,7 +229,7 @@ export function MemedPrescricao({ medicoId, paciente, onClose, onPrescricaoGerad
                 <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
               </svg>
             </div>
-            <h3 style={{ fontSize: 15, fontWeight: 700, color: tokens.text.primary, margin: 0 }}>Não foi possível abrir a Memed</h3>
+            <h3 style={{ fontSize: 15, fontWeight: 600, color: tokens.text.primary, margin: 0 }}>Não foi possível abrir a Memed</h3>
           </div>
           <p style={{ fontSize: 13, color: tokens.text.secondary, margin: '0 0 16px', lineHeight: 1.5 }}>{erro}</p>
           <button onClick={onClose} style={{

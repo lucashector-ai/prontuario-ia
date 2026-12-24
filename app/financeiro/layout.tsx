@@ -87,7 +87,7 @@ export default function FinanceiroLayout({ children }: { children: React.ReactNo
     <div style={{ padding: 24 }}>
       {/* Header padrão */}
       <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, color: tokens.text.primary, margin: '0 0 4px' }}>Financeiro</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 600, color: tokens.text.primary, margin: '0 0 4px' }}>Financeiro</h1>
         <p style={{ fontSize: 13, color: tokens.text.secondary, margin: 0 }}>
           Acompanhe receita, recebimentos e saúde financeira da clínica.
         </p>
@@ -105,7 +105,7 @@ export default function FinanceiroLayout({ children }: { children: React.ReactNo
               <Link key={t.href} href={t.href} style={{
                 display: 'flex', alignItems: 'center', gap: 7,
                 padding: '10px 16px', textDecoration: 'none',
-                fontSize: 13, fontWeight: ativo ? 700 : 500,
+                fontSize: 13, fontWeight: ativo ? 600 : 500,
                 color: ativo ? ACCENT : tokens.text.secondary,
                 borderBottom: ativo ? `2px solid ${ACCENT}` : '2px solid transparent',
                 marginBottom: -1, whiteSpace: 'nowrap', transition: 'color 0.15s',
@@ -124,7 +124,7 @@ export default function FinanceiroLayout({ children }: { children: React.ReactNo
               padding: '7px 12px', borderRadius: 8, border: 'none', cursor: 'pointer',
               background: itemMaisAtivo ? tokens.brand.primaryLight : 'transparent',
               color: itemMaisAtivo ? ACCENT : tokens.text.secondary,
-              fontSize: 13, fontWeight: itemMaisAtivo ? 700 : 500,
+              fontSize: 13, fontWeight: itemMaisAtivo ? 600 : 500,
               marginBottom: 4, whiteSpace: 'nowrap', transition: 'background 0.15s',
             }}
           >
@@ -149,8 +149,8 @@ export default function FinanceiroLayout({ children }: { children: React.ReactNo
                 const ativo = pathname === m.href || pathname.startsWith(m.href + '/')
                 return (
                   <Link key={m.href} href={m.href} style={{
-                    display: 'block', padding: '9px 12px', borderRadius: 7, textDecoration: 'none',
-                    fontSize: 13, fontWeight: ativo ? 700 : 500,
+                    display: 'block', padding: '9px 12px', borderRadius: 8, textDecoration: 'none',
+                    fontSize: 13, fontWeight: ativo ? 600 : 500,
                     color: ativo ? ACCENT : tokens.text.strong,
                     background: ativo ? tokens.brand.primaryLight : 'transparent',
                   }}>{m.label}</Link>

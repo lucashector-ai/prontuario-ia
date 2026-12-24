@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { FileText, Plus, Send, CalendarPlus, Pencil, X, Trash2, Clock, CircleCheck, Wallet, Copy } from 'lucide-react'
+import { FileText, Plus, Send, CalendarPlus, Pencil, X, Trash2, Clock, CircleCheck, Wallet, Copy } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Button, Card, Chip, Drawer, EmptyState, Field, Input, KpiCard, SegmentedControl, Textarea } from '@/components/ui'
@@ -152,9 +152,9 @@ export default function OrcamentosPage() {
               <Card key={o.id} id={'orc-' + o.id} style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ flex: '1 1 260px', minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>{o.paciente?.nome || 'Paciente'}</span>
+                    <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>{o.paciente?.nome || 'Paciente'}</span>
                     <span className="mono" style={{ fontSize: 12, color: T.text.tertiary }}>{num(o.numero)}</span>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, padding: '2px 9px', borderRadius: 99, color: st.cor, background: st.fundo }}>{o.status_visivel === 'aprovado' && o.agendado ? 'Aprovado · agendado' : st.label}</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, padding: '2px 9px', borderRadius: 99, color: st.cor, background: st.fundo }}>{o.status_visivel === 'aprovado' && o.agendado ? 'Aprovado · agendado' : st.label}</span>
                   </div>
                   <div style={{ fontSize: 12.5, color: T.text.secondary, marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.itens.map(i => i.descricao).join(' · ')}</div>
                   <div style={{ fontSize: 12, color: aberto && dias <= 3 ? T.status.warning : T.text.quaternary, marginTop: 2 }}>
@@ -240,7 +240,7 @@ function EditorOrcamento({ inicial, demo, onClose, onSalvo }: { inicial: Partial
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <Field label="Paciente">
           {pac ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', borderRadius: 12, border: `1px solid ${T.border.default}` }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', borderRadius: 10, border: `1px solid ${T.border.default}` }}>
               <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: T.text.primary }}>{pac.nome}</span>
               {!inicial.id && <Button size="sm" variant="ghost" onClick={() => setPacienteId('')}>Trocar</Button>}
             </div>
@@ -248,7 +248,7 @@ function EditorOrcamento({ inicial, demo, onClose, onSalvo }: { inicial: Partial
             <div style={{ position: 'relative' }}>
               <Input value={buscaPac} onChange={e => setBuscaPac(e.target.value)} placeholder="Digite o nome do paciente" autoFocus />
               {achados.length > 0 && (
-                <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 5, marginTop: 4, background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 12, boxShadow: T.shadow.lg, overflow: 'hidden' }}>
+                <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 5, marginTop: 4, background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 10, boxShadow: T.shadow.lg, overflow: 'hidden' }}>
                   {achados.map(p => (
                     <button key={p.id} onClick={() => { setPacienteId(p.id); setBuscaPac('') }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', border: 'none', background: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5 }}>{p.nome}</button>
                   ))}
@@ -300,7 +300,7 @@ function EditorOrcamento({ inicial, demo, onClose, onSalvo }: { inicial: Partial
           <Textarea rows={3} value={obs} onChange={e => setObs(e.target.value)} placeholder="Ex.: preparo, o que está incluso, prazo de retorno" />
         </Field>
 
-        <div style={{ padding: '14px 16px', borderRadius: 14, background: T.brand.primaryLight, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <div style={{ padding: '14px 16px', borderRadius: 12, background: T.brand.primaryLight, display: 'flex', alignItems: 'baseline', gap: 8 }}>
           <span style={{ flex: 1, fontSize: 13, color: T.brand.primary, fontWeight: 600 }}>{Number(desconto) > 0 ? `Subtotal ${brl(bruto)} · desconto ${brl(Number(desconto))}` : 'Total'}</span>
           <span style={{ fontSize: 24, fontWeight: 750, color: T.brand.primary }}>{brl(total)}</span>
         </div>

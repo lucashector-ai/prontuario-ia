@@ -8,7 +8,7 @@
  */
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { FileText } from 'lucide-react'
+import { FileText } from '@/components/icones'
 import { Button } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { normalizarConvenio } from '@/lib/convenios'

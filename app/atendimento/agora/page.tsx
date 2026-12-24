@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { AlarmClock, CircleAlert, DoorOpen, MessageCircle, Ticket, TriangleAlert } from 'lucide-react'
+import { AlarmClock, CircleAlert, DoorOpen, MessageCircle, Ticket, TriangleAlert } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Card, EmptyState } from '@/components/ui'
@@ -113,7 +113,7 @@ export default function AgoraPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(170px, 1fr))', overflowX: 'auto' }}>
           {(carregando && !fila ? Array.from({ length: 6 }, (_, i) => ({ id: 'sk' + i, titulo: '', cor: T.border.default, itens: [] as Cartao[] })) : colunas).map((c, i) => (
             <div key={c.id} style={{ borderLeft: i ? `1px solid ${T.border.muted}` : 'none', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <div style={{ padding: '10px 12px', fontSize: 11.5, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: c.cor, display: 'flex', justifyContent: 'space-between', borderBottom: `2px solid ${c.cor}` }}>
+              <div style={{ padding: '10px 12px', fontSize: 12, fontWeight: 600, color: c.cor, display: 'flex', justifyContent: 'space-between', borderBottom: `2px solid ${c.cor}` }}>
                 <span>{c.titulo || ' '}</span>{c.titulo && <span style={{ fontVariantNumeric: 'tabular-nums' }}>{c.itens.length}</span>}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 8, minHeight: 120, maxHeight: 420, overflowY: 'auto' }}>
@@ -127,11 +127,11 @@ export default function AgoraPage() {
                   }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                       {it.senha && <SenhaChip senha={it.senha} />}
-                      <span style={{ fontSize: 13, fontWeight: 650, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.titulo}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.titulo}</span>
                     </span>
                     <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
                       {it.risco && <SeloRisco risco={it.risco} />}{it.prioridade && it.prioridade !== 'normal' && <SeloPrioridade prioridade={it.prioridade} />}
-                      <span style={{ fontSize: 11.5, color: T.text.secondary }}>{it.linha}</span>
+                      <span style={{ fontSize: 12, color: T.text.secondary }}>{it.linha}</span>
                     </span>
                   </button>
                 ))}

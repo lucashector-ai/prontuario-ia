@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Stethoscope } from 'lucide-react'
+import { Stethoscope } from '@/components/icones'
 import { EmptyState } from '@/components/ui'
 import { supabase } from '@/lib/supabase'
 import { useMedicoLogado } from '@/lib/agenda-publica/use-medico'

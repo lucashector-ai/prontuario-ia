@@ -66,7 +66,7 @@ export default function ComandaDrawer({ pacienteId, clinicaId, profissionalId, u
         </svg>
         Comanda
         {comanda && comanda.valor_final > 0 && (
-          <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>· {brl(comanda.valor_final)}</span>
+          <span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>· {brl(comanda.valor_final)}</span>
         )}
       </button>
 
@@ -81,7 +81,7 @@ export default function ComandaDrawer({ pacienteId, clinicaId, profissionalId, u
             padding: 20, overflowY: 'auto', boxShadow: '-8px 0 32px rgba(0,0,0,0.12)',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 700, color: tokens.text.primary, margin: 0 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 600, color: tokens.text.primary, margin: 0 }}>
                 Comanda do atendimento
               </h2>
               <button onClick={() => setAberto(false)} aria-label="Fechar" style={btnFechar}>

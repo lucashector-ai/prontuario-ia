@@ -68,7 +68,7 @@ export function WhatsAppConnect({ medicoId, onConnected }: Props) {
           <div style={{ position: 'relative', width: 88, height: 64 }}>
             <div style={{
               position: 'absolute', top: 8, left: 4,
-              width: 52, height: 44, borderRadius: 12,
+              width: 52, height: 44, borderRadius: 10,
               background: ACCENT, color: 'white',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               boxShadow: '0 4px 12px rgba(96,67,193,0.25)',
@@ -80,7 +80,7 @@ export function WhatsAppConnect({ medicoId, onConnected }: Props) {
             </div>
             <div style={{
               position: 'absolute', top: 0, right: 0,
-              width: 44, height: 44, borderRadius: 12,
+              width: 44, height: 44, borderRadius: 10,
               background: tokens.whatsapp.greenLight, color: 'white',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               boxShadow: '0 4px 12px rgba(37,211,102,0.3)',
@@ -92,7 +92,7 @@ export function WhatsAppConnect({ medicoId, onConnected }: Props) {
             </div>
           </div>
           <div style={{ textAlign: 'center' }}>
-            <h1 style={{ fontSize: 19, fontWeight: 700, color: tokens.text.primary, margin: '0 0 6px', lineHeight: 1.3 }}>
+            <h1 style={{ fontSize: 19, fontWeight: 600, color: tokens.text.primary, margin: '0 0 6px', lineHeight: 1.3 }}>
               Conecte seu WhatsApp Business
             </h1>
             <p style={{ fontSize: 13, color: tokens.text.secondary, margin: 0, lineHeight: 1.5 }}>
@@ -151,7 +151,7 @@ export function WhatsAppConnect({ medicoId, onConnected }: Props) {
           disabled={conectando || !phoneNumberId.trim() || !accessToken.trim()}
           style={{
             width: '100%', padding: '12px', borderRadius: 10, border: 'none',
-            background: ACCENT, color: 'white', fontSize: 14, fontWeight: 700,
+            background: ACCENT, color: 'white', fontSize: 14, fontWeight: 600,
             cursor: conectando ? 'default' : 'pointer',
             opacity: (conectando || !phoneNumberId.trim() || !accessToken.trim()) ? 0.5 : 1,
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -171,7 +171,7 @@ export function WhatsAppConnect({ medicoId, onConnected }: Props) {
           )}
         </button>
 
-        <p style={{ fontSize: 11, color: tokens.text.tertiary, margin: 0, lineHeight: 1.5, textAlign: 'center' }}>
+        <p style={{ fontSize: 12, color: tokens.text.tertiary, margin: 0, lineHeight: 1.5, textAlign: 'center' }}>
           Suas credenciais ficam armazenadas com segurança. Você pode desconectar a qualquer momento nas configurações.
         </p>
 
@@ -188,10 +188,10 @@ function Step({ n, titulo, children }: { n: number; titulo: string; children: Re
         width: 24, height: 24, borderRadius: '50%',
         background: ACCENT_LIGHT, color: ACCENT,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 12, fontWeight: 700, flexShrink: 0,
+        fontSize: 12, fontWeight: 600, flexShrink: 0,
       }}>{n}</div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 13, fontWeight: 700, color: tokens.text.primary, margin: '2px 0 4px' }}>{titulo}</p>
+        <p style={{ fontSize: 13, fontWeight: 600, color: tokens.text.primary, margin: '2px 0 4px' }}>{titulo}</p>
         {children}
       </div>
     </div>
@@ -199,8 +199,8 @@ function Step({ n, titulo, children }: { n: number; titulo: string; children: Re
 }
 
 const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: 10, fontWeight: 700, color: tokens.text.secondary,
-  marginBottom: 4, letterSpacing: '0.06em', textTransform: 'uppercase' as const,
+  display: 'block', fontSize: 11.5, fontWeight: 600, color: tokens.text.secondary,
+  marginBottom: 4,
 }
 
 const inputStyle: React.CSSProperties = {

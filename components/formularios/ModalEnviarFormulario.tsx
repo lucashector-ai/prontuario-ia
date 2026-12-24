@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Copy, Globe, Link2, Mail, MessageCircle } from 'lucide-react'
+import { Copy, Globe, Link2, Mail, MessageCircle } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Modal, ModalAcoes, Button, IconButton, Icon } from '@/components/ui'
 import { listarTemplatesClinica } from '@/lib/formularios/templates'
@@ -112,11 +112,11 @@ export default function ModalEnviarFormulario({ clinicaId, medicoId, paciente, a
           {/* Escolha do template */}
           {loadingTemplates ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 58, borderRadius: 12 }} />)}
+              {[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 58, borderRadius: 10 }} />)}
             </div>
           ) : templates.length === 0 ? (
             <div style={{
-              padding: 20, background: T.bg.cardSubtle, border: `1px solid ${T.border.default}`, borderRadius: 14,
+              padding: 20, background: T.bg.cardSubtle, border: `1px solid ${T.border.default}`, borderRadius: 12,
               textAlign: 'center', color: T.text.secondary, fontSize: 13.5, lineHeight: 1.5,
             }}>
               Você ainda não tem nenhum formulário criado.<br />
@@ -136,12 +136,12 @@ export default function ModalEnviarFormulario({ clinicaId, medicoId, paciente, a
                       textAlign: 'left', padding: '11px 12px', display: 'flex', alignItems: 'center', gap: 10,
                       background: ativo ? T.brand.primarySoftBg : '#fff',
                       border: '1.5px solid ' + (ativo ? T.brand.primary : T.border.default),
-                      borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.12s',
+                      borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.12s',
                     }}
                   >
                     <span style={{
                       width: 16, height: 16, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center',
-                      border: `1.5px solid ${ativo ? T.brand.primary : '#C3C1CC'}`,
+                      border: `1.5px solid ${ativo ? T.brand.primary : '#B8B8BE'}`,
                     }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: ativo ? T.brand.primary : 'transparent' }} />
                     </span>
@@ -171,7 +171,7 @@ export default function ModalEnviarFormulario({ clinicaId, medicoId, paciente, a
         <>
           {/* URL gerada */}
           <div style={{
-            display: 'flex', alignItems: 'center', gap: 8, minHeight: 40, padding: '8px 6px 8px 12px', borderRadius: 11,
+            display: 'flex', alignItems: 'center', gap: 8, minHeight: 40, padding: '8px 6px 8px 12px', borderRadius: 10,
             background: T.bg.page, border: `1px solid ${T.border.default}`, marginBottom: 10,
           }}>
             <Icon icon={Globe} size={14} color={T.text.tertiary} />

@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
 import {
   SlidersHorizontal, ClipboardList, Stethoscope, Clock, Wallet, Hand, BarChart3, Check, Bot,
   Building2, Monitor, Repeat, MessageCircle, Mail, Send, X, Plus,
-} from 'lucide-react'
+} from '@/components/icones'
 import { useToast } from '@/components/Toast'
 import { tokens } from '@/lib/design-tokens'
 import { Badge, Button, Card, Chip, Field, Icon, IconButton, Input, Switch, Textarea } from '@/components/ui'
@@ -131,11 +131,11 @@ export function Sofia() {
         <Card padding={16}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <span style={{
-              width: 44, height: 44, borderRadius: 14, flexShrink: 0, display: 'grid', placeItems: 'center',
+              width: 44, height: 44, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center',
               background: config.ativa ? T.brand.primary : T.border.strong, color: '#fff',
             }}><Icon icon={Bot} size={22} /></span>
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>Sofia</span>
+              <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Sofia</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <Badge tone={config.ativa ? 'success' : 'neutral'} dot>{config.ativa ? 'Ativa' : 'Inativa'}</Badge>
                 <span style={{ fontSize: 12, color: T.text.quaternary }}>{config.autonomia === 'auto' ? 'Automática' : 'Supervisionada'}</span>
@@ -188,11 +188,11 @@ export function Sofia() {
                 return (
                   <button key={v} onClick={() => setConfig({ ...config, autonomia: v })}
                     style={{
-                      padding: '12px 14px', borderRadius: 12, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer',
+                      padding: '12px 14px', borderRadius: 10, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer',
                       border: `1px solid ${sel ? T.brand.primary : T.border.default}`,
                       background: sel ? T.brand.primarySoftBg : '#fff', transition: 'all .15s',
                     }}>
-                    <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700, color: sel ? T.brand.primary : T.text.primary }}>{t}</span>
+                    <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: sel ? T.brand.primary : T.text.primary }}>{t}</span>
                     <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: T.text.quaternary }}>{d}</span>
                   </button>
                 )
@@ -300,11 +300,11 @@ export function Sofia() {
 
           <Field label="Valores por tipo (opcional)" style={{ marginTop: 16 }}>
             {Object.keys(config.precos_tipos || {}).length > 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${T.border.default}`, borderRadius: 12, overflow: 'hidden' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${T.border.default}`, borderRadius: 10, overflow: 'hidden' }}>
                 {Object.entries(config.precos_tipos || {}).map(([k, v], i) => (
                   <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px 8px 14px', borderTop: i ? `1px solid ${T.border.muted}` : 'none' }}>
                     <span style={{ flex: 1, fontSize: 13.5, fontWeight: 600, color: T.text.strong }}>{k}</span>
-                    <span style={{ fontSize: 13.5, fontWeight: 700, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>R$ {v as number}</span>
+                    <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>R$ {v as number}</span>
                     <IconButton icon={X} size={28} tone="danger" onClick={() => removePreco(k)} aria-label="Remover" />
                   </div>
                 ))}
@@ -410,7 +410,7 @@ function Secao({ id, titulo, descricao, children }: { id: string; titulo: string
     <div id={`secao-${id}`} style={{ scrollMarginTop: 12 }}>
       <Card>
         <div style={{ marginBottom: 14, marginTop: -2 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: '-.01em', color: T.text.primary }}>{titulo}</h3>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>{titulo}</h3>
           {descricao && <p style={{ margin: '3px 0 0', fontSize: 12.5, color: T.text.quaternary }}>{descricao}</p>}
         </div>
         {children}

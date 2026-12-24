@@ -2,7 +2,7 @@
 /** TV e totem: abrir e copiar os links de cada sala de espera, e os recados que estão na TV. */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Copy, ExternalLink, Megaphone, MonitorPlay, Settings2, Tablet, Trash2 } from 'lucide-react'
+import { Copy, ExternalLink, Megaphone, MonitorPlay, Settings2, Tablet, Trash2 } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Button, Card, EmptyState, Input, Select } from '@/components/ui'
@@ -38,7 +38,7 @@ export default function TelasPage() {
             : setores.length === 0 ? <div style={{ padding: 16, fontSize: 13, color: T.text.tertiary }}>Nenhuma sala de espera cadastrada ainda.</div>
             : setores.map((s, i) => (
               <div key={s.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '12px 16px', borderTop: i ? `1px solid ${T.border.muted}` : 'none' }}>
-                <span style={{ flex: '1 1 200px', fontSize: 14, fontWeight: 650 }}>{s.nome}</span>
+                <span style={{ flex: '1 1 200px', fontSize: 14, fontWeight: 600 }}>{s.nome}</span>
                 <Button size="sm" variant="secondary" icon={MonitorPlay} onClick={() => window.open(`/painel/${s.painel_token}`, '_blank')}>Abrir TV</Button>
                 <Button size="sm" variant="ghost" icon={Copy} onClick={() => copiar(`${origem}/painel/${s.painel_token}`)}>Link da TV</Button>
                 {s.totem_ativo && s.totem_token && <>

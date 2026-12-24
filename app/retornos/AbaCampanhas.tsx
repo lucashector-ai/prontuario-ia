@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
-import { Megaphone, Send, CircleCheck, CircleX, MessageCircleReply, Users, TriangleAlert, Play } from 'lucide-react'
+import { Megaphone, Send, CircleCheck, CircleX, MessageCircleReply, Users, TriangleAlert, Play } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Badge, Button, Drawer, EmptyState, ProgressBar, type BadgeTone } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -63,7 +63,7 @@ export default function AbaCampanhas({ medico, demo, irParaReativacao }: { medic
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
       {aviso && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 13 }}>
           <TriangleAlert size={16} strokeWidth={1.6} style={{ flexShrink: 0 }} />{aviso}
         </div>
       )}
@@ -89,7 +89,7 @@ export default function AbaCampanhas({ medico, demo, irParaReativacao }: { medic
                   style={{ border: `1px solid ${T.border.default}`, borderRadius: 16, padding: 16, background: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0, transition: 'all .25s' }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nome}</div>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nome}</div>
                       <div style={{ fontSize: 12.5, color: T.text.quaternary }}>{fmtDataHora(c.criado_em)}{c.filtro?.meses ? ` · inativos há ${c.filtro.meses} meses` : ''}</div>
                     </div>
                     <Badge tone={STATUS[c.status].tone} dot>{STATUS[c.status].label}</Badge>
@@ -125,8 +125,8 @@ export default function AbaCampanhas({ medico, demo, irParaReativacao }: { medic
 function Numero({ icon: I, label, valor, cor }: { icon: any; label: string; valor: number; cor?: string }) {
   return (
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 18, fontWeight: 700, color: cor || T.text.primary, fontVariantNumeric: 'tabular-nums', letterSpacing: '-.02em' }}>{valor}</div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5, color: T.text.quaternary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+      <div style={{ fontSize: 18, fontWeight: 600, color: cor || T.text.primary, fontVariantNumeric: 'tabular-nums', letterSpacing: '-.02em' }}>{valor}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: T.text.quaternary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
         <I size={12} strokeWidth={1.6} style={{ flexShrink: 0 }} />{label}
       </div>
     </div>
@@ -154,7 +154,7 @@ function DetalheCampanha({ c, medico, demo, onFechar }: { c: Campanha; medico: M
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary, marginBottom: 6 }}>Mensagem</div>
-          <div style={{ fontSize: 13, color: T.text.muted, lineHeight: 1.5, whiteSpace: 'pre-wrap', padding: 12, borderRadius: 12, background: T.bg.cardSubtle, border: `1px solid ${T.border.default}` }}>{c.mensagem}</div>
+          <div style={{ fontSize: 13, color: T.text.muted, lineHeight: 1.5, whiteSpace: 'pre-wrap', padding: 12, borderRadius: 10, background: T.bg.cardSubtle, border: `1px solid ${T.border.default}` }}>{c.mensagem}</div>
         </div>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 13 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: T.status.success }}><CircleCheck size={15} strokeWidth={1.6} />{c.enviados} enviadas</span>
@@ -168,13 +168,13 @@ function DetalheCampanha({ c, medico, demo, onFechar }: { c: Campanha; medico: M
           ) : envios.length === 0 ? (
             <div style={{ fontSize: 13, color: T.text.tertiary, padding: '12px 0' }}>Nenhum destinatário registrado.</div>
           ) : (
-            <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, overflow: 'hidden' }}>
+            <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 10, overflow: 'hidden' }}>
               {[...envios].sort((a, b) => (ordem[a.status] ?? 9) - (ordem[b.status] ?? 9)).map((e, i) => (
                 <div key={e.id} style={{ padding: '9px 12px', borderTop: i ? `1px solid ${T.border.muted}` : 'none', display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.paciente_nome || 'Paciente'}</div>
-                    <div className="mono" style={{ fontSize: 11.5, color: T.text.quaternary }}>{telefoneBonito(e.telefone)}</div>
-                    {e.erro && <div style={{ fontSize: 11.5, color: T.status.danger, marginTop: 2 }}>{e.erro}</div>}
+                    <div className="mono" style={{ fontSize: 12, color: T.text.quaternary }}>{telefoneBonito(e.telefone)}</div>
+                    {e.erro && <div style={{ fontSize: 12, color: T.status.danger, marginTop: 2 }}>{e.erro}</div>}
                   </div>
                   <Badge tone={(ENVIO[e.status] || ENVIO.pendente).tone}>{(ENVIO[e.status] || ENVIO.pendente).label}</Badge>
                 </div>

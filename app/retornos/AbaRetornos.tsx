@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import {
   CalendarClock, CalendarX2, BellRing, CalendarCheck, Plus, CalendarPlus, MessageCircle, Check, Pencil, X,
   RotateCcw, Sparkles, Stethoscope, Hand, TriangleAlert,
-} from 'lucide-react'
+} from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase'
 import {
@@ -164,7 +164,7 @@ export default function AbaRetornos({ medico, demo }: { medico: MedicoCtx; demo:
       </div>
 
       {aviso && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 13 }}>
           <TriangleAlert size={16} strokeWidth={1.6} style={{ flexShrink: 0 }} />{aviso}
         </div>
       )}
@@ -184,7 +184,7 @@ export default function AbaRetornos({ medico, demo }: { medico: MedicoCtx; demo:
 
       {carregando ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {[0, 1, 2, 3, 4].map(i => <div key={i} className="c360-skel" style={{ height: 66, borderRadius: 14 }} />)}
+          {[0, 1, 2, 3, 4].map(i => <div key={i} className="c360-skel" style={{ height: 66, borderRadius: 12 }} />)}
         </div>
       ) : visiveis.length === 0 ? (
         <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 16 }}>
@@ -207,7 +207,7 @@ export default function AbaRetornos({ medico, demo }: { medico: MedicoCtx; demo:
               {g.titulo && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Overline style={{ color: g.id === 'atrasados' ? T.status.danger : T.text.tertiary }}>{g.titulo}</Overline>
-                  <span style={{ fontSize: 11.5, fontWeight: 700, color: T.text.tertiary }}>{g.itens.length}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary }}>{g.itens.length}</span>
                 </div>
               )}
               <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 16, overflow: 'hidden', background: '#fff' }}>
@@ -343,7 +343,7 @@ function ModalNovoRetorno({ medico, demo, onFechar, onCriar }: {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <Field label="Paciente">
           {paciente ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 12, border: `1px solid ${T.brand.primaryAccentSoft}`, background: T.brand.primarySoftBg }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 10, border: `1px solid ${T.brand.primaryAccentSoft}`, background: T.brand.primarySoftBg }}>
               <Avatar nome={paciente.nome} size={32} tom={tomDe(paciente.nome)} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{paciente.nome}</div>
@@ -354,7 +354,7 @@ function ModalNovoRetorno({ medico, demo, onFechar, onCriar }: {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <SearchInput value={busca} onChange={setBusca} placeholder="Buscar por nome ou telefone" autoFocus />
-              <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, overflow: 'hidden', maxHeight: 280, overflowY: 'auto' }}>
+              <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 10, overflow: 'hidden', maxHeight: 280, overflowY: 'auto' }}>
                 {pacientes === null ? (
                   [0, 1, 2].map(i => <div key={i} style={{ padding: 10 }}><div className="c360-skel" style={{ height: 30, borderRadius: 8 }} /></div>)
                 ) : achados.length === 0 ? (

@@ -154,7 +154,7 @@ export default function EditarTemplatePage() {
 
         {/* Header */}
         <div style={{ marginBottom: 32 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: tokens.brand.primary, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 8 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: tokens.brand.primary, marginBottom: 8 }}>
             Editando formulário
           </div>
           <h1 style={{ fontSize: 32, fontWeight: 600, color: tokens.text.primary, letterSpacing: '-0.02em', margin: 0 }}>

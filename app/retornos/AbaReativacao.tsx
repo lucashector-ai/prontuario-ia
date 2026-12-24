@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { UserRoundSearch, Megaphone, TriangleAlert, PhoneOff, MessageCircle, Clock, CircleCheck, CircleX, Send, Info } from 'lucide-react'
+import { UserRoundSearch, Megaphone, TriangleAlert, PhoneOff, MessageCircle, Clock, CircleCheck, CircleX, Send, Info } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import {
   Avatar, Badge, Button, Checkbox, EmptyState, Field, Input, Modal, ProgressBar, SearchInput, SegmentedControl, Textarea, Chip,
@@ -63,7 +63,7 @@ export default function AbaReativacao({ medico, demo, onCampanhaCriada, irParaCa
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', borderRadius: 16, border: `1px solid ${T.border.default}`, background: T.bg.cardSubtle }}>
-        <span style={{ width: 34, height: 34, borderRadius: 11, background: T.brand.primaryLight, color: T.brand.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+        <span style={{ width: 34, height: 34, borderRadius: 10, background: T.brand.primaryLight, color: T.brand.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
           <UserRoundSearch size={17} strokeWidth={1.6} />
         </span>
         <div style={{ fontSize: 13, color: T.text.muted, lineHeight: 1.5, minWidth: 0 }}>
@@ -81,14 +81,14 @@ export default function AbaReativacao({ medico, demo, onCampanhaCriada, irParaCa
       </div>
 
       {aviso && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 13 }}>
           <TriangleAlert size={16} strokeWidth={1.6} style={{ flexShrink: 0 }} />{aviso}
         </div>
       )}
 
       {carregando ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="c360-skel" style={{ height: 56, borderRadius: 12 }} />)}
+          {[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="c360-skel" style={{ height: 56, borderRadius: 10 }} />)}
         </div>
       ) : lista.length === 0 ? (
         <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 16 }}>
@@ -143,7 +143,7 @@ export default function AbaReativacao({ medico, demo, onCampanhaCriada, irParaCa
       {selecionados.length > 0 && (
         <div style={{
           position: 'sticky', bottom: 12, zIndex: 5, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
-          padding: '10px 12px 10px 16px', borderRadius: 14, background: T.night[800], color: '#fff', boxShadow: T.shadow.lg,
+          padding: '10px 12px 10px 16px', borderRadius: 12, background: T.night[800], color: '#fff', boxShadow: T.shadow.lg,
         }}>
           <span style={{ flex: '1 1 160px', fontSize: 13.5, fontWeight: 600 }}>
             {selecionados.length} selecionado{selecionados.length === 1 ? '' : 's'}
@@ -290,10 +290,10 @@ function ModalCampanha({ medico, demo, meses, destinatarios, onFechar, irParaCam
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary }}>Pré-visualização · {primeiro?.nome}</span>
-            <div style={{ borderRadius: 14, background: T.whatsapp.chatPattern, padding: 14, minHeight: 150 }}>
+            <div style={{ borderRadius: 12, background: T.whatsapp.chatPattern, padding: 14, minHeight: 150 }}>
               <div style={{ marginLeft: 'auto', maxWidth: '92%', background: T.whatsapp.bubble, borderRadius: '12px 12px 4px 12px', padding: '8px 11px 6px', fontSize: 13, lineHeight: 1.45, color: T.text.chatPrimary, whiteSpace: 'pre-wrap', wordBreak: 'break-word', boxShadow: '0 1px 1px rgba(0,0,0,.08)' }}>
                 {previa}
-                <div className="mono" style={{ textAlign: 'right', fontSize: 10.5, color: T.text.chatSecondary, marginTop: 3 }}>10:00</div>
+                <div className="mono" style={{ textAlign: 'right', fontSize: 11.5, color: T.text.chatSecondary, marginTop: 3 }}>10:00</div>
               </div>
             </div>
             <AvisoJanela total={total} janelaAberta={janelaAberta} />
@@ -310,9 +310,9 @@ function ModalCampanha({ medico, demo, meses, destinatarios, onFechar, irParaCam
               { l: 'Tempo estimado', v: `~${minutos} min` },
               { l: 'Conversa recente', v: `${janelaAberta} de ${total}` },
             ].map(x => (
-              <div key={x.l} style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, padding: '10px 12px', minWidth: 0 }}>
-                <div style={{ fontSize: 11.5, color: T.text.quaternary, fontWeight: 600 }}>{x.l}</div>
-                <div style={{ fontSize: 18, fontWeight: 700, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{x.v}</div>
+              <div key={x.l} style={{ border: `1px solid ${T.border.default}`, borderRadius: 10, padding: '10px 12px', minWidth: 0 }}>
+                <div style={{ fontSize: 12, color: T.text.quaternary, fontWeight: 600 }}>{x.l}</div>
+                <div style={{ fontSize: 18, fontWeight: 600, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{x.v}</div>
               </div>
             ))}
           </div>
@@ -329,7 +329,7 @@ function ModalCampanha({ medico, demo, meses, destinatarios, onFechar, irParaCam
       {(etapa === 'enviando' || etapa === 'fim') && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums' }}>{feitos}</span>
+            <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums' }}>{feitos}</span>
             <span style={{ fontSize: 14, color: T.text.quaternary }}>de {prog.total} processados</span>
           </div>
           <ProgressBar valor={pct} altura={8} cor={etapa === 'fim' ? T.status.success : T.brand.primary} />
@@ -340,7 +340,7 @@ function ModalCampanha({ medico, demo, meses, destinatarios, onFechar, irParaCam
           </div>
           {etapa === 'enviando' && <div style={{ fontSize: 12.5, color: T.text.quaternary }}>Enviando com pausa entre mensagens para proteger o número da clínica…</div>}
           {foraHorario && (
-            <div style={{ display: 'flex', gap: 8, padding: '10px 12px', borderRadius: 12, background: T.status.infoBg, color: T.status.infoDarker, fontSize: 13, lineHeight: 1.45 }}>
+            <div style={{ display: 'flex', gap: 8, padding: '10px 12px', borderRadius: 10, background: T.status.infoBg, color: T.status.infoDarker, fontSize: 13, lineHeight: 1.45 }}>
               <Clock size={16} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 1 }} />
               Fora do horário comercial (8h–20h). As mensagens ficaram na fila e serão enviadas automaticamente amanhã às 10h.
             </div>
@@ -361,7 +361,7 @@ function AvisoJanela({ total, janelaAberta }: { total: number; janelaAberta: num
   const fora = total - janelaAberta
   if (fora <= 0) return null
   return (
-    <div style={{ display: 'flex', gap: 9, padding: '10px 12px', borderRadius: 12, background: T.status.warningBg, color: T.status.warningText, fontSize: 12.5, lineHeight: 1.5 }}>
+    <div style={{ display: 'flex', gap: 9, padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warningText, fontSize: 12.5, lineHeight: 1.5 }}>
       <Info size={16} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 1 }} />
       <span>
         <b>Regra do WhatsApp:</b> mensagem de texto livre só é entregue a quem falou com a clínica nas últimas 24h.

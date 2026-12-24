@@ -5,7 +5,7 @@
  * Entram por /login-atendente.
  */
 import { useEffect, useState } from 'react'
-import { Headset, Trash2, UserPlus } from 'lucide-react'
+import { Headset, Trash2, UserPlus } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Button, EmptyState, Field, Input, Modal, ModalAcoes, Select } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -62,7 +62,7 @@ export function AtendentesChat({ medicos }: { medicos: { id: string; nome: strin
           <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 18px', borderTop: `1px solid ${T.border.muted}` }}>
             <span style={{ width: 34, height: 34, borderRadius: 10, background: T.brand.primaryLight, color: T.brand.primary, display: 'grid', placeItems: 'center' }}><Headset size={16} /></span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 650 }}>{a.nome}</div>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{a.nome}</div>
               <div style={{ fontSize: 12.5, color: T.text.tertiary }}>{a.email} · caixa de {a.caixa}</div>
             </div>
             <Button size="sm" variant="ghost" icon={Trash2} onClick={() => desativar(a)}>Tirar acesso</Button>

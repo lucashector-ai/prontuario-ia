@@ -17,18 +17,18 @@ export interface ReciboData {
 
 const s = StyleSheet.create({
   page: { padding: 48, fontFamily: 'Helvetica', fontSize: 10, color: '#111827' },
-  clinica: { fontSize: 15, fontWeight: 700 },
+  clinica: { fontSize: 15, fontWeight: 600 },
   reciboNum: { fontSize: 9, color: '#6B7280', marginTop: 3 },
   divisor: { borderBottomWidth: 1, borderBottomColor: '#E5E7EB', marginTop: 14, marginBottom: 18 },
-  secaoLabel: { fontSize: 8, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 },
-  pacienteNome: { fontSize: 11, fontWeight: 700 },
+  secaoLabel: { fontSize: 8, color: '#9CA3AF', letterSpacing: 1, marginBottom: 4 },
+  pacienteNome: { fontSize: 12, fontWeight: 600 },
   pacienteCpf: { fontSize: 9, color: '#6B7280', marginTop: 2 },
   tabelaHeader: {
     flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#E5E7EB',
     paddingBottom: 6, marginTop: 22,
   },
-  thDesc: { flex: 1, fontSize: 8, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 1 },
-  thValor: { width: 90, fontSize: 8, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 1, textAlign: 'right' },
+  thDesc: { flex: 1, fontSize: 8, color: '#9CA3AF', letterSpacing: 1 },
+  thValor: { width: 90, fontSize: 8, color: '#9CA3AF', letterSpacing: 1, textAlign: 'right' },
   linha: {
     flexDirection: 'row', paddingVertical: 7,
     borderBottomWidth: 1, borderBottomColor: '#F3F2F3',
@@ -37,10 +37,10 @@ const s = StyleSheet.create({
   tdValor: { width: 90, fontSize: 10, textAlign: 'right' },
   totalLinha: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 14 },
   totalLabel: { fontSize: 10, color: '#6B7280', marginRight: 16, marginTop: 2 },
-  totalValor: { fontSize: 14, fontWeight: 700 },
+  totalValor: { fontSize: 14, fontWeight: 600 },
   meta: { flexDirection: 'row', marginTop: 28 },
   metaItem: { marginRight: 40 },
-  metaLabel: { fontSize: 8, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 3 },
+  metaLabel: { fontSize: 8, color: '#9CA3AF', letterSpacing: 1, marginBottom: 3 },
   metaValor: { fontSize: 10 },
   rodape: {
     marginTop: 46, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#E5E7EB',

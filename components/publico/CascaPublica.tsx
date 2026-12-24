@@ -4,7 +4,7 @@
  * logo da clínica (ou a marca Clinical 360) no topo e rodapé discreto.
  * O conteúdo vai em cards brancos raio 20 — use `cartaoPublico`.
  */
-import { Lock } from 'lucide-react'
+import { Lock } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Icon } from '@/components/ui'
 import { Marca } from '@/components/Marca'
@@ -30,7 +30,7 @@ export function CascaPublica({ clinica, largura = 880, rodape = true, children }
         {clinica?.logo_url ? (
           <img src={clinica.logo_url} alt={clinica.nome} style={{ height: 32, width: 'auto', maxWidth: 180, objectFit: 'contain', display: 'block' }} />
         ) : clinica ? (
-          <span style={{ fontSize: 15, fontWeight: 700, color: T.text.primary, letterSpacing: '-.01em' }}>{clinica.nome}</span>
+          <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary, letterSpacing: '-.01em' }}>{clinica.nome}</span>
         ) : (
           <Marca altura={24} />
         )}

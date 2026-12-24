@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { X } from 'lucide-react'
+import { X } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase'
 import { listarNotificacoes, marcarNotificacao, estiloDaNotificacao, avisarMudanca, EVENTO_NOTIFICACOES } from '@/lib/notificacoes'
@@ -87,12 +87,12 @@ export function AvisosAoVivo() {
             display: 'flex', gap: 12, padding: 14, borderRadius: 16, background: '#fff', border: `1px solid ${T.border.default}`,
             boxShadow: '0 18px 40px -12px rgba(30, 20, 70, .28)', animation: 'c360-aviso-entra .25s ease-out',
           }}>
-            <span style={{ width: 38, height: 38, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center', background: `color-mix(in srgb, ${cor} 14%, transparent)`, color: cor }}><Icone size={18} /></span>
+            <span style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, display: 'grid', placeItems: 'center', background: `color-mix(in srgb, ${cor} 14%, transparent)`, color: cor }}><Icone size={18} /></span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 700, color: T.text.primary }}>{a.titulo}</div>
+              <div style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{a.titulo}</div>
               {a.descricao && <div style={{ fontSize: 12.5, color: T.text.secondary, marginTop: 2, lineHeight: 1.45 }}>{a.descricao}</div>}
               {a.link && (
-                <button onClick={() => abrir(a)} style={{ marginTop: 8, height: 30, padding: '0 12px', borderRadius: 9, border: 'none', cursor: 'pointer', background: T.brand.primary, color: '#fff', fontSize: 12.5, fontWeight: 650, fontFamily: 'inherit' }}>
+                <button onClick={() => abrir(a)} style={{ marginTop: 8, height: 30, padding: '0 12px', borderRadius: 10, border: 'none', cursor: 'pointer', background: T.brand.primary, color: '#fff', fontSize: 12.5, fontWeight: 600, fontFamily: 'inherit' }}>
                   {a.tipo === 'saida_recepcao' ? 'Ver e agendar' : a.tipo === 'triagem_urgente' ? 'Ver paciente' : a.tipo === 'atraso_medico' ? 'Ver na recepção' : 'Ver detalhes'}
                 </button>
               )}

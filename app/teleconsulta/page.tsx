@@ -1,11 +1,11 @@
 'use client'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
 import {
   Video, ChevronDown, Zap, CalendarPlus, Link2, Keyboard, Lock, Sparkles, Smartphone, MessageCircle,
   Plus, FileText, PhoneOff, VideoOff, CalendarClock,
-} from 'lucide-react'
+} from '@/components/icones'
 import { supabase } from '@/lib/supabase'
 import { tokens } from '@/lib/design-tokens'
 import { Avatar, Icon, IconButton, EmptyState, Button } from '@/components/ui'
@@ -225,7 +225,7 @@ export default function Teleconsulta() {
       <div className="tele-hero" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.25fr) minmax(0,1fr)', gap: 24, alignItems: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <h2 className="tele-titulo" style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-.03em', lineHeight: 1.15, textWrap: 'balance' as any, color: T.text.primary }}>
+            <h2 className="tele-titulo" style={{ margin: 0, fontSize: 28, fontWeight: 600, letterSpacing: '-.03em', lineHeight: 1.15, textWrap: 'balance' as any, color: T.text.primary }}>
               Atenda por vídeo com o prontuário pronto no final
             </h2>
             <p style={{ margin: 0, fontSize: 14, color: T.text.quaternary, lineHeight: 1.55, maxWidth: 520 }}>
@@ -241,7 +241,7 @@ export default function Teleconsulta() {
               {menuNovo && (
                 <div style={{
                   position: 'absolute', top: 'calc(100% + 8px)', left: 0, width: 290, background: '#fff', zIndex: 50,
-                  border: `1px solid ${T.border.default}`, borderRadius: 14, boxShadow: T.shadow.lg, padding: 6,
+                  border: `1px solid ${T.border.default}`, borderRadius: 12, boxShadow: T.shadow.lg, padding: 6,
                 }}>
                   {opcoesNovo.map(o => (
                     <button key={o.label} onClick={o.fn} style={{
@@ -265,7 +265,7 @@ export default function Teleconsulta() {
 
             <label style={{
               flex: '1 1 220px', minWidth: 0, maxWidth: 340, display: 'flex', alignItems: 'center', gap: 8, height: 44,
-              padding: '0 6px 0 14px', borderRadius: 12, border: `1px solid ${T.border.default}`, color: T.text.tertiary, cursor: 'text',
+              padding: '0 6px 0 14px', borderRadius: 10, border: `1px solid ${T.border.default}`, color: T.text.tertiary, cursor: 'text',
             }}>
               <Keyboard size={17} strokeWidth={1.6} />
               <input
@@ -293,16 +293,16 @@ export default function Teleconsulta() {
           {proxima ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: '#A8A5B8', flex: 1 }}>Próxima teleconsulta</span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#4ADE80', background: 'rgba(74,222,128,.12)', padding: '4px 10px', borderRadius: 99 }}>{quandoComeca(proxima.data_hora)}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: '#717176', flex: 1 }}>Próxima teleconsulta</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: '#4ADE80', background: 'rgba(74,222,128,.12)', padding: '4px 10px', borderRadius: 99 }}>{quandoComeca(proxima.data_hora)}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <span style={{ width: 52, height: 52, borderRadius: '50%', background: T.night[600], color: '#D9D2FF', display: 'grid', placeItems: 'center', fontSize: 17, fontWeight: 700, flexShrink: 0 }}>
+                <span style={{ width: 52, height: 52, borderRadius: '50%', background: T.night[600], color: '#D3DEF7', display: 'grid', placeItems: 'center', fontSize: 17, fontWeight: 600, flexShrink: 0 }}>
                   {(proxima.pacientes?.nome || 'P').split(' ').slice(0, 2).map((w: string) => w[0]).join('').toUpperCase()}
                 </span>
                 <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  <span style={{ fontSize: 18, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{proxima.pacientes?.nome || 'Paciente'}</span>
-                  <span style={{ fontSize: 12.5, color: '#A8A5B8' }}>{proxima.motivo || 'Teleconsulta'} · {hora(proxima.data_hora)}</span>
+                  <span style={{ fontSize: 18, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{proxima.pacientes?.nome || 'Paciente'}</span>
+                  <span style={{ fontSize: 12.5, color: '#717176' }}>{proxima.motivo || 'Teleconsulta'} · {hora(proxima.data_hora)}</span>
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -313,11 +313,11 @@ export default function Teleconsulta() {
             </>
           ) : (
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 10 }}>
-              <span style={{ width: 44, height: 44, borderRadius: 14, background: 'rgba(255,255,255,.08)', display: 'grid', placeItems: 'center', color: '#D9D2FF' }}>
+              <span style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(255,255,255,.08)', display: 'grid', placeItems: 'center', color: '#D3DEF7' }}>
                 <CalendarClock size={20} strokeWidth={1.6} />
               </span>
-              <span style={{ fontSize: 16, fontWeight: 700 }}>Nenhuma teleconsulta agendada</span>
-              <span style={{ fontSize: 12.5, color: '#A8A5B8', lineHeight: 1.5 }}>Agende pela agenda marcando “com vídeo” — o link é enviado ao paciente automaticamente.</span>
+              <span style={{ fontSize: 16, fontWeight: 600 }}>Nenhuma teleconsulta agendada</span>
+              <span style={{ fontSize: 12.5, color: '#717176', lineHeight: 1.5 }}>Agende pela agenda marcando “com vídeo” — o link é enviado ao paciente automaticamente.</span>
               <div><BotaoEscuro onClick={() => router.push(comDemo('/agenda?nova_teleconsulta=1'))}><CalendarPlus size={16} strokeWidth={1.6} />Agendar teleconsulta</BotaoEscuro></div>
             </div>
           )}
@@ -327,15 +327,15 @@ export default function Teleconsulta() {
       {/* Salas ativas */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: '-.01em' }}>Salas ativas</h3>
-          <span style={{ fontSize: 11.5, fontWeight: 700, color: T.status.success, background: T.status.successBg, padding: '2px 8px', borderRadius: 99 }}>{ativas.length}</span>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em' }}>Salas ativas</h3>
+          <span style={{ fontSize: 12, fontWeight: 600, color: T.status.success, background: T.status.successBg, padding: '2px 8px', borderRadius: 99 }}>{ativas.length}</span>
         </div>
         {carregando ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
             {[0, 1].map(i => <div key={i} className="c360-skel" style={{ height: 150, borderRadius: 16 }} />)}
           </div>
         ) : ativas.length === 0 ? (
-          <div style={{ border: `1px dashed #E4E2EA`, borderRadius: 16 }}>
+          <div style={{ border: `1px dashed #E7E9EC`, borderRadius: 16 }}>
             <EmptyState icon={VideoOff} titulo="Nenhuma sala aberta" descricao="Crie uma sala em “Nova teleconsulta” — ela aparece aqui enquanto estiver ativa." />
           </div>
         ) : (
@@ -350,7 +350,7 @@ export default function Teleconsulta() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, alignItems: 'start' }}>
         <div style={lista}>
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: '-.01em', flex: 1 }}>Agendadas</h3>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', flex: 1 }}>Agendadas</h3>
             <button onClick={() => router.push(comDemo('/agenda?nova_teleconsulta=1'))} style={linkBtn}
               onMouseEnter={e => e.currentTarget.style.background = T.brand.primarySubtle} onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
               <Plus size={14} />Agendar
@@ -361,7 +361,7 @@ export default function Teleconsulta() {
           ) : agendadas.map(a => (
             <div key={a.id} style={linha}>
               <div style={{ width: 52, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '6px 0', borderRadius: 10, background: T.bg.page }}>
-                <span style={{ fontSize: 10.5, fontWeight: 700, color: '#9A98A5' }}>{rotuloDia(a.data_hora)}</span>
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: '#717176' }}>{rotuloDia(a.data_hora)}</span>
                 <span className="mono" style={{ fontSize: 12.5 }}>{hora(a.data_hora)}</span>
               </div>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.35 }}>
@@ -376,7 +376,7 @@ export default function Teleconsulta() {
 
         <div style={lista}>
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: '-.01em', flex: 1 }}>Encerradas</h3>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', flex: 1 }}>Encerradas</h3>
             <span style={{ fontSize: 12, color: T.text.tertiary }}>últimos 7 dias</span>
           </div>
           {encerradas.length === 0 ? (
@@ -386,7 +386,7 @@ export default function Teleconsulta() {
             const quando = new Date(e.encerrada_em || e.criado_em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')
             return (
               <div key={e.id} style={linha}>
-                <span style={{ width: 36, height: 36, borderRadius: '50%', background: T.border.muted, color: T.text.secondary, display: 'grid', placeItems: 'center', fontSize: 11.5, fontWeight: 700, flexShrink: 0 }}>
+                <span style={{ width: 36, height: 36, borderRadius: '50%', background: T.border.muted, color: T.text.secondary, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 600, flexShrink: 0 }}>
                   {(e.pacientes?.nome || e.titulo || '?').split(' ').slice(0, 2).map((w: string) => w[0]).join('').toUpperCase()}
                 </span>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.35 }}>
@@ -394,7 +394,7 @@ export default function Teleconsulta() {
                   <span style={{ fontSize: 12, color: T.text.quaternary }}>{[dur, quando].filter(Boolean).join(' · ')}</span>
                 </span>
                 <button onClick={() => abrirSala('/sala/' + e.sala_id + '/historico')} style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 600, color: T.brand.primary,
+                  display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, color: T.brand.primary,
                   background: T.brand.primarySubtle, padding: '5px 9px', borderRadius: 99, border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
                 }}>
                   <FileText size={12} />Registro
@@ -420,7 +420,7 @@ export default function Teleconsulta() {
 
 const lista: React.CSSProperties = { border: `1px solid ${T.border.default}`, borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 2 }
 const linha: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: `1px solid ${T.border.muted}` }
-const nomeLinha: React.CSSProperties = { fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: T.text.primary }
+const nomeLinha: React.CSSProperties = { fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: T.text.primary }
 const linkBtn: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 600, color: T.brand.primary, padding: '5px 8px',
   borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: 'inherit',
@@ -430,7 +430,7 @@ function BotaoEscuro({ children, onClick, primario, titulo }: { children: React.
   const [h, setH] = useState(false)
   return (
     <button title={titulo} onClick={onClick} onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)} style={{
-      flex: primario ? 1 : 'none', minWidth: primario ? 150 : 42, height: 42, padding: primario || !titulo ? '0 16px' : 0, borderRadius: 12,
+      flex: primario ? 1 : 'none', minWidth: primario ? 150 : 42, height: 42, padding: primario || !titulo ? '0 16px' : 0, borderRadius: 10,
       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, border: 'none', cursor: 'pointer', color: '#fff',
       fontSize: 13.5, fontWeight: 600, fontFamily: 'inherit',
       background: primario ? (h ? '#6A4FE0' : T.brand.primary) : h ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.1)',
@@ -451,8 +451,8 @@ function CartaoSala({ sala, medico, onEntrar, onCopiar, onWpp, onEncerrar }: {
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: andamento ? T.status.success : '#D9A23B' }} />
-        <span style={{ flex: 1, fontSize: 12, fontWeight: 700, color: andamento ? T.status.success : '#8A6A1F' }}>{andamento ? 'Em andamento' : 'Aguardando paciente'}</span>
-        <span className="mono" style={{ fontSize: 11.5, color: T.text.tertiary }}>{codigoSala(sala.sala_id)}</span>
+        <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: andamento ? T.status.success : '#945600' }}>{andamento ? 'Em andamento' : 'Aguardando paciente'}</span>
+        <span className="mono" style={{ fontSize: 12, color: T.text.tertiary }}>{codigoSala(sala.sala_id)}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ display: 'flex' }}>

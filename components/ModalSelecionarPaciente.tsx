@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { UserPlus } from 'lucide-react'
+import { UserPlus } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Avatar, Button, EmptyState, Icon, Modal, SearchInput } from '@/components/ui'
 
@@ -56,13 +56,13 @@ export function ModalSelecionarPaciente({ pacientes, onSelecionar, onFechar, per
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
               style={{
                 all: 'unset', cursor: 'pointer', boxSizing: 'border-box', width: '100%',
-                display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderRadius: 9,
+                display: 'flex', alignItems: 'center', gap: 10, padding: 8, borderRadius: 10,
               }}
             >
               <Avatar nome={p.nome} size={30} />
               <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.3, minWidth: 0 }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.nome}</span>
-                {p.telefone && <span style={{ fontSize: 11.5, color: T.text.quaternary }}>{p.telefone}</span>}
+                {p.telefone && <span style={{ fontSize: 12, color: T.text.quaternary }}>{p.telefone}</span>}
               </span>
             </button>
           ))

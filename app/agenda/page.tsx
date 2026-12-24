@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Ban, Calendar, CalendarClock, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy,
   DoorOpen, Eye, EyeOff, Gift, Hourglass, MessageCircle, Mic, Plus, Send, SlidersHorizontal, Trash2, TriangleAlert, Video, X,
-} from 'lucide-react'
+} from '@/components/icones'
 import { useToast } from '@/components/Toast'
 import { supabase } from '@/lib/supabase'
 import { tokens, tint } from '@/lib/design-tokens'
@@ -1053,7 +1053,7 @@ function AgendaContent() {
     onMouseLeave: (e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.background = 'transparent' },
   }
   const linhaFiltro: React.CSSProperties = {
-    display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px', borderRadius: 9, border: 'none',
+    display: 'flex', alignItems: 'center', gap: 10, padding: '7px 8px', borderRadius: 10, border: 'none',
     background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, color: T.text.strong,
     textAlign: 'left', width: '100%', transition: 'background .15s, opacity .15s',
   }
@@ -1069,7 +1069,7 @@ function AgendaContent() {
     return (
       <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>{cap(fmtMesAno(mesVisualizado))}</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>{cap(fmtMesAno(mesVisualizado))}</span>
           <div style={{ display: 'flex', gap: 2 }}>
             <BotaoNav dir={-1} size={28} onClick={() => navegarMes(-1)} />
             <BotaoNav dir={1} size={28} onClick={() => navegarMes(1)} />
@@ -1077,7 +1077,7 @@ function AgendaContent() {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', marginBottom: 2 }}>
           {DIAS_MINI.map((l, i) => (
-            <span key={i} style={{ textAlign: 'center', fontSize: 11, fontWeight: 600, color: T.text.tertiary, padding: '4px 0' }}>{l}</span>
+            <span key={i} style={{ textAlign: 'center', fontSize: 12, fontWeight: 600, color: T.text.tertiary, padding: '4px 0' }}>{l}</span>
           ))}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 2 }}>
@@ -1099,8 +1099,8 @@ function AgendaContent() {
                 style={{
                   height: mobile ? 38 : 32, border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0,
                   display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
-                  fontSize: 12.5, fontWeight: sel || hoje ? 700 : 500,
-                  color: sel ? '#fff' : hoje ? T.brand.primary : fora ? '#C3C1CC' : T.text.strong,
+                  fontSize: 12.5, fontWeight: sel || hoje ? 600 : 500,
+                  color: sel ? '#fff' : hoje ? T.brand.primary : fora ? '#B8B8BE' : T.text.strong,
                   background: bgBase, borderRadius: raio, transition: 'background .12s',
                 }}>
                 {d.getDate()}
@@ -1181,7 +1181,7 @@ function AgendaContent() {
         <BotaoNav dir={-1} onClick={() => navegar(-1)} />
         <BotaoNav dir={1} onClick={() => navegar(1)} />
       </div>
-      <h2 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, letterSpacing: '-.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: T.text.primary }}>{tituloIntervalo}</h2>
+      <h2 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: T.text.primary }}>{tituloIntervalo}</h2>
       {isMobile && (
         <Button variant="secondary" icon={SlidersHorizontal} onClick={() => setFiltrosMobileOpen(true)}>
           Filtros{filtrosAtivos > 0 ? ` (${filtrosAtivos})` : ''}
@@ -1191,7 +1191,7 @@ function AgendaContent() {
         <div style={{ position: 'relative' }}>
           <Button variant="primary" icon={CalendarClock} onClick={() => setPedidosOpen(o => !o)} title="Pedidos de horário feitos pela agenda online">
             {isMobile ? '' : 'Pedidos online'}
-            <span style={{ minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 9, background: '#fff', color: T.brand.primary, fontSize: 11, fontWeight: 700, lineHeight: '18px', textAlign: 'center' }}>{pedidosOnline.length}</span>
+            <span style={{ minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 10, background: '#fff', color: T.brand.primary, fontSize: 12, fontWeight: 600, lineHeight: '18px', textAlign: 'center' }}>{pedidosOnline.length}</span>
           </Button>
           {pedidosOpen && (
             <>
@@ -1201,7 +1201,7 @@ function AgendaContent() {
                 background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: T.radius.xl, boxShadow: T.shadow.lg, padding: 8, zIndex: 50,
               }}>
                 <div style={{ padding: '4px 8px 8px' }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: T.text.primary }}>Pedidos da agenda online</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: T.text.primary }}>Pedidos da agenda online</div>
                   <div style={{ fontSize: 12, color: T.text.quaternary }}>Confirme para entrar na agenda (o paciente é cadastrado ou ligado pelo telefone).</div>
                 </div>
                 {pedidosOnline.map(p => {
@@ -1220,7 +1220,7 @@ function AgendaContent() {
                   }
                   return (
                     <div key={p.id} style={{ padding: '10px 8px', borderTop: `1px solid ${T.border.muted}`, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: T.text.primary }}>{p.nome_paciente}{p.primeira_consulta ? <span style={{ fontSize: 11, fontWeight: 600, color: T.brand.primary, marginLeft: 6 }}>primeira consulta</span> : null}</div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: T.text.primary }}>{p.nome_paciente}{p.primeira_consulta ? <span style={{ fontSize: 12, fontWeight: 600, color: T.brand.primary, marginLeft: 6 }}>primeira consulta</span> : null}</div>
                       <div style={{ fontSize: 12, color: T.text.secondary }}>{d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} às {fmtHora(d)}{multiProf && p.medico?.nome ? ' · ' + p.medico.nome : ''}{p.telefone ? ' · ' + p.telefone : ''}</div>
                       {p.motivo && <div style={{ fontSize: 12, color: T.text.quaternary }}>{p.motivo}</div>}
                       <div style={{ display: 'flex', gap: 6 }}>
@@ -1240,8 +1240,8 @@ function AgendaContent() {
           <Button variant="secondary" icon={TriangleAlert} onClick={() => setRiscoOpen(o => !o)} title="Pacientes com risco de falta nos próximos 3 dias, sem confirmação">
             {isMobile ? '' : 'Confirmar primeiro'}
             <span style={{
-              minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 9,
-              background: T.status.dangerBg, color: T.status.danger, fontSize: 11, fontWeight: 700, lineHeight: '18px', textAlign: 'center',
+              minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 10,
+              background: T.status.dangerBg, color: T.status.danger, fontSize: 12, fontWeight: 600, lineHeight: '18px', textAlign: 'center',
             }}>{confirmarPrimeiro.length}</span>
           </Button>
           {riscoOpen && (
@@ -1253,7 +1253,7 @@ function AgendaContent() {
                 boxShadow: T.shadow.lg, padding: 8, zIndex: 50,
               }}>
                 <div style={{ padding: '4px 8px 8px' }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: T.text.primary }}>Confirmar primeiro</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: T.text.primary }}>Confirmar primeiro</div>
                   <div style={{ fontSize: 12, color: T.text.quaternary, lineHeight: 1.45 }}>Próximos 3 dias, sem confirmação, do maior risco de falta para o menor.</div>
                 </div>
                 {confirmarPrimeiro.map(ag => {
@@ -1267,8 +1267,8 @@ function AgendaContent() {
                       <span style={{ width: 8, height: 8, borderRadius: '50%', marginTop: 5, flexShrink: 0, background: alto ? T.status.danger : T.status.warningAmber }} />
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: T.text.primary }}>{ag.pacientes?.nome || ag.paciente_nome || 'Paciente'}</span>
-                        <span style={{ display: 'block', fontSize: 11.5, color: T.text.secondary }}>{d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} às {fmtHora(d)}{ag.pacientes?.telefone ? ' · ' + ag.pacientes.telefone : ''}</span>
-                        <span style={{ display: 'block', fontSize: 11.5, color: T.text.quaternary, lineHeight: 1.4 }}>{r.motivos.join(' · ')}</span>
+                        <span style={{ display: 'block', fontSize: 12, color: T.text.secondary }}>{d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} às {fmtHora(d)}{ag.pacientes?.telefone ? ' · ' + ag.pacientes.telefone : ''}</span>
+                        <span style={{ display: 'block', fontSize: 12, color: T.text.quaternary, lineHeight: 1.4 }}>{r.motivos.join(' · ')}</span>
                       </span>
                     </button>
                   )
@@ -1284,8 +1284,8 @@ function AgendaContent() {
           Lista de espera
           {listaEspera.length > 0 && (
             <span style={{
-              minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 9,
-              background: T.brand.primaryLight, color: T.brand.primary, fontSize: 11, fontWeight: 700, lineHeight: '18px', textAlign: 'center',
+              minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 10,
+              background: T.brand.primaryLight, color: T.brand.primary, fontSize: 12, fontWeight: 600, lineHeight: '18px', textAlign: 'center',
             }}>{listaEspera.length}</span>
           )}
         </Button>
@@ -1298,7 +1298,7 @@ function AgendaContent() {
               boxShadow: T.shadow.lg, padding: 8, zIndex: 50,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 4px 8px 8px' }}>
-                <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: T.text.primary }}>Lista de espera</span>
+                <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: T.text.primary }}>Lista de espera</span>
                 <Button variant="ghost" size="sm" icon={Plus} onClick={abrirModalEspera} disabled={!!avisoEspera}>Adicionar</Button>
               </div>
               {avisoEspera && (
@@ -1323,11 +1323,11 @@ function AgendaContent() {
                         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, lineHeight: 1.3 }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                             <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nome}</span>
-                            {prio === 2 && <Badge tone="danger" style={{ padding: '1px 7px', fontSize: 10.5 }}>Urgente</Badge>}
-                            {prio === 1 && <Badge tone="warning" style={{ padding: '1px 7px', fontSize: 10.5 }}>Alta</Badge>}
-                            {w.status === 'oferecido' && <Badge tone="info" style={{ padding: '1px 7px', fontSize: 10.5 }}>Oferecido</Badge>}
+                            {prio === 2 && <Badge tone="danger" style={{ padding: '1px 7px', fontSize: 11.5 }}>Urgente</Badge>}
+                            {prio === 1 && <Badge tone="warning" style={{ padding: '1px 7px', fontSize: 11.5 }}>Alta</Badge>}
+                            {w.status === 'oferecido' && <Badge tone="info" style={{ padding: '1px 7px', fontSize: 11.5 }}>Oferecido</Badge>}
                           </span>
-                          <span style={{ fontSize: 11.5, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: 12, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {resumoPreferencias(w)}{w.observacao ? ' · ' + w.observacao : ''}
                           </span>
                         </span>
@@ -1395,7 +1395,7 @@ function AgendaContent() {
           style={{
             position: 'relative', width: '100%', height: '100%', boxSizing: 'border-box', overflow: 'hidden',
             display: 'flex', flexDirection: 'column', gap: 1, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
-            padding: umaLinha ? '2px 6px 2px 7px' : '5px 7px 5px 8px', borderRadius: 9,
+            padding: umaLinha ? '2px 6px 2px 7px' : '5px 7px 5px 8px', borderRadius: 10,
             background: cancelado ? T.bg.hover : tint(tipo.cor, 0.12),
             border: `1px solid ${cancelado ? T.border.default : tint(tipo.cor, 0.22)}`,
             borderLeft: `3px solid ${cor}`,
@@ -1403,7 +1403,7 @@ function AgendaContent() {
             transition: 'transform .15s, box-shadow .15s',
           }}>
           <span className="mono" style={{
-            fontSize: 11, fontWeight: 700, color: cor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+            fontSize: 12, fontWeight: 600, color: cor, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
             paddingRight: temIndicadores ? 30 : 0, lineHeight: umaLinha ? '14px' : 1.3,
           }}>
             {umaLinha ? `${fmtHora(d)} · ${pacNome.split(' ')[0]}` : `${fmtHora(d)} – ${fmtHora(fim)}`}
@@ -1415,7 +1415,7 @@ function AgendaContent() {
             }}>{pacNome}</span>
           )}
           {h >= 50 && (
-            <span style={{ fontSize: 11, color: T.text.secondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
+            <span style={{ fontSize: 12, color: T.text.secondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
           )}
           {temIndicadores && (
             <span style={{ position: 'absolute', top: umaLinha ? 2 : 5, right: 5, display: 'flex', gap: 3 }}>
@@ -1458,7 +1458,7 @@ function AgendaContent() {
         }}>
         <span style={{
           display: 'inline-flex', alignItems: 'center', gap: 5, maxWidth: '100%', boxSizing: 'border-box',
-          fontSize: 11, fontWeight: 600, color: T.text.secondary, background: '#fff',
+          fontSize: 12, fontWeight: 600, color: T.text.secondary, background: '#fff',
           padding: '3px 9px', borderRadius: 99, border: `1px solid ${T.border.default}`, whiteSpace: 'nowrap', overflow: 'hidden',
         }}>
           <Ban size={12} strokeWidth={1.6} style={{ flexShrink: 0 }} />
@@ -1491,10 +1491,10 @@ function AgendaContent() {
                   padding: '10px 0', border: 'none', borderLeft: `1px solid ${T.border.muted}`, cursor: 'pointer', fontFamily: 'inherit',
                   background: hoje ? T.brand.primarySoftBg : '#fff',
                 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: hoje ? T.brand.primary : '#9A98A5' }}>{DIAS_CURTOS[dowSeg(dia)]}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: hoje ? T.brand.primary : '#717176' }}>{DIAS_CURTOS[dowSeg(dia)]}</span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <span style={{
-                    width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 16, fontWeight: 700,
+                    width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 16, fontWeight: 600,
                     background: hoje ? T.brand.primary : 'transparent', color: hoje ? '#fff' : T.text.primary,
                   }}>{dia.getDate()}</span>
                   {aniversariantes > 0 && (
@@ -1504,7 +1504,7 @@ function AgendaContent() {
                   )}
                 </span>
                 {viewMode === 'dia' && (
-                  <span style={{ fontSize: 11.5, color: T.text.quaternary }}>{nAgs} agendamento{nAgs !== 1 ? 's' : ''}</span>
+                  <span style={{ fontSize: 12, color: T.text.quaternary }}>{nAgs} agendamento{nAgs !== 1 ? 's' : ''}</span>
                 )}
               </button>
             )
@@ -1517,7 +1517,7 @@ function AgendaContent() {
             <div style={{ width: 56, flexShrink: 0, position: 'relative' }}>
               {horas.map((h, i) => (
                 <span key={h} className="mono" style={{
-                  position: 'absolute', top: i * HORA_PX, right: 10, fontSize: 11, color: T.text.tertiary, transform: 'translateY(-50%)',
+                  position: 'absolute', top: i * HORA_PX, right: 10, fontSize: 12, color: T.text.tertiary, transform: 'translateY(-50%)',
                 }}>{String(h).padStart(2, '0')}:00</span>
               ))}
             </div>
@@ -1562,7 +1562,7 @@ function AgendaContent() {
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto', border: `1px solid ${T.border.default}`, borderRadius: T.radius['2xl'], background: '#fff' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', borderBottom: `1px solid ${T.border.default}` }}>
           {DIAS_CURTOS.map(l => (
-            <span key={l} style={{ padding: '10px 0', textAlign: 'center', fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: '#9A98A5' }}>{l}</span>
+            <span key={l} style={{ padding: '10px 0', textAlign: 'center', fontSize: 12, fontWeight: 600, color: '#717176' }}>{l}</span>
           ))}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
@@ -1582,9 +1582,9 @@ function AgendaContent() {
                   display: 'flex', flexDirection: 'column', gap: 4, background: bgBase, transition: 'background .12s',
                 }}>
                 <span style={{
-                  alignSelf: 'flex-start', minWidth: 24, height: 24, padding: '0 4px', boxSizing: 'border-box', borderRadius: 12,
-                  display: 'grid', placeItems: 'center', fontSize: 12.5, fontWeight: hoje ? 700 : 500,
-                  background: hoje ? T.brand.primary : 'transparent', color: hoje ? '#fff' : fora ? '#C3C1CC' : T.text.strong,
+                  alignSelf: 'flex-start', minWidth: 24, height: 24, padding: '0 4px', boxSizing: 'border-box', borderRadius: 10,
+                  display: 'grid', placeItems: 'center', fontSize: 12.5, fontWeight: hoje ? 600 : 500,
+                  background: hoje ? T.brand.primary : 'transparent', color: hoje ? '#fff' : fora ? '#B8B8BE' : T.text.strong,
                 }}>{d.getDate()}</span>
                 {ags.slice(0, 3).map(ag => {
                   const cancelado = ag.status === 'cancelado'
@@ -1592,7 +1592,7 @@ function AgendaContent() {
                     <span key={ag.id}
                       onClick={e => { e.stopPropagation(); abrirModal(undefined, ag) }}
                       style={{
-                        display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: T.text.strong, whiteSpace: 'nowrap', overflow: 'hidden',
+                        display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: T.text.strong, whiteSpace: 'nowrap', overflow: 'hidden',
                         opacity: cancelado ? 0.55 : 1, textDecoration: cancelado ? 'line-through' : 'none', borderRadius: 4,
                       }}>
                       <span style={{ width: 6, height: 6, borderRadius: 2, flexShrink: 0, background: cancelado ? T.text.tertiary : tipoDe(ag.tipo).cor }} />
@@ -1601,7 +1601,7 @@ function AgendaContent() {
                     </span>
                   )
                 })}
-                {ags.length > 3 && <span style={{ fontSize: 11, fontWeight: 600, color: T.brand.primary }}>+{ags.length - 3} mais</span>}
+                {ags.length > 3 && <span style={{ fontSize: 12, fontWeight: 600, color: T.brand.primary }}>+{ags.length - 3} mais</span>}
               </div>
             )
           })}
@@ -1621,8 +1621,8 @@ function AgendaContent() {
     const st = STATUS_BADGE[ag.status] || { label: cap(ag.status || 'agendado'), tone: 'neutral' as BadgeTone }
     const prof = nomeMedico(ag.medico_id)
     const preOk = preConsultaEnviada || ag.pre_consulta_enviada
-    const tile: React.CSSProperties = { padding: 12, borderRadius: 12, background: T.bg.page, display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }
-    const tileLabel: React.CSSProperties = { fontSize: 11.5, color: T.text.quaternary }
+    const tile: React.CSSProperties = { padding: 12, borderRadius: 10, background: T.bg.page, display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }
+    const tileLabel: React.CSSProperties = { fontSize: 12, color: T.text.quaternary }
     const tileValor: React.CSSProperties = { fontSize: 13.5, fontWeight: 600, color: T.text.primary }
     return (
       <Modal titulo="Detalhes da consulta" onClose={fecharModal} largura={480}>
@@ -1630,7 +1630,7 @@ function AgendaContent() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <Avatar nome={pacNome} size={44} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>{pacNome}</div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>{pacNome}</div>
               <div style={{ fontSize: 12.5, color: T.text.quaternary, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 8, height: 8, borderRadius: 3, background: tipo.cor, flexShrink: 0 }} />
                 {tipo.label}{prof ? ' · ' + prof : ''}
@@ -1667,10 +1667,10 @@ function AgendaContent() {
             if (!r || r.nivel === 'baixo') return null
             const alto = r.nivel === 'alto'
             return (
-              <div style={{ display: 'flex', gap: 10, padding: '10px 12px', borderRadius: 12, background: alto ? T.status.dangerBg : T.status.warningBg, border: `1px solid ${alto ? T.status.danger : T.status.warningAmber}33` }}>
+              <div style={{ display: 'flex', gap: 10, padding: '10px 12px', borderRadius: 10, background: alto ? T.status.dangerBg : T.status.warningBg, border: `1px solid ${alto ? T.status.danger : T.status.warningAmber}33` }}>
                 <TriangleAlert size={16} strokeWidth={1.8} color={alto ? T.status.danger : T.status.warningAmber} style={{ flexShrink: 0, marginTop: 1 }} />
                 <div style={{ fontSize: 12.5, color: T.text.secondary, lineHeight: 1.45 }}>
-                  <div style={{ fontWeight: 700, color: T.text.primary }}>{alto ? 'Risco alto de falta' : 'Risco médio de falta'}{alto ? ': vale confirmar por telefone' : ''}</div>
+                  <div style={{ fontWeight: 600, color: T.text.primary }}>{alto ? 'Risco alto de falta' : 'Risco médio de falta'}{alto ? ': vale confirmar por telefone' : ''}</div>
                   {r.motivos.join(' · ')}
                 </div>
               </div>
@@ -1698,11 +1698,11 @@ function AgendaContent() {
           })()}
 
           {ag.meet_link && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, border: `1px solid ${T.border.default}` }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${T.border.default}` }}>
               <IconTile icon={Video} size={32} radius={10} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: T.text.primary }}>Teleconsulta</div>
-                <div style={{ fontSize: 11.5, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ag.meet_link}</div>
+                <div style={{ fontSize: 12, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ag.meet_link}</div>
               </div>
               <Button variant="secondary" size="sm" onClick={() => window.open(ag.meet_link, '_blank')}>Abrir sala</Button>
             </div>
@@ -1710,14 +1710,14 @@ function AgendaContent() {
 
           {ag.paciente_id && (
             <div style={{
-              display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12,
+              display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10,
               background: preOk ? T.status.successBg : T.brand.primarySoftBg,
               border: `1px solid ${preOk ? 'transparent' : T.brand.primaryAccentLight}`,
             }}>
               <IconTile icon={MessageCircle} size={32} radius={10} color={preOk ? T.status.success : T.brand.primary} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: preOk ? T.status.success : T.text.primary }}>Pré-consulta no WhatsApp</div>
-                <div style={{ fontSize: 11.5, color: T.text.quaternary }}>{preOk ? 'Perguntas enviadas ao paciente' : 'Enviar perguntas antes da consulta'}</div>
+                <div style={{ fontSize: 12, color: T.text.quaternary }}>{preOk ? 'Perguntas enviadas ao paciente' : 'Enviar perguntas antes da consulta'}</div>
               </div>
               {!preOk && (
                 <Button variant="secondary" size="sm" onClick={() => enviarPreConsulta(ag.id)} disabled={enviandoPreConsulta}>
@@ -1857,7 +1857,7 @@ function AgendaContent() {
 
           {planoSala && (planoSala.conflito || planoSala.sala || planoSala.equipamentos.length > 0) && (
             planoSala.conflito ? (
-              <div style={{ padding: '10px 12px', borderRadius: 12, background: T.status.warningBg, fontSize: 12.5, color: T.status.warning, lineHeight: 1.45 }}>
+              <div style={{ padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, fontSize: 12.5, color: T.status.warning, lineHeight: 1.45 }}>
                 <b>Sala ou equipamento ocupado.</b> {planoSala.conflito.split(' Horários livres:')[0]}
                 {!!planoSala.livres?.length && (
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
@@ -1893,19 +1893,19 @@ function AgendaContent() {
               onMouseLeave={e => { e.currentTarget.style.borderColor = T.border.default; e.currentTarget.style.background = '#fff' }}
               style={{
                 display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 12px', background: '#fff',
-                border: `1px solid ${T.border.default}`, borderRadius: 12, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', transition: 'all .15s',
+                border: `1px solid ${T.border.default}`, borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', transition: 'all .15s',
               }}>
               <IconTile icon={Video} size={32} radius={10} />
               <span style={{ fontSize: 13, fontWeight: 600, color: T.brand.primary }}>Adicionar videoconferência</span>
             </button>
           )}
           {!modal.ag && salaLink && (
-            <div style={{ background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}`, borderRadius: 12, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentLight}`, borderRadius: 10, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <IconTile icon={Video} size={32} radius={10} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: 13, fontWeight: 700, color: T.brand.primary, margin: '0 0 2px' }}>Sala de vídeo criada</p>
-                  <p style={{ fontSize: 11.5, color: T.text.secondary, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{salaLink}</p>
+                  <p style={{ fontSize: 13, fontWeight: 600, color: T.brand.primary, margin: '0 0 2px' }}>Sala de vídeo criada</p>
+                  <p style={{ fontSize: 12, color: T.text.secondary, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{salaLink}</p>
                 </div>
                 <IconButton icon={X} size={30} onClick={removerSala} title="Remover sala" aria-label="Remover sala" type="button" />
               </div>
@@ -1957,12 +1957,12 @@ function AgendaContent() {
               return (
                 <button key={t.v} type="button" onClick={() => setFormBloqueio(p => ({ ...p, tipo: t.v }))}
                   style={{
-                    padding: '10px 12px', borderRadius: 12, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
+                    padding: '10px 12px', borderRadius: 10, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
                     border: `1px solid ${on ? T.brand.primary : T.border.default}`, background: on ? T.brand.primarySoftBg : '#fff',
                     transition: 'all .15s',
                   }}>
                   <p style={{ fontSize: 13, fontWeight: 600, color: on ? T.brand.primary : T.text.primary, margin: 0 }}>{t.label}</p>
-                  <p style={{ fontSize: 11.5, color: T.text.quaternary, margin: '2px 0 0' }}>{t.sub}</p>
+                  <p style={{ fontSize: 12, color: T.text.quaternary, margin: '2px 0 0' }}>{t.sub}</p>
                 </button>
               )
             })}
@@ -2008,13 +2008,13 @@ function AgendaContent() {
 
         {/* Recorrência (só para horário/dia) */}
         {(formBloqueio.tipo === 'horario' || formBloqueio.tipo === 'dia') && (
-          <div style={{ background: T.bg.page, borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ background: T.bg.page, borderRadius: 10, padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
             <Checkbox
               checked={formBloqueio.recorrente}
               onChange={v => setFormBloqueio(p => ({ ...p, recorrente: v }))}
               label={<span style={{ display: 'flex', flexDirection: 'column' }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary }}>Repetir semanalmente</span>
-                <span style={{ fontSize: 11.5, color: T.text.quaternary }}>Bloqueio toda semana nos dias escolhidos</span>
+                <span style={{ fontSize: 12, color: T.text.quaternary }}>Bloqueio toda semana nos dias escolhidos</span>
               </span>}
             />
             {formBloqueio.recorrente && (
@@ -2060,7 +2060,7 @@ function AgendaContent() {
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
           <IconTile icon={Hourglass} size={34} radius={10} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: T.text.primary }}>Horário liberado</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: T.text.primary }}>Horário liberado</div>
             <div style={{ fontSize: 12.5, color: T.text.quaternary }}>
               {cap(d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', ''))} · <span className="mono" style={{ color: T.text.strong }}>{fmtHora(d)}</span>
               {prof ? ' · ' + prof : ''} — quem da lista pode vir:
@@ -2072,15 +2072,15 @@ function AgendaContent() {
           const nome = w.nome || 'Paciente'
           const oferecido = w.status === 'oferecido'
           return (
-            <div key={w.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 12, border: `1px solid ${T.border.default}`, flexWrap: 'wrap' }}>
+            <div key={w.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 10, border: `1px solid ${T.border.default}`, flexWrap: 'wrap' }}>
               <Avatar nome={nome} size={30} />
               <div style={{ flex: '1 1 140px', minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nome}</span>
-                  {Number(w.prioridade) === 2 && <Badge tone="danger" style={{ padding: '1px 7px', fontSize: 10.5 }}>Urgente</Badge>}
-                  {Number(w.prioridade) === 1 && <Badge tone="warning" style={{ padding: '1px 7px', fontSize: 10.5 }}>Alta</Badge>}
+                  {Number(w.prioridade) === 2 && <Badge tone="danger" style={{ padding: '1px 7px', fontSize: 11.5 }}>Urgente</Badge>}
+                  {Number(w.prioridade) === 1 && <Badge tone="warning" style={{ padding: '1px 7px', fontSize: 11.5 }}>Alta</Badge>}
                 </div>
-                <div style={{ fontSize: 11.5, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{resumoPreferencias(w)}</div>
+                <div style={{ fontSize: 12, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{resumoPreferencias(w)}</div>
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
                 {oferecido
@@ -2198,7 +2198,7 @@ function AgendaContent() {
               <div style={{ width: 36, height: 4, borderRadius: 2, background: T.border.strong }} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 16px 12px' }}>
-              <h3 style={{ fontSize: 15, fontWeight: 700, color: T.text.primary, margin: 0 }}>Filtros e calendário</h3>
+              <h3 style={{ fontSize: 15, fontWeight: 600, color: T.text.primary, margin: 0 }}>Filtros e calendário</h3>
               <IconButton icon={X} size={32} onClick={() => setFiltrosMobileOpen(false)} aria-label="Fechar" />
             </div>
             <div style={{ padding: '0 16px' }}>

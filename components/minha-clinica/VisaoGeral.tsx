@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, ImageIcon, Users, UserRound, CalendarDays, Loader2 } from 'lucide-react'
+import { Check, ImageIcon, Users, UserRound, CalendarDays, Loader2 } from '@/components/icones'
 import { supabase } from '@/lib/supabase'
 import { tokens } from '@/lib/design-tokens'
 import { Avatar, Button, Card, Field, Icon, IconTile, Input, Textarea, Badge } from '@/components/ui'
@@ -135,7 +135,7 @@ export function VisaoGeral() {
       {msg && (
         <div style={{
           position: 'fixed', top: 24, right: 24, zIndex: 200,
-          padding: '11px 16px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 8,
+          padding: '11px 16px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8,
           background: '#fff', border: `1px solid ${T.border.default}`, boxShadow: T.shadow.lg,
           color: msg.tipo === 'ok' ? T.status.success : T.status.danger, fontSize: 13, fontWeight: 600,
         }}>
@@ -166,7 +166,7 @@ export function VisaoGeral() {
                 {clinica?.logo_url ? (
                   <img src={clinica.logo_url} alt="" style={{ width: 60, height: 60, borderRadius: 16, objectFit: 'cover', border: `1px solid ${T.border.default}` }} />
                 ) : (
-                  <span style={{ width: 60, height: 60, borderRadius: 16, background: T.night[800], color: '#fff', display: 'grid', placeItems: 'center', fontSize: 18, fontWeight: 700 }}>
+                  <span style={{ width: 60, height: 60, borderRadius: 16, background: T.night[800], color: '#fff', display: 'grid', placeItems: 'center', fontSize: 18, fontWeight: 600 }}>
                     {iniciais || 'C'}
                   </span>
                 )}
@@ -177,7 +177,7 @@ export function VisaoGeral() {
                 )}
               </div>
               <div style={{ flex: 1, minWidth: 140, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 16, fontWeight: 700, color: T.text.primary }}>{clinica?.nome || 'Sua clínica'}</span>
+                <span style={{ fontSize: 16, fontWeight: 600, color: T.text.primary }}>{clinica?.nome || 'Sua clínica'}</span>
                 <span style={{ fontSize: 12.5, color: T.text.quaternary }}>
                   Plano Starter{fmtData ? ` · desde ${fmtData.replace('.', '')}` : ''}
                 </span>
@@ -232,7 +232,7 @@ export function VisaoGeral() {
                 <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: i ? `1px solid ${T.border.muted}` : 'none' }}>
                   <IconTile icon={l.icon} color={l.cor} size={32} radius={10} />
                   <span style={{ flex: 1, fontSize: 13, color: T.text.secondary }}>{l.label}</span>
-                  <span style={{ fontSize: 15, fontWeight: 700, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{l.valor}</span>
+                  <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{l.valor}</span>
                 </div>
               ))}
             </div>
@@ -254,7 +254,7 @@ export function VisaoGeral() {
                   <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <Avatar nome={(p.nome || '').replace(/^Dra?\.\s*/, '')} src={p.foto_url} size={34} tom={TONS[i % TONS.length]} />
                     <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.3 }}>
-                      <span style={{ fontSize: 13, fontWeight: 700, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nome}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nome}</span>
                       <span style={{ fontSize: 12, color: T.text.quaternary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {[p.especialidade, p.crm ? `CRM ${p.crm}` : ''].filter(Boolean).join(' · ') || 'Sem especialidade'}
                       </span>

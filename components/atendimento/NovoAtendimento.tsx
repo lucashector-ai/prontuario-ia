@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, CalendarPlus, ChevronRight, ListPlus, Ticket, UserPlus, UserRound } from 'lucide-react'
+import { ArrowLeft, CalendarPlus, ChevronRight, ListPlus, Ticket, UserPlus, UserRound } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase'
 import { Button, Field, Input, Modal, ModalAcoes, SearchInput, Select, SegmentedControl } from '@/components/ui'
@@ -69,10 +69,10 @@ export function NovoAtendimento({ fila, buscaInicial, medicoInicial, onClose, on
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {/* Paciente escolhido */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: T.bg.page }}>
-              <span style={{ width: 36, height: 36, borderRadius: 11, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary }}><UserRound size={18} /></span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, background: T.bg.page }}>
+              <span style={{ width: 36, height: 36, borderRadius: 10, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary }}><UserRound size={18} /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14, fontWeight: 650 }}>{paciente?.nome}</div>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{paciente?.nome}</div>
                 <div style={{ fontSize: 12.5, color: T.text.secondary }}>
                   {[idade(paciente?.data_nascimento) !== null ? `${idade(paciente?.data_nascimento)} anos` : null, formatarTelefone(paciente?.telefone) || 'sem telefone', paciente?.convenio].filter(Boolean).join(' · ')}
                 </div>
@@ -90,13 +90,13 @@ export function NovoAtendimento({ fila, buscaInicial, medicoInicial, onClose, on
                 const ativo = destino === o.v
                 return (
                   <button key={o.v} onClick={() => setDestino(o.v)} style={{
-                    display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, padding: 12, borderRadius: 12, cursor: 'pointer',
+                    display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, padding: 12, borderRadius: 10, cursor: 'pointer',
                     textAlign: 'left', fontFamily: 'inherit', background: ativo ? T.brand.primarySubtle : '#fff',
                     border: `1px solid ${ativo ? T.brand.primaryAccent : T.border.default}`, color: T.text.primary,
                   }}>
                     <o.icon size={18} color={ativo ? T.brand.primary : T.text.secondary} />
-                    <span style={{ fontSize: 13.5, fontWeight: 650 }}>{o.t}</span>
-                    <span style={{ fontSize: 11.5, color: T.text.secondary }}>{o.d}</span>
+                    <span style={{ fontSize: 13.5, fontWeight: 600 }}>{o.t}</span>
+                    <span style={{ fontSize: 12, color: T.text.secondary }}>{o.d}</span>
                   </button>
                 )
               })}
@@ -177,7 +177,7 @@ function EscolherPaciente({ buscaInicial, medicoId, onEscolher }: { buscaInicial
           }}
             onMouseEnter={e => (e.currentTarget.style.background = T.bg.hover)} onMouseLeave={e => (e.currentTarget.style.background = '#fff')}>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 13.5, fontWeight: 650, color: T.text.primary }}>{p.nome}</span>
+              <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{p.nome}</span>
               <span style={{ display: 'block', fontSize: 12, color: T.text.secondary }}>
                 {[idade(p.data_nascimento) !== null ? `${idade(p.data_nascimento)} anos` : null, formatarTelefone(p.telefone), p.convenio].filter(Boolean).join(' · ') || 'sem dados de contato'}
               </span>

@@ -1,5 +1,5 @@
 'use client'
-import { Stethoscope, CircleCheck, UserX, CalendarX, UserPlus, Repeat, TriangleAlert } from 'lucide-react'
+import { Stethoscope, CircleCheck, UserX, CalendarX, UserPlus, Repeat, TriangleAlert } from '@/components/icones'
 import type { Resumo } from '@/lib/relatorios/calculos'
 import { variacao } from '@/lib/relatorios/calculos'
 import { KpiRel, Secao, T, nf, pctTxt } from './comuns'
@@ -54,7 +54,7 @@ export function VisaoGeral({ d, comparacao, carregando, onCsv }: {
             : 'Agendamentos do tipo retorno no período. Concluídos = marcados como realizados.'} />
       </div>
       {!carregando && a && a.semDesfecho > 0 && (
-        <div role="note" style={{ display: 'flex', gap: 9, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 12, background: T.status.warningBg, color: T.status.warning, fontSize: 12.5, lineHeight: 1.45 }}>
+        <div role="note" style={{ display: 'flex', gap: 9, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 12.5, lineHeight: 1.45 }}>
           <TriangleAlert size={15} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden />
           <span>
             <b>{nf(a.semDesfecho)}</b> {a.semDesfecho === 1 ? 'agendamento passado está' : 'agendamentos passados estão'} sem desfecho (realizado ou faltou) e não {a.semDesfecho === 1 ? 'entra' : 'entram'} nas taxas.

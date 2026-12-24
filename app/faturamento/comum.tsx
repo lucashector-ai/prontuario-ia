@@ -1,7 +1,7 @@
 'use client'
 /** Peças compartilhadas da página de faturamento. */
 import React, { useEffect, useRef, useState } from 'react'
-import { Building2, FileText, Layers, Send, Info, Check } from 'lucide-react'
+import { Building2, FileText, Layers, Send, Info, Check } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Badge, Icon } from '@/components/ui'
 import { STATUS_GUIA, STATUS_LOTE, type StatusGuia, type StatusLote } from '@/lib/tiss/tipos'
@@ -63,11 +63,11 @@ export function PassosFluxo({ atual, acao }: { atual: number; acao?: React.React
               borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 8,
             }}>
               <span style={{
-                width: 28, height: 28, borderRadius: 9, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 700,
+                width: 28, height: 28, borderRadius: 10, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
                 background: feito ? T.status.successBg : ativo ? T.brand.primary : T.border.muted,
                 color: feito ? T.status.success : ativo ? '#fff' : T.text.secondary,
               }}>{feito ? <Icon icon={Check} size={15} /> : n}</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 700, color: T.text.primary }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>
                 <Icon icon={p.icon} size={15} color={ativo ? T.brand.primary : T.text.quaternary} />{p.titulo}
               </div>
               <span style={{ fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>{p.texto}</span>
@@ -147,14 +147,14 @@ export function TussInput({ codigo, onEscolher, onDigitar, extras, erro, placeho
             <button key={i.codigo} type="button" onMouseDown={(e) => { e.preventDefault(); escolher(i) }} onMouseEnter={() => setFoco(k)}
               style={{
                 display: 'flex', width: '100%', gap: 10, alignItems: 'baseline', textAlign: 'left', padding: '8px 10px', border: 'none',
-                borderRadius: 9, cursor: 'pointer', fontFamily: 'inherit', background: k === foco ? T.bg.hover : 'transparent',
+                borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', background: k === foco ? T.bg.hover : 'transparent',
               }}>
               <span className="mono" style={{ fontSize: 12.5, color: T.brand.primary, fontWeight: 600, flexShrink: 0 }}>{i.codigo}</span>
               <span style={{ flex: 1, fontSize: 12.5, color: T.text.strong, lineHeight: 1.35 }}>{i.descricao}</span>
               {i.daTabela && i.valor ? <span style={{ fontSize: 12, color: T.text.secondary, flexShrink: 0 }}>{brl(i.valor)}</span> : null}
             </button>
           ))}
-          <p style={{ margin: '4px 10px 4px', fontSize: 11, color: T.text.tertiary }}>Lista de referência — confira na tabela TUSS vigente e no contrato da operadora.</p>
+          <p style={{ margin: '4px 10px 4px', fontSize: 12, color: T.text.tertiary }}>Lista de referência — confira na tabela TUSS vigente e no contrato da operadora.</p>
         </div>
       )}
     </div>

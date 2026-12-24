@@ -1,6 +1,6 @@
 'use client'
 import React, { useMemo, useState } from 'react'
-import { FileText, Layers, Send, CircleSlash, Plus, CheckCircle2, Wand2, X } from 'lucide-react'
+import { FileText, Layers, Send, CircleSlash, Plus, CheckCircle2, Wand2, X } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { KpiCard, Button, Card, Select, SearchInput, Checkbox, Badge } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -141,7 +141,7 @@ export function AbaGuias({ fat, abrirGuia, irPara }: { fat: Faturamento; abrirGu
 
           {sel.size > 0 && (
             <div style={{
-              display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 14,
+              display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12,
               background: T.night[800], color: '#fff', fontSize: 13,
             }}>
               <b>{sel.size} selecionada{sel.size > 1 ? 's' : ''}</b>
@@ -174,10 +174,10 @@ export function AbaGuias({ fat, abrirGuia, irPara }: { fat: Faturamento; abrirGu
                         {pode && <span className="fat-rotulo" onClick={(e) => e.stopPropagation()}><Checkbox checked={sel.has(g.id)} onChange={() => alternar(g.id)} /></span>}
                         <span style={{ fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.nome_beneficiario || 'Sem nome'}</span>
                       </span>
-                      <span className="mono" style={{ display: 'block', fontSize: 11.5, color: T.text.quaternary }}>{g.numero_carteira || 'sem carteirinha'}</span>
+                      <span className="mono" style={{ display: 'block', fontSize: 12, color: T.text.quaternary }}>{g.numero_carteira || 'sem carteirinha'}</span>
                     </span>
                     <span style={{ minWidth: 0 }}><span className="fat-rotulo">Operadora</span><ConvenioBadge convenio={fat.opMap[g.operadora_id]?.nome} size="sm" /></span>
-                    <span><span className="fat-rotulo">Guia</span><span className="mono">{g.numero_guia_prestador}</span> <span style={{ fontSize: 11.5, color: T.text.quaternary }}>{g.tipo === 'sp_sadt' ? 'SP/SADT' : 'Consulta'}</span></span>
+                    <span><span className="fat-rotulo">Guia</span><span className="mono">{g.numero_guia_prestador}</span> <span style={{ fontSize: 12, color: T.text.quaternary }}>{g.tipo === 'sp_sadt' ? 'SP/SADT' : 'Consulta'}</span></span>
                     <span><span className="fat-rotulo">Atendimento</span><span className="mono">{dataBR(g.data_atendimento)}</span></span>
                     <span className="fat-num"><span className="fat-rotulo">Valor</span>{brl(g.valor_total)}</span>
                     <span><span className="fat-rotulo">Status</span><StatusGuiaBadge status={g.status} /></span>

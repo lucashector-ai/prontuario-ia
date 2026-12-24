@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import {
   ChevronDown, UserRoundCog, PanelRight, Smile, Paperclip, StickyNote, SendHorizontal, Sparkles, Hand, Check, Lock,
   AlertCircle, CheckCheck, X, ExternalLink, Zap, UserRound, Phone, Ban, ArrowLeft,
-} from 'lucide-react'
+} from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Avatar, Button } from '@/components/ui'
 import type { ChatApi } from './useChat'
@@ -93,8 +93,8 @@ export function PainelConversa({ api, c, onVoltar }: { api: ChatApi; c: Conversa
             <AvatarConversa c={c} size={40} />
             <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ fontSize: 15.5, fontWeight: 700, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomeDe(c)}</span>
-                {c.bloqueada && <span style={{ fontSize: 10.5, fontWeight: 700, color: T.status.danger, background: T.status.dangerBg, padding: '1px 6px', borderRadius: 6 }}>BLOQUEADO</span>}
+                <span style={{ fontSize: 15.5, fontWeight: 600, color: T.text.primary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomeDe(c)}</span>
+                {c.bloqueada && <span style={{ fontSize: 11.5, fontWeight: 600, color: T.status.danger, background: T.status.dangerBg, padding: '1px 6px', borderRadius: 6 }}>BLOQUEADO</span>}
               </span>
               <span style={{ fontSize: 12.5, color: T.text.quaternary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
             </span>
@@ -106,7 +106,7 @@ export function PainelConversa({ api, c, onVoltar }: { api: ChatApi; c: Conversa
               <EtapaBadge etapa={etapa} /><ChevronDown size={14} color={T.text.tertiary} />
             </button>
             <Popover aberto={aberto === 'etapa'} onFechar={() => setAberto(null)} style={{ top: 'calc(100% + 6px)', right: 0, width: 230 }}>
-              <div style={{ fontSize: 11.5, color: '#9A98A5', padding: '6px 10px 4px' }}>Mover para</div>
+              <div style={{ fontSize: 12, color: '#717176', padding: '6px 10px 4px' }}>Mover para</div>
               {ETAPAS.map(e => (
                 <ItemMenu key={e.id} ativo={e.id === etapa}
                   label={<span style={{ display: 'flex', alignItems: 'center', gap: 9, flex: 1 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: e.cor }} />{e.label}{e.id === etapa && <Check size={15} style={{ marginLeft: 'auto' }} />}</span>}
@@ -124,7 +124,7 @@ export function PainelConversa({ api, c, onVoltar }: { api: ChatApi; c: Conversa
           <div style={{ position: 'relative' }}>
             <Button variant="secondary" size="sm" icon={UserRoundCog} onClick={() => setAberto(aberto === 'transferir' ? null : 'transferir')}>Transferir</Button>
             <Popover aberto={aberto === 'transferir'} onFechar={() => setAberto(null)} style={{ top: 'calc(100% + 6px)', right: 0, width: 250, maxHeight: 320, overflowY: 'auto' }}>
-              <div style={{ fontSize: 11.5, color: '#9A98A5', padding: '6px 10px 4px' }}>Transferir para</div>
+              <div style={{ fontSize: 12, color: '#717176', padding: '6px 10px 4px' }}>Transferir para</div>
               {[api.nomeUsuario, ...api.atendentes.filter((a: any) => a.ativo !== false).map((a: any) => a.nome)]
                 .filter((n, i, arr) => n && arr.indexOf(n) === i)
                 .map(nome => (
@@ -157,7 +157,7 @@ export function PainelConversa({ api, c, onVoltar }: { api: ChatApi; c: Conversa
           {grupos.map(g => (
             <div key={g.dia}>
               <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}>
-                <span style={{ fontSize: 11.5, fontWeight: 600, color: T.text.secondary, background: 'rgba(255,255,255,.92)', padding: '4px 12px', borderRadius: 8, boxShadow: '0 1px 1px rgba(0,0,0,.06)' }}>{g.dia}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary, background: 'rgba(255,255,255,.92)', padding: '4px 12px', borderRadius: 8, boxShadow: '0 1px 1px rgba(0,0,0,.06)' }}>{g.dia}</span>
               </div>
               {g.itens.map((m, i) => <Bolha key={m.id} m={m} anterior={g.itens[i - 1]} />)}
             </div>
@@ -166,13 +166,13 @@ export function PainelConversa({ api, c, onVoltar }: { api: ChatApi; c: Conversa
         </div>
 
         {/* Compositor */}
-        <div style={{ position: 'relative', padding: '10px 14px', background: modoNota ? '#FFF8DC' : '#F7F7F8', borderTop: `1px solid ${modoNota ? '#F1E2A6' : T.border.default}`, flexShrink: 0 }}>
+        <div style={{ position: 'relative', padding: '10px 14px', background: modoNota ? '#FFF8DC' : '#F4F6F8', borderTop: `1px solid ${modoNota ? '#F1E2A6' : T.border.default}`, flexShrink: 0 }}>
           {sugestoes.length > 0 && (
-            <div style={{ position: 'absolute', left: 14, right: 14, bottom: 'calc(100% + 6px)', background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 14, boxShadow: T.shadow.lg, padding: 6, zIndex: 20 }}>
-              <div style={{ fontSize: 11.5, color: '#9A98A5', padding: '4px 10px 6px', display: 'flex', alignItems: 'center', gap: 6 }}><Zap size={12} />Respostas rápidas · ↑↓ e Enter</div>
+            <div style={{ position: 'absolute', left: 14, right: 14, bottom: 'calc(100% + 6px)', background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 12, boxShadow: T.shadow.lg, padding: 6, zIndex: 20 }}>
+              <div style={{ fontSize: 12, color: '#717176', padding: '4px 10px 6px', display: 'flex', alignItems: 'center', gap: 6 }}><Zap size={12} />Respostas rápidas · ↑↓ e Enter</div>
               {sugestoes.map((r, i) => (
                 <button key={r.id} onMouseDown={e => { e.preventDefault(); usarResposta(r.texto) }} style={{
-                  display: 'flex', gap: 10, width: '100%', padding: '8px 10px', borderRadius: 9, border: 'none', cursor: 'pointer', textAlign: 'left',
+                  display: 'flex', gap: 10, width: '100%', padding: '8px 10px', borderRadius: 10, border: 'none', cursor: 'pointer', textAlign: 'left',
                   fontFamily: 'inherit', background: i === selResposta ? T.bg.hover : 'transparent',
                 }}>
                   <span className="mono" style={{ fontSize: 12, color: T.brand.primary, flexShrink: 0 }}>/{r.atalho}</span>
@@ -211,12 +211,12 @@ export function PainelConversa({ api, c, onVoltar }: { api: ChatApi; c: Conversa
                 }}
                 placeholder={modoNota ? 'Nota interna — só a equipe vê' : 'Digite uma mensagem · / para respostas rápidas'}
                 style={{
-                  flex: 1, resize: 'none', minHeight: 44, maxHeight: 140, padding: '12px 14px', borderRadius: 12, fontSize: 14, lineHeight: 1.45,
+                  flex: 1, resize: 'none', minHeight: 44, maxHeight: 140, padding: '12px 14px', borderRadius: 10, fontSize: 14, lineHeight: 1.45,
                   border: `1px solid ${modoNota ? '#F1E2A6' : T.border.default}`, background: '#fff', outline: 'none', fontFamily: 'inherit', color: T.text.primary,
                 }}
               />
               <button onClick={() => setModoNota(!modoNota)} title="Nota interna (não vai para o paciente)" style={{
-                height: 44, padding: '0 12px', borderRadius: 12, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+                height: 44, padding: '0 12px', borderRadius: 10, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
                 fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
                 background: modoNota ? '#F6E7A8' : 'transparent', color: modoNota ? '#7A5D00' : T.text.secondary,
               }}><StickyNote size={17} strokeWidth={1.6} />Nota</button>
@@ -257,7 +257,7 @@ function Bolha({ m, anterior }: { m: Mensagem; anterior?: Mensagem }) {
         boxShadow: '0 1px 1px rgba(11,20,26,.1)', border: nota ? '1px dashed #E2C65A' : 'none',
       }}>
         {mostrarAutor && (
-          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 5, color: nota ? '#8A6A00' : m.metadata?.ia ? T.brand.primary : '#1F8A5B' }}>
+          <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 5, color: nota ? '#8A6A00' : m.metadata?.ia ? T.brand.primary : '#177245' }}>
             {nota && <Lock size={11} />}{m.metadata?.ia && <Sparkles size={11} />}{nota ? `Nota interna · ${autor}` : autor}
           </div>
         )}
@@ -270,7 +270,7 @@ function Bolha({ m, anterior }: { m: Mensagem; anterior?: Mensagem }) {
           </div>
         )}
         <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 4, marginTop: 1 }}>
-          <span style={{ fontSize: 11, color: '#667781' }}>{hora(m.criado_em)}</span>
+          <span style={{ fontSize: 12, color: '#667781' }}>{hora(m.criado_em)}</span>
           {enviada && !nota && (m.metadata?.falhou
             ? <span title={m.metadata?.erro || 'Não entregue'} style={{ display: 'inline-flex' }}><AlertCircle size={14} color={T.status.danger} /></span>
             : <CheckCheck size={15} color="#53BDEB" />)}
@@ -294,13 +294,13 @@ function PainelContato({ c, api, onFechar, onAbrirPaciente }: { c: Conversa; api
   return (
     <aside style={{ width: 300, flexShrink: 0, borderLeft: `1px solid ${T.border.default}`, background: '#fff', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', padding: '14px 14px 10px' }}>
-        <span style={{ flex: 1, fontSize: 14.5, fontWeight: 700 }}>Dados do contato</span>
+        <span style={{ flex: 1, fontSize: 14.5, fontWeight: 600 }}>Dados do contato</span>
         <button onClick={onFechar} aria-label="Fechar" style={iconeBtn}><X size={17} /></button>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '8px 0 4px' }}>
           <AvatarConversa c={c} size={72} />
-          <div style={{ fontSize: 16, fontWeight: 700, textAlign: 'center' }}>{nomeDe(c)}</div>
+          <div style={{ fontSize: 16, fontWeight: 600, textAlign: 'center' }}>{nomeDe(c)}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: T.text.secondary }}>
             <CanalIcone canal={canal} size={14} />{CANAIS.find(x => x.id === canal)!.label}
           </div>
@@ -360,20 +360,20 @@ function InfoLinha({ icon: I, label, valor, mono }: { icon: any; label: string; 
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <span style={{ width: 32, height: 32, borderRadius: 10, background: T.bg.page, color: T.text.secondary, display: 'grid', placeItems: 'center', flexShrink: 0 }}><I size={15} strokeWidth={1.6} /></span>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 11.5, color: T.text.tertiary }}>{label}</div>
+        <div style={{ fontSize: 12, color: T.text.tertiary }}>{label}</div>
         <div className={mono ? 'mono' : undefined} style={{ fontSize: 13, fontWeight: 600, color: T.text.strong, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{valor}</div>
       </div>
     </div>
   )
 }
 
-const rotulo: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: T.text.tertiary, marginBottom: 8 }
+const rotulo: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: T.text.tertiary, marginBottom: 8 }
 const iconeBtn: React.CSSProperties = {
   width: 36, height: 36, borderRadius: 10, border: 'none', background: 'transparent', cursor: 'pointer',
   display: 'grid', placeItems: 'center', color: T.text.secondary, flexShrink: 0,
 }
 const chipBtn: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', border: 'none', background: 'transparent', cursor: 'pointer', padding: '4px 6px', borderRadius: 9,
+  display: 'flex', alignItems: 'center', border: 'none', background: 'transparent', cursor: 'pointer', padding: '4px 6px', borderRadius: 10,
 }
 
 type StatusCanal = { canal: 'whatsapp' | 'instagram' | 'messenger'; contas: string[]; erro: boolean }
@@ -411,7 +411,7 @@ export function ChatVazio({ nome }: { nome: string }) {
             <SendHorizontal size={22} strokeWidth={1.6} />
           </span>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.01em' }}>Chat {nome ? `da ${nome}` : 'da clínica'}</div>
+            <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.01em' }}>Chat {nome ? `da ${nome}` : 'da clínica'}</div>
             <div style={{ fontSize: 13, color: T.text.quaternary, marginTop: 4 }}>Escolha uma conversa ao lado para começar.</div>
           </div>
           <div style={{ width: '100%', background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 16, overflow: 'hidden' }}>
@@ -433,7 +433,7 @@ export function ChatVazio({ nome }: { nome: string }) {
                       <span style={{ width: 6, height: 6, borderRadius: 99, background: T.status.success }} />Conectado
                     </span>
                   ) : (
-                    <a href={comDemo('/minha-clinica?aba=canais')} style={{ fontSize: 12.5, fontWeight: 600, color: T.brand.primary, textDecoration: 'none', padding: '5px 12px', borderRadius: 9, border: `1px solid ${T.brand.primaryAccent}` }}>Conectar</a>
+                    <a href={comDemo('/minha-clinica?aba=canais')} style={{ fontSize: 12.5, fontWeight: 600, color: T.brand.primary, textDecoration: 'none', padding: '5px 12px', borderRadius: 10, border: `1px solid ${T.brand.primaryAccent}` }}>Conectar</a>
                   )}
                 </div>
               )
@@ -448,10 +448,10 @@ export function ChatVazio({ nome }: { nome: string }) {
   return (
     <div style={{ height: '100%', display: 'grid', placeItems: 'center', background: '#FAFAFB', padding: 24 }}>
       <div style={{ textAlign: 'center', maxWidth: 460, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-        <span style={{ width: 56, height: 56, borderRadius: 18, background: T.brand.primaryLight, color: T.brand.primary, display: 'grid', placeItems: 'center' }}>
+        <span style={{ width: 56, height: 56, borderRadius: 16, background: T.brand.primaryLight, color: T.brand.primary, display: 'grid', placeItems: 'center' }}>
           <SendHorizontal size={24} strokeWidth={1.6} />
         </span>
-        <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: '-.01em' }}>Chat {nome ? `da ${nome}` : 'da clínica'}</div>
+        <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-.01em' }}>Chat {nome ? `da ${nome}` : 'da clínica'}</div>
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
           {CANAIS.map(k => (
             <span key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: T.text.secondary }}><CanalIcone canal={k.id} size={18} />{k.label}</span>

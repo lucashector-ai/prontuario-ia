@@ -3,7 +3,7 @@
  * Peças compartilhadas pela recepção e pelo consultório: selos de status e
  * prioridade, escolha de prioridade e o comprovante de senha (tela + impressão).
  */
-import { Accessibility, Droplet, Printer, Ticket } from 'lucide-react'
+import { Accessibility, Droplet, Printer, Ticket } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Badge, Button, Modal, ModalAcoes, type BadgeTone } from '@/components/ui'
 import { PRIORIDADES, RISCOS, ROTULO_STATUS, type Atendimento, type Prioridade, type StatusAtendimento } from '@/lib/atendimento/comum'
@@ -48,7 +48,7 @@ export function EscolhaPrioridade({ valor, onChange, sugerida }: { valor: Priori
         const ativo = valor === p.valor
         return (
           <button key={p.valor} role="radio" aria-checked={ativo} onClick={() => onChange(p.valor)} style={{
-            display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', padding: '10px 12px', borderRadius: 11, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', padding: '10px 12px', borderRadius: 10, cursor: 'pointer',
             fontFamily: 'inherit', fontSize: 13, color: T.text.primary, background: ativo ? T.brand.primarySubtle : '#fff',
             border: `1px solid ${ativo ? T.brand.primaryAccent : T.border.default}`,
           }}>
@@ -69,9 +69,9 @@ export function ModalSenha({ at, setor, onClose }: { at: Atendimento; setor?: st
   return (
     <Modal titulo="Chegada confirmada" onClose={onClose} largura={400}>
       <div style={{ textAlign: 'center', padding: '6px 0 2px' }}>
-        <div style={{ fontSize: 12.5, color: T.text.secondary, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em' }}>Senha</div>
-        <div className="mono" style={{ fontSize: 64, fontWeight: 800, letterSpacing: '-.02em', color: T.brand.primary, lineHeight: 1.1 }}>{at.senha}</div>
-        <div style={{ fontSize: 15, fontWeight: 650, marginTop: 6 }}>{at.paciente?.nome}</div>
+        <div style={{ fontSize: 12.5, color: T.text.secondary, fontWeight: 600, }}>Senha</div>
+        <div className="mono" style={{ fontSize: 64, fontWeight: 600, letterSpacing: '-.02em', color: T.brand.primary, lineHeight: 1.1 }}>{at.senha}</div>
+        <div style={{ fontSize: 15, fontWeight: 600, marginTop: 6 }}>{at.paciente?.nome}</div>
         <div style={{ fontSize: 13, color: T.text.secondary, marginTop: 4 }}>
           {at.medico?.nome}{setor ? ` · aguardar em ${setor}` : ''}
         </div>
@@ -115,7 +115,7 @@ export function imprimirSenha(at: Atendimento, setor?: string | null) {
 export function SenhaChip({ senha, destaque }: { senha: string; destaque?: boolean }) {
   return (
     <span className="mono" style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 8, fontSize: 13, fontWeight: 700,
+      display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 8px', borderRadius: 8, fontSize: 13, fontWeight: 600,
       background: destaque ? T.brand.primary : T.brand.primarySubtle, color: destaque ? '#fff' : T.brand.primary, flexShrink: 0,
     }}>
       <Ticket size={13} strokeWidth={2} />{senha}
@@ -128,7 +128,7 @@ export function SeloRisco({ risco, completo }: { risco?: string | null; completo
   const r = RISCOS.find(x => x.valor === risco)
   if (!r) return null
   return (
-    <span title={`${r.label} · ${r.prazo}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 8px', borderRadius: 999, fontSize: 11.5, fontWeight: 700, background: `color-mix(in srgb, ${r.cor} 14%, #fff)`, color: r.cor, flexShrink: 0 }}>
+    <span title={`${r.label} · ${r.prazo}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: `color-mix(in srgb, ${r.cor} 14%, #fff)`, color: r.cor, flexShrink: 0 }}>
       <span style={{ width: 8, height: 8, borderRadius: '50%', background: r.cor }} />{completo ? r.label : r.valor[0].toUpperCase() + r.valor.slice(1)}
     </span>
   )

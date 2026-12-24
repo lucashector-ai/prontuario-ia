@@ -1,7 +1,7 @@
 'use client'
 /** Editor de guia (Drawer): campos agrupados, busca TUSS, validação inline e pré-visualização para imprimir. */
 import React, { useEffect, useMemo, useState } from 'react'
-import { Plus, Trash2, Printer, CheckCircle2, Save, Pencil, AlertTriangle, History } from 'lucide-react'
+import { Plus, Trash2, Printer, CheckCircle2, Save, Pencil, AlertTriangle, History } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Drawer, Button, IconButton, Field, Input, Select, Textarea, SegmentedControl, Overline, Icon } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
@@ -95,13 +95,13 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
       />
 
       {modo === 'previa' ? (
-        <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, padding: 12, overflowX: 'hidden' }}>
+        <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 10, padding: 12, overflowX: 'hidden' }}>
           <GuiaImpressao guia={g} operadora={op} />
         </div>
       ) : (
         <fieldset disabled={!editavel} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0 }}>
           {mostrarErros && v.erros.length > 0 && (
-            <div style={{ display: 'flex', gap: 10, padding: '10px 12px', borderRadius: 12, background: T.status.dangerBg, color: T.status.dangerText, fontSize: 12.5, marginBottom: 16 }}>
+            <div style={{ display: 'flex', gap: 10, padding: '10px 12px', borderRadius: 10, background: T.status.dangerBg, color: T.status.dangerText, fontSize: 12.5, marginBottom: 16 }}>
               <Icon icon={AlertTriangle} size={16} style={{ flexShrink: 0, marginTop: 1 }} />
               <div>
                 <b>{v.erros.length} pendência{v.erros.length > 1 ? 's' : ''} antes de exportar</b>
@@ -237,7 +237,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
             </div>
             <ErroCampo msgs={err('procedimentos')} />
             {g.procedimentos.map((p, i) => (
-              <div key={i} style={{ border: `1px solid ${T.border.default}`, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div key={i} style={{ border: `1px solid ${T.border.default}`, borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 160px) 1fr auto', gap: 8, alignItems: 'start' }}>
                   <TussInput
                     codigo={p.codigo_tuss}
@@ -263,7 +263,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
                 <ErroCampo msgs={[...err(`procedimentos.${i}.codigo_tuss`), ...err(`procedimentos.${i}.quantidade`), ...err(`procedimentos.${i}.valor_unitario`)]} />
               </div>
             ))}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, fontWeight: 700 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, fontWeight: 600 }}>
               <span>Total da guia</span>
               <span style={{ fontVariantNumeric: 'tabular-nums' }}>{brl(totalProcedimentos(g.procedimentos))}</span>
             </div>

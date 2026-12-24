@@ -45,7 +45,7 @@ export default function PrivacidadePage() {
 
       <section className="priv-section" style={{ background: tokens.bg.page, borderBottom: `1px solid ${tokens.neutral[150]}` }}>
         <div style={{ maxWidth: 760, margin: '0 auto' }}>
-          <p style={{ fontSize: 12, fontWeight: 700, color: tokens.brand.primary, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 12px' }}>Política de Privacidade</p>
+          <p style={{ fontSize: 12, fontWeight: 600, color: tokens.brand.primary, margin: '0 0 12px' }}>Política de Privacidade</p>
           <h1 style={{ fontSize: 38, fontWeight: 500, letterSpacing: '-0.03em', lineHeight: 1.1, margin: '0 0 14px', color: tokens.neutral[900] }}>
             Como tratamos os seus dados.
           </h1>

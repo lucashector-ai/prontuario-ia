@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { tokens } from '@/lib/design-tokens'
 import { Icon, IconButton } from '@/components/ui'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
 import {
   AlertTriangle, ArrowUp, FileText, FlaskConical, HeartPulse, PanelLeft, Paperclip, Pill, Sparkles, Stethoscope, X,
-} from 'lucide-react'
+} from '@/components/icones'
 import {
   criarConversa, salvarMensagem, atualizarTituloConversa, gerarTituloDaPergunta,
   type Mensagem,
@@ -304,7 +304,7 @@ export default function ChatAssistente({
           {erro && (
             <div style={{
               display: 'flex', gap: 8, alignItems: 'flex-start',
-              padding: '10px 12px', background: tokens.status.dangerBg, borderRadius: 12,
+              padding: '10px 12px', background: tokens.status.dangerBg, borderRadius: 10,
               color: tokens.status.danger, fontSize: 13, fontWeight: 500, lineHeight: 1.45,
             }}>
               <Icon icon={AlertTriangle} size={15} style={{ marginTop: 1, flexShrink: 0 }} />
@@ -323,7 +323,7 @@ export default function ChatAssistente({
               {anexos.map((a, idx) => (
                 <div key={idx} style={{
                   display: 'flex', alignItems: 'center', gap: 8, padding: '5px 6px 5px 5px',
-                  background: tokens.bg.card, border: '1px solid ' + tokens.border.default, borderRadius: 12,
+                  background: tokens.bg.card, border: '1px solid ' + tokens.border.default, borderRadius: 10,
                 }}>
                   {a.preview ? (
                     <img src={a.preview} alt={a.nome} style={{ width: 30, height: 30, borderRadius: 8, objectFit: 'cover' }} />
@@ -343,7 +343,7 @@ export default function ChatAssistente({
 
           {/* Barra única: anexo + texto + enviar */}
           <div style={{
-            display: 'flex', alignItems: 'flex-end', gap: 6, padding: 6, borderRadius: 14,
+            display: 'flex', alignItems: 'flex-end', gap: 6, padding: 6, borderRadius: 12,
             border: '1px solid ' + (focado ? tokens.brand.primaryAccent : tokens.border.default),
             boxShadow: focado ? tokens.shadow.focusRing : 'none',
             background: tokens.bg.card, transition: 'border-color .15s, box-shadow .15s',
@@ -411,7 +411,7 @@ export default function ChatAssistente({
             </button>
           </div>
 
-          <div style={{ fontSize: 11, color: tokens.text.tertiary, textAlign: 'center', marginTop: 8, lineHeight: 1.4 }}>
+          <div style={{ fontSize: 12, color: tokens.text.tertiary, textAlign: 'center', marginTop: 8, lineHeight: 1.4 }}>
             {DISCLAIMER_UI} Ao anexar exames, prefira arquivos sem dados de identificação do paciente.
           </div>
         </div>
@@ -439,11 +439,11 @@ function EstadoVazio({ nomeMedico, onSugestao }: { nomeMedico: string; onSugesta
   const primeiroNomeMedico = primeiroNome(nomeMedico)
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22, textAlign: 'center', padding: '20px 0' }}>
-      <span style={{ width: 56, height: 56, borderRadius: 18, background: tokens.brand.primaryLight, color: tokens.brand.primary, display: 'grid', placeItems: 'center' }}>
+      <span style={{ width: 56, height: 56, borderRadius: 16, background: tokens.brand.primaryLight, color: tokens.brand.primary, display: 'grid', placeItems: 'center' }}>
         <Icon icon={Sparkles} size={26} active />
       </span>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.02em', color: tokens.text.primary }}>
+        <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-.02em', color: tokens.text.primary }}>
           Como posso ajudar, {primeiroNomeMedico}?
         </span>
         <span style={{ fontSize: 13.5, color: tokens.text.quaternary, maxWidth: 460, lineHeight: 1.5 }}>
@@ -468,7 +468,7 @@ function BotaoSugestao({ icon, texto, onClick }: { icon: LucideIcon; texto: stri
       onMouseEnter={() => setH(true)}
       onMouseLeave={() => setH(false)}
       style={{
-        display: 'flex', alignItems: 'flex-start', gap: 10, padding: 14, borderRadius: 14, textAlign: 'left',
+        display: 'flex', alignItems: 'flex-start', gap: 10, padding: 14, borderRadius: 12, textAlign: 'left',
         border: '1px solid ' + (h ? tokens.brand.primaryAccent : tokens.border.default),
         background: h ? tokens.brand.primarySoftBg : tokens.bg.card,
         fontSize: 13, lineHeight: 1.45, color: tokens.text.strong, fontFamily: 'inherit', cursor: 'pointer',
@@ -492,11 +492,11 @@ function Balao({ papel, conteudo, anexos, streaming }: { papel: 'user' | 'assist
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: ehUser ? 'flex-end' : 'flex-start' }}>
             {anexos.map((a, idx) => (
               a.preview ? (
-                <img key={idx} src={a.preview} alt={a.nome} style={{ width: 120, height: 120, borderRadius: 12, objectFit: 'cover', border: '1px solid ' + tokens.border.default }} />
+                <img key={idx} src={a.preview} alt={a.nome} style={{ width: 120, height: 120, borderRadius: 10, objectFit: 'cover', border: '1px solid ' + tokens.border.default }} />
               ) : (
                 <div key={idx} style={{
                   display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px',
-                  background: tokens.bg.card, border: '1px solid ' + tokens.border.default, borderRadius: 12,
+                  background: tokens.bg.card, border: '1px solid ' + tokens.border.default, borderRadius: 10,
                 }}>
                   <Icon icon={FileText} size={15} color={tokens.brand.primary} />
                   <span style={{ fontSize: 12, fontWeight: 500, color: tokens.text.primary }}>{a.nome}</span>

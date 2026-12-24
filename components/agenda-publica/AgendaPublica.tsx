@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icones'
 import {
   ArrowRight, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck,
   ClipboardList, Clock, Lock, ShieldCheck, UserRound,
-} from 'lucide-react'
+} from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { notificar } from '@/components/ui/dialogos'
 import { Button, EmptyState, Field, Icon, IconButton, IconTile, Input, Modal, Textarea } from '@/components/ui'
@@ -199,7 +199,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
       <CascaPublica>
         <div style={{ ...cartao, maxWidth: 440, margin: '0 auto', padding: '36px 24px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <IconTile icon={CircleAlert} color={T.status.danger} size={52} radius={16} />
-          <h2 style={{ fontSize: 18, fontWeight: 700, color: T.text.primary, margin: '6px 0 0', letterSpacing: '-.01em' }}>Página indisponível</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 600, color: T.text.primary, margin: '6px 0 0', letterSpacing: '-.01em' }}>Página indisponível</h2>
           <p style={{ fontSize: 14, color: T.text.secondary, lineHeight: 1.5, margin: 0 }}>{erro}</p>
         </div>
       </CascaPublica>
@@ -234,14 +234,14 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
         {/* Cabeçalho — profissional */}
         <div style={{ padding: '20px 20px 18px', background: T.brand.primarySoftBg, borderBottom: `1px solid ${T.border.muted}`, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           {medico.foto_url ? (
-            <img src={medico.foto_url} alt="" style={{ width: 52, height: 52, borderRadius: 15, objectFit: 'cover', flexShrink: 0 }} />
+            <img src={medico.foto_url} alt="" style={{ width: 52, height: 52, borderRadius: 16, objectFit: 'cover', flexShrink: 0 }} />
           ) : (
-            <span style={{ width: 52, height: 52, borderRadius: 15, background: T.night[800], color: T.text.inverse, display: 'grid', placeItems: 'center', fontSize: 17, fontWeight: 700, flexShrink: 0 }}>
+            <span style={{ width: 52, height: 52, borderRadius: 16, background: T.night[800], color: T.text.inverse, display: 'grid', placeItems: 'center', fontSize: 17, fontWeight: 600, flexShrink: 0 }}>
               {iniciais || <Icon icon={UserRound} size={20} />}
             </span>
           )}
           <div style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <h1 style={{ fontSize: 19, fontWeight: 700, color: T.text.primary, margin: 0, letterSpacing: '-.01em', lineHeight: 1.25 }}>{medico.nome}</h1>
+            <h1 style={{ fontSize: 19, fontWeight: 600, color: T.text.primary, margin: 0, letterSpacing: '-.01em', lineHeight: 1.25 }}>{medico.nome}</h1>
             <span style={{ fontSize: 13, color: T.text.quaternary }}>
               {[medico.especialidade, medico.crm ? 'CRM ' + medico.crm : null].filter(Boolean).join(' · ') || 'Agendamento online'}
             </span>
@@ -258,7 +258,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={rotuloEtapa}>1. Escolha o dia</span>
-                <span style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>
+                <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>
                   {MESES_PT[mesAtual.mes - 1]} <span style={{ fontWeight: 500, color: T.text.quaternary }}>{mesAtual.ano}</span>
                 </span>
               </div>
@@ -296,7 +296,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5 }}>
               {DIAS_SEMANA_CURTO.map((d, i) => (
-                <div key={i} style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: T.text.tertiary, padding: '4px 0', letterSpacing: '.05em' }}>
+                <div key={i} style={{ textAlign: 'center', fontSize: 12, fontWeight: 600, color: T.text.tertiary, padding: '4px 0', }}>
                   {d}
                 </div>
               ))}
@@ -338,7 +338,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
               <span style={rotuloEtapa}>2. Escolha o horário</span>
               {dataSelecionada ? (
                 <>
-                  <span style={{ fontSize: 15, fontWeight: 700, color: T.text.primary }}>
+                  <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>
                     {(() => {
                       const d = new Date(dataSelecionada + 'T12:00:00')
                       return DIAS_SEMANA_FULL[d.getDay()] + ', ' + d.getDate() + ' ' + MESES_PT_CURTO[d.getMonth()]
@@ -430,7 +430,7 @@ function TelaSucesso({ resultado, urlFormulario, data, horario, medico, clinica 
           style={{ margin: '0 auto 18px', background: aguardando ? T.status.warningBg : T.status.successBg }}
         />
 
-        <h2 style={{ fontSize: 21, fontWeight: 700, color: T.text.primary, margin: '0 0 8px', letterSpacing: '-.01em' }}>
+        <h2 style={{ fontSize: 21, fontWeight: 600, color: T.text.primary, margin: '0 0 8px', letterSpacing: '-.01em' }}>
           {aguardando ? 'Solicitação enviada' : 'Consulta confirmada'}
         </h2>
 
@@ -449,7 +449,7 @@ function TelaSucesso({ resultado, urlFormulario, data, horario, medico, clinica 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <IconTile icon={ClipboardList} size={34} radius={10} />
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 700, color: T.text.primary }}>Último passo</div>
+                <div style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>Último passo</div>
                 <div style={{ fontSize: 12.5, color: T.text.secondary, lineHeight: 1.45 }}>Preencha esse formulário rápido para agilizar sua consulta.</div>
               </div>
             </div>
@@ -562,9 +562,9 @@ function DiaBotao({ dia, hoje, passado, disponivel, selecionado, onClick }: {
       onMouseLeave={() => setH(false)}
       aria-pressed={on}
       style={{
-        position: 'relative', aspectRatio: '1', minHeight: 38, borderRadius: 11, fontFamily: 'inherit',
+        position: 'relative', aspectRatio: '1', minHeight: 38, borderRadius: 10, fontFamily: 'inherit',
         display: 'grid', placeItems: 'center', fontSize: 14, fontVariantNumeric: 'tabular-nums',
-        fontWeight: on || disponivel ? 700 : 500,
+        fontWeight: on || disponivel ? 600 : 500,
         cursor: disponivel ? 'pointer' : 'default',
         border: `1.5px solid ${on ? T.brand.primary : disponivel ? (h ? T.brand.primaryAccent : T.border.default) : 'transparent'}`,
         background: on ? T.brand.primarySoftBg : disponivel ? (h ? T.brand.primarySoftBg : T.bg.card) : 'transparent',

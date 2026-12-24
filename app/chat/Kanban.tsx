@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { MoreHorizontal, Sparkles, UserRound } from 'lucide-react'
+import { MoreHorizontal, Sparkles, UserRound } from '@/components/icones'
 import { tokens, tint } from '@/lib/design-tokens'
 import type { ChatApi } from './useChat'
 import type { Conversa, EtapaId } from './tipos'
@@ -38,12 +38,12 @@ export function Kanban({ api, conversas, onAbrir }: { api: ChatApi; conversas: C
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px 8px' }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: e.cor }} />
-              <span style={{ flex: 1, fontSize: 13.5, fontWeight: 700, color: T.text.primary }}>{e.label}</span>
-              <span style={{ fontSize: 12, fontWeight: 700, color: T.text.secondary, background: '#fff', borderRadius: 99, padding: '1px 8px' }}>{itens.length}</span>
+              <span style={{ flex: 1, fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{e.label}</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary, background: '#fff', borderRadius: 99, padding: '1px 8px' }}>{itens.length}</span>
             </div>
             <div style={{ flex: 1, overflowY: 'auto', padding: '2px 10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
               {itens.length === 0 && (
-                <div style={{ fontSize: 12.5, color: T.text.tertiary, textAlign: 'center', padding: '18px 8px', border: `1px dashed ${T.border.strong}`, borderRadius: 12 }}>
+                <div style={{ fontSize: 12.5, color: T.text.tertiary, textAlign: 'center', padding: '18px 8px', border: `1px dashed ${T.border.strong}`, borderRadius: 10 }}>
                   Arraste conversas para cá
                 </div>
               )}
@@ -73,7 +73,7 @@ function CartaoKanban({ c, api, arrastando, onDragStart, onDragEnd, onAbrir }: {
       onClick={onAbrir}
       onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)}
       style={{
-        position: 'relative', background: '#fff', borderRadius: 12, padding: 12, cursor: 'grab', opacity: arrastando ? 0.45 : 1,
+        position: 'relative', background: '#fff', borderRadius: 10, padding: 12, cursor: 'grab', opacity: arrastando ? 0.45 : 1,
         border: `1px solid ${h ? 'transparent' : T.border.default}`, boxShadow: h ? T.shadow.cardHover : 'none',
         transform: h && !arrastando ? 'translateY(-1px)' : 'none', transition: 'box-shadow .2s, transform .2s, border-color .2s',
       }}
@@ -82,10 +82,10 @@ function CartaoKanban({ c, api, arrastando, onDragStart, onDragEnd, onAbrir }: {
         <AvatarConversa c={c} size={36} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomeDe(c)}</span>
-            {c.naoLidas > 0 && <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 99, background: '#25D366', color: '#fff', fontSize: 10.5, fontWeight: 700, display: 'grid', placeItems: 'center' }}>{c.naoLidas}</span>}
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomeDe(c)}</span>
+            {c.naoLidas > 0 && <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 99, background: '#25D366', color: '#fff', fontSize: 11.5, fontWeight: 600, display: 'grid', placeItems: 'center' }}>{c.naoLidas}</span>}
           </div>
-          <div style={{ fontSize: 11.5, color: T.text.tertiary }}>{quando(c.ultima?.criado_em || c.ultimo_contato)}</div>
+          <div style={{ fontSize: 12, color: T.text.tertiary }}>{quando(c.ultima?.criado_em || c.ultimo_contato)}</div>
         </div>
       </div>
       {c.ultima?.conteudo && (
@@ -93,7 +93,7 @@ function CartaoKanban({ c, api, arrastando, onDragStart, onDragEnd, onAbrir }: {
           {c.ultima.conteudo}
         </div>
       )}
-      <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: T.text.secondary }}>
+      <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: T.text.secondary }}>
         {c.modo === 'humano'
           ? <><UserRound size={13} />{c.atendente_nome || 'Sem atendente'}</>
           : <><Sparkles size={13} color={T.brand.primary} />Sofia</>}

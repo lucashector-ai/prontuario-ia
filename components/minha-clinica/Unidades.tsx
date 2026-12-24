@@ -4,7 +4,7 @@
  * e cadastrar unidade nova. Cada unidade tem agenda, equipe, fila e TV próprias.
  */
 import { useEffect, useState } from 'react'
-import { Building2, Check, LogIn, Plus } from 'lucide-react'
+import { Building2, Check, LogIn, Plus } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { Button, Card, EmptyState, Field, Input, Modal, ModalAcoes } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -52,7 +52,7 @@ export function Unidades() {
       <Card>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 240 }}>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: T.text.primary }}>{dados?.organizacao?.nome || 'Sua conta'}</h3>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: T.text.primary }}>{dados?.organizacao?.nome || 'Sua conta'}</h3>
             <p style={{ margin: '3px 0 0', fontSize: 13, color: T.text.secondary }}>Cada unidade tem agenda, equipe, fila e TV próprias. Quem trabalha em mais de uma troca de unidade pelo menu da conta, no topo.</p>
           </div>
           <Button icon={Plus} onClick={() => setNova(true)}>Nova unidade</Button>
@@ -63,16 +63,16 @@ export function Unidades() {
         {!dados ? [0, 1].map(i => <span key={i} className="c360-skel" style={{ height: 170, borderRadius: 16 }} />) : dados.unidades.map(u => (
           <Card key={u.id} style={{ display: 'flex', flexDirection: 'column', gap: 12, border: u.atual ? `1px solid ${T.brand.primaryAccent}` : undefined }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <span style={{ width: 36, height: 36, borderRadius: 11, display: 'grid', placeItems: 'center', background: T.brand.primaryLight, color: T.brand.primary, flexShrink: 0 }}><Building2 size={18} /></span>
+              <span style={{ width: 36, height: 36, borderRadius: 10, display: 'grid', placeItems: 'center', background: T.brand.primaryLight, color: T.brand.primary, flexShrink: 0 }}><Building2 size={18} /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14.5, fontWeight: 700, color: T.text.primary }}>{u.apelido || u.nome}</div>
+                <div style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary }}>{u.apelido || u.nome}</div>
                 <div style={{ fontSize: 12.5, color: T.text.tertiary }}>{u.apelido ? u.nome + ' · ' : ''}{u.medicos} médico{u.medicos === 1 ? '' : 's'} · {u.equipe} pessoa{u.equipe === 1 ? '' : 's'}</div>
               </div>
-              {u.atual && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700, color: T.brand.primary }}><Check size={13} /> Você está aqui</span>}
+              {u.atual && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, color: T.brand.primary }}><Check size={13} /> Você está aqui</span>}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
               {[{ l: 'Agendados hoje', v: n(u.hoje.agendados) }, { l: 'Atendidos hoje', v: n(u.hoje.atendidos) }, { l: 'Consultas no mês', v: n(u.mes.consultas) }].map(x => (
-                <div key={x.l}><div style={{ fontSize: 19, fontWeight: 750, fontVariantNumeric: 'tabular-nums' }}>{x.v}</div><div style={{ fontSize: 11.5, color: T.text.tertiary }}>{x.l}</div></div>
+                <div key={x.l}><div style={{ fontSize: 19, fontWeight: 750, fontVariantNumeric: 'tabular-nums' }}>{x.v}</div><div style={{ fontSize: 12, color: T.text.tertiary }}>{x.l}</div></div>
               ))}
             </div>
             {!u.atual && <Button variant="secondary" icon={LogIn} onClick={() => ehDemo() ? avisoDemo('Demonstração: a troca de unidade não está disponível.') : trocarDeUnidade(u.id).catch(e => notificar(e.message, 'erro'))}>Entrar nesta unidade</Button>}
