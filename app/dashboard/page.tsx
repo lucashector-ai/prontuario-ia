@@ -148,7 +148,7 @@ export default function Inicio() {
                       <td className="hora">{horaCurta(l.hora)}</td>
                       <td>
                         <button type="button" className="pessoa" disabled={!l.paciente} onClick={() => ir('/pacientes/' + l.paciente!.id)}>
-                          <Avatar nome={l.paciente?.nome || 'Paciente'} src={l.paciente?.foto_url} size={28} /><span>{l.paciente?.nome || l.motivo || 'Sem paciente'}</span>
+                          <span className="so-largo"><Avatar nome={l.paciente?.nome || 'Paciente'} src={l.paciente?.foto_url} size={28} /></span><span>{l.paciente?.nome || l.motivo || 'Sem paciente'}</span>
                         </button>
                       </td>
                       <td className="so-largo">{l.tipo}</td>
@@ -263,7 +263,7 @@ const CSS = `
 .inicio-proxima h2 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.03em; line-height: 1.15; }
 .inicio-proxima p { margin: 4px 0 0; font-size: 14px; }
 .inicio-proxima .botoes { display: flex; gap: 8px; flex-wrap: wrap; }
-.inicio-proxima button { height: 34px; padding: 0 14px; border: 0; border-radius: 10px; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background-color .2s; }
+.inicio-proxima button { min-height: 34px; white-space: nowrap; padding: 0 14px; border: 0; border-radius: 10px; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background-color .2s; }
 .inicio-proxima button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .inicio-proxima .ficha { background: rgba(255,255,255,.18); color: #fff; } .inicio-proxima .ficha:hover { background: rgba(255,255,255,.28); }
 .inicio-proxima .iniciar { background: #fff; color: var(--tinta); } .inicio-proxima .iniciar:hover { background: #EEF3FF; }
@@ -281,6 +281,7 @@ const CSS = `
 .inicio-tabela [data-atual] td { background: var(--azul-suave); }
 .inicio-pendencia { display: flex; align-items: center; gap: 12px; width: calc(100% + 16px); height: 46px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 13.5px; color: var(--texto); text-align: left; cursor: pointer; }
 .inicio-pendencia:hover { background: var(--apagado); }
+@media (max-width: 480px) { .inicio-proxima { padding: 20px 18px; } .inicio-proxima .ficha { flex: 0 0 auto; } .inicio-tabela th, .inicio-tabela td { padding: 0 6px; } }
 @media (max-width: 1100px) { .inicio { grid-template-columns: minmax(0,1fr); } .inicio-lado { grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); align-items: start; } }
 @media (max-width: 760px) { .inicio-proxima dl { grid-template-columns: 1fr 1fr; } .inicio-proxima .botoes, .inicio-proxima .botoes button { flex: 1; justify-content: center; } .inicio-proxima button { height: 44px; } .inicio-tabela .so-largo { display: none; } .inicio-tabela .pessoa { white-space: normal; } .inicio-tabela td { height: 52px; } }
 `

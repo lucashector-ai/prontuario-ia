@@ -91,7 +91,7 @@ export function Sidebar({ rail = false, onAlternar }: { rail?: boolean; onAltern
 
   const configAtiva = ehConfiguracao(pathname)
   return (
-    <aside style={{ width: rail ? 60 : 232, flexShrink: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', height: '100%', padding: rail ? '8px 11px 14px' : '8px 12px 14px', transition: 'width .3s cubic-bezier(.2,.8,.2,1)' }}>
+    <aside className="c360-lateral" style={{ width: rail ? 60 : 232, flexShrink: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', height: '100%', padding: rail ? '8px 11px 14px' : '8px 12px 14px', transition: 'width .3s cubic-bezier(.2,.8,.2,1)' }}>
       <div style={{ height: 52, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingLeft: rail ? 4 : 8 }}>
         {!rail && <Link href={!perfil.pronto ? '/dashboard' : comDemo(perfil.atendente ? '/chat' : '/dashboard')} aria-label="Clinical 360, ir para o início" style={{ display: 'flex' }}><Marca altura={24} /></Link>}
         {onAlternar && (
