@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     if (canal === 'instagram' || canal === 'messenger') {
       const acesso = await tokenDaConversa(conversa as any)
       const nomeCanal = canal === 'instagram' ? 'Instagram' : 'Messenger'
-      if (!acesso) return NextResponse.json({ error: `${nomeCanal} não conectado. Conecte em Minha clínica → Canais.` }, { status: 400 })
+      if (!acesso) return NextResponse.json({ error: `${nomeCanal} não conectado. Conecte em Configurações, Clínica, Canais.` }, { status: 400 })
       try {
         const data = await enviarMensagemSocial(acesso.token, conversa.telefone, texto, acesso.api)
         return NextResponse.json({ ok: true, canal, data })

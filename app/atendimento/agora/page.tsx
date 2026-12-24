@@ -193,7 +193,7 @@ export default function AgoraPage() {
           </Card>
         )}
         <Card>
-          <div className="atd-entre" style={{ marginBottom: 14 }}><h2 className="tit" style={{ margin: 0 }}>Hoje até agora</h2>{perfil === 'gestor' && <Link className="atd-link" href={'/gestao' + demo}>Ver relatório</Link>}</div>
+          <div className="atd-entre" style={{ marginBottom: 14 }}><h2 className="tit" style={{ margin: 0 }}>Hoje até agora</h2>{perfil === 'gestor' && <Link className="atd-link" href={'/relatorios?aba=atendimento' + (demo ? '&demo=1' : '')}>Ver relatório</Link>}</div>
           <div className="atd-numeros">
             <div><b>{fila ? dia.atendidos : ''}</b><span>{dia.atendidos === 1 ? 'atendido' : 'atendidos'}</span></div>
             <div><b>{fila ? dia.ausentes : ''}</b><span>não apareceram</span></div>

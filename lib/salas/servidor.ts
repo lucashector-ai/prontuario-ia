@@ -133,7 +133,7 @@ export async function planejar(chave: string, p: { medicoId?: string | null; pro
 
   const r = await tentar(ini)
   if (!r.motivoConflito) return { sala: r.sala, equipamentos: r.equipamentos }
-  if (r.motivoConflito.semRecurso) return { sala: null, equipamentos: [], conflito: `${r.motivoConflito.recurso}. Cadastre em Minha clínica → Salas e equipamentos.`, livres: [] }
+  if (r.motivoConflito.semRecurso) return { sala: null, equipamentos: [], conflito: `${r.motivoConflito.recurso}. Cadastre em Configurações, Clínica, Salas e equipamentos.`, livres: [] }
 
   // Conflito: quem está usando e os próximos 3 horários livres no mesmo dia (de 15 em 15 min, até 8h à frente)
   let quem = ''

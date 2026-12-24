@@ -253,7 +253,7 @@ function EditorOrcamento({ inicial, demo, onClose, onSalvo }: { inicial: Partial
             ))}
             <Chip onClick={() => setItens(l => [...l, { descricao: '', quantidade: 1, valor_unitario: 0 }])} icon={Plus}>Outro item</Chip>
           </div>
-          {!procedimentos.length && <p className="gc-apoio">Cadastre os procedimentos em Minha clínica para o preço vir preenchido.</p>}
+          {!procedimentos.length && <p className="gc-apoio">Cadastre os procedimentos em Configurações, Clínica, para o preço vir preenchido.</p>}
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>

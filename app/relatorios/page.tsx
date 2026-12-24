@@ -16,7 +16,9 @@ import {
 } from '@/lib/relatorios/periodo'
 import { baixarCsv, pctCsv } from '@/lib/relatorios/csv'
 import { useRelatorios } from './useRelatorios'
-import { AbasRelatorios } from '@/components/relatorios/AbasRelatorios'
+import { usePerfil } from '@/components/shell/usePerfil'
+import { AbasRelatorios, type AbaRelatorio } from '@/components/relatorios/AbasRelatorios'
+import { Atendimento } from '@/components/relatorios/Atendimento'
 import { EstiloRelatorios } from '@/components/relatorios/comuns'
 import { baseDoPeriodo } from '@/components/relatorios/texto'
 import { Evolucao } from '@/components/relatorios/Evolucao'
@@ -36,13 +38,37 @@ const SECOES = [
   { id: 'convenios', label: 'Convênios' },
 ]
 
+type AbaPedida = AbaRelatorio | null
+
+/** A aba fica no endereço: dá para salvar o link e o voltar do navegador funciona. */
 export default function RelatoriosPage() {
+  const { pronto, gestor, fila } = usePerfil()
+  const [pedida, setPedida] = useState<AbaPedida>(null)
+  useEffect(() => {
+    const ler = () => { const a = new URLSearchParams(window.location.search).get('aba'); setPedida(a === 'evolucao' || a === 'atendimento' ? a : 'gestao') }
+    ler(); window.addEventListener('popstate', ler)
+    return () => window.removeEventListener('popstate', ler)
+  }, [])
+  const trocar = (a: AbaRelatorio) => {
+    if (a === pedida) return
+    setPedida(a)
+    const u = new URL(window.location.href)
+    if (a === 'gestao') u.searchParams.delete('aba'); else u.searchParams.set('aba', a)
+    window.history.pushState(null, '', u)
+  }
+  if (!pronto || !pedida) return null
+  // Espera e fila: só para quem administra, e só no plano que tem recepção
+  const comAtendimento = gestor && fila, aba = pedida === 'atendimento' && !comAtendimento ? 'gestao' : pedida
+  const abas = <AbasRelatorios ativa={aba} comAtendimento={comAtendimento} onTrocar={trocar} />
+  return aba === 'atendimento' ? <Atendimento abas={abas} /> : <Gestao aba={aba} abas={abas} />
+}
+
+function Gestao({ aba, abas }: { aba: 'gestao' | 'evolucao'; abas: React.ReactNode }) {
   const [hoje] = useState(() => new Date())
   const [periodo, setPeriodo] = useState<PeriodoId>('mes')
   const [custom, setCustom] = useState(() => ({
     ini: paraInputData(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), fim: paraInputData(hoje),
   }))
-  const [aba, setAba] = useState<'gestao' | 'evolucao'>('gestao')
   const [medicoSel, setMedicoSel] = useState<string | null>(null)
   const raiz = useRef<HTMLDivElement>(null)
 
@@ -58,20 +84,6 @@ export default function RelatoriosPage() {
   const medicoAtual = medicos.find(m => m.id === medicoSel) || null
 
   usePageHeader('Relatórios', aba === 'evolucao' ? undefined : rotuloIntervalo(intervalo) + (medicoAtual ? `, ${medicoAtual.nome}` : ''))
-
-  // A aba fica no endereço: dá para salvar o link e o voltar do navegador funciona
-  useEffect(() => {
-    const ler = () => setAba(new URLSearchParams(window.location.search).get('aba') === 'evolucao' ? 'evolucao' : 'gestao')
-    ler(); window.addEventListener('popstate', ler)
-    return () => window.removeEventListener('popstate', ler)
-  }, [])
-  const trocarAba = (a: 'gestao' | 'evolucao') => {
-    if (a === aba) return
-    setAba(a)
-    const u = new URL(window.location.href)
-    if (a === 'evolucao') u.searchParams.set('aba', a); else u.searchParams.delete('aba')
-    window.history.pushState(null, '', u)
-  }
 
   // ── Cálculos ────────────────────────────────────────────────────────────────
   const r = useMemo(() => {
@@ -181,7 +193,6 @@ export default function RelatoriosPage() {
     )
   }
 
-  const abas = <AbasRelatorios ativa={aba} onTrocar={trocarAba} />
   if (aba === 'evolucao') return <div className="c360-pagina rel-pagina"><style dangerouslySetInnerHTML={{ __html: CSS }} /><EstiloRelatorios /><Evolucao abas={abas} /></div>
 
   const semMovimento = !carregando && r && r.visao.atual.total === 0

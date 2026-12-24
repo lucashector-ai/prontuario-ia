@@ -1,6 +1,6 @@
 'use client'
 /**
- * Painel do gestor — como o atendimento está andando: espera, duração da consulta,
+ * Relatórios, aba Atendimento: como o atendimento está andando: espera, duração da consulta,
  * faltas, horários de pico, desempenho por médico, por onde o paciente chegou e a
  * triagem. Termina em sugestões práticas com atalho. ?demo=1 mostra dados de exemplo.
  */
@@ -9,7 +9,6 @@ import { useRouter } from 'next/navigation'
 import { CalendarX, Clock, RotateCw, Settings2, Timer, Users } from '@/components/icones'
 import { usePageHeader } from '@/components/shell/header-context'
 import { Avatar, Button, Card, EmptyState, SegmentedControl, Select } from '@/components/ui'
-import { AbasRelatorios } from '@/components/relatorios/AbasRelatorios'
 import { EstiloRelatorios, Numero, Numeros, SkeletonBloco, nf } from '@/components/relatorios/comuns'
 import { Colunas, Linhas } from '@/components/relatorios/graficos'
 import { carregarIndicadores, ehDemo, type Indicadores } from '@/lib/atendimento/cliente'
@@ -28,9 +27,9 @@ function intervalo(p: Periodo) {
 }
 const min = (v: number | null) => (v === null ? 'Sem dados' : v < 1 ? 'menos de 1 min' : esperaTexto(v))
 
-export default function GestaoPage() {
+export function Atendimento({ abas }: { abas: React.ReactNode }) {
   const router = useRouter()
-  usePageHeader('Relatórios', 'Atendimento do dia')
+  usePageHeader('Relatórios', 'Espera, duração, faltas e horários de pico')
   const [periodo, setPeriodo] = useState<Periodo>('7')
   const [medicoId, setMedicoId] = useState('')
   const [dados, setDados] = useState<Indicadores | null>(null)
@@ -63,7 +62,7 @@ export default function GestaoPage() {
     <div className="c360-pagina" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <EstiloRelatorios />
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <AbasRelatorios ativa="dia" />
+        {abas}
         <div style={{ flex: 1 }} />
         <SegmentedControl value={periodo} onChange={trocarPeriodo} options={[{ value: 'hoje', label: 'Hoje' }, { value: '7', label: '7 dias' }, { value: '30', label: '30 dias' }, { value: '90', label: '90 dias' }]} />
         {(dados?.porMedico.length || 0) > 1 || medicoId ? (

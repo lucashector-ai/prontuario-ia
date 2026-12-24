@@ -41,9 +41,16 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['@react-pdf/renderer'],
   },
-  // Recepção, Triagem e Consultório viraram abas da Central de atendimento (links antigos continuam valendo)
+  // Endereços antigos que mudaram de lugar: os links salvos continuam valendo
   async redirects() {
-    return ['recepcao', 'triagem', 'consultorio'].map(t => ({ source: `/${t}`, destination: `/atendimento/${t}`, permanent: false }))
+    const para = {
+      '/recepcao': '/atendimento/recepcao', '/triagem': '/atendimento/triagem', '/consultorio': '/atendimento/consultorio',
+      '/gestao': '/relatorios?aba=atendimento', '/insights': '/dashboard', '/contatos': '/chat', '/whatsapp-app': '/chat',
+      '/clinica': '/minha-clinica', '/configuracoes': '/minha-clinica', '/configuracoes/sofia': '/minha-clinica?aba=sofia',
+      '/configurar-chat': '/minha-clinica?aba=canais', '/automacoes': '/minha-clinica?aba=automacoes', '/procedimentos': '/minha-clinica?aba=procedimentos',
+      '/cadastro-sucesso': '/login',
+    }
+    return Object.entries(para).map(([source, destination]) => ({ source, destination, permanent: false }))
   },
   async headers() {
     return [

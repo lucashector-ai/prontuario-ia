@@ -232,7 +232,7 @@ export default function OnboardingPage() {
               <OpcaoAzul icone={Stethoscope} titulo={pediuPlano ? 'Continuar' : conta.tipo === 'clinica' ? 'Cadastrar depois' : 'Vou começar sem a equipe'} apoio={conta.tipo === 'clinica' ? 'Sem ninguém que atenda, não dá para gravar consultas' : 'Dá para convidar depois'} onClick={seguir} />
             </> : <>
               <OpcaoAzul principal icone={UserPlus} titulo="Convidar agora" apoio="Médicos, recepção e enfermagem" disabled={salvando} onClick={() => concluir('/admin?add=medico')} />
-              <OpcaoAzul icone={Stethoscope} titulo="Convidar depois" apoio="Em Configurações, Equipe e acessos" onClick={seguir} />
+              <OpcaoAzul icone={Stethoscope} titulo="Convidar depois" apoio="Em Configurações, Equipe" onClick={seguir} />
             </>}
           </ColunaAzul>
         </>}

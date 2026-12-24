@@ -26,7 +26,7 @@ export function criarBancoFalso(estado: { banco: Record<string, any[]> }) {
       },
       maybeSingle: async () => ({ data: rodar()[0] || null, error: null }),
       single: async () => ({ data: rodar()[0] || null, error: null }),
-      then: (ok: any, falha: any) => Promise.resolve({ data: rodar(), error: null }).then(ok, falha),
+      then: (ok: any, falha: any) => Promise.resolve(rodar()).then(data => ({ data, error: null, count: data.length })).then(ok, falha),
     }
     for (const m of ['select', 'order', 'limit', 'gte', 'lte', 'gt', 'lt', 'range', 'not']) q[m] = () => q
     return q

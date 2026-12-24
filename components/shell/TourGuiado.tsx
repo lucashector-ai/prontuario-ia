@@ -39,12 +39,12 @@ const PASSOS: Passo[] = [
   { alvo: 'menu-atendimento', lado: 'direita', icon: ConciergeBell, titulo: 'Atendimento: o caminho do paciente', texto: 'Tudo do dia em abas: Agora (a clínica neste momento), Recepção, Consultório e Saídas e retornos. Fixe o seu posto e use tela cheia (tecla F). Senha, TV, totem e triagem são opcionais e ligam em Configurações.' },
   { alvo: 'menu-pacientes', lado: 'direita', icon: Users, titulo: 'Pacientes', texto: 'Cadastro, histórico completo, retornos pendentes e formulários. Importe sua base por planilha em Pacientes → Importar.' },
   { alvo: 'menu-atendimento', lado: 'direita', icon: Stethoscope, titulo: 'Consulta e IA', papeis: ['clinica', 'medico'], texto: 'Grave a consulta e a IA escreve o prontuário. Teleconsulta, análise de exames e ditado livre ficam aqui. O assistente de IA fica no botão do topo.' },
-  { alvo: 'menu-gestao', lado: 'direita', icon: ChartColumnBig, titulo: 'Gestão', texto: 'Indicadores do dia em tempo real, relatórios e o faturamento dos convênios (TISS).' },
-  { alvo: 'menu-config', lado: 'direita', icon: Settings2, titulo: 'Configurações', texto: 'Minha clínica, equipe e salas, seus modelos de prontuário, o dicionário da IA e a agenda online para o paciente marcar sozinho.' },
+  { alvo: 'menu-gestao', lado: 'direita', icon: ChartColumnBig, titulo: 'Clínica', texto: 'Relatórios, estoque e o faturamento dos convênios (TISS).' },
+  { alvo: 'menu-config', lado: 'direita', icon: Settings2, titulo: 'Configurações', texto: 'Clínica, equipe e salas, seus modelos de prontuário, o dicionário da IA e a agenda online para o paciente marcar sozinho.' },
   { alvo: 'personalizar', opcional: true, lado: 'direita', icon: Settings2, titulo: 'Deixe o menu do seu jeito', texto: 'Toque no nome de uma seção para recolher. Em "Personalizar menu" você esconde o que não usa.' },
   { alvo: 'busca', lado: 'baixo', icon: Search, titulo: 'Busca rápida (⌘K)', texto: 'Ache qualquer paciente por nome, CPF ou telefone — abre a ficha na hora, em qualquer tela. Também leva a qualquer página.' },
   { alvo: 'notificacoes', lado: 'baixo', icon: Bell, titulo: 'Tudo avisa você', texto: 'Chegadas, saídas do consultório, retornos, confirmações e mensagens aparecem aqui e num aviso no canto da tela.' },
-  { alvo: 'conta', lado: 'baixo', icon: UserRound, titulo: 'Sua conta', texto: 'Meu perfil, Minha clínica e sair. Este tour fica aqui também, em "Tour guiado".' },
+  { alvo: 'conta', lado: 'baixo', icon: UserRound, titulo: 'Sua conta', texto: 'Meu perfil, dados da clínica e sair. Este tour fica aqui também, em "Tour guiado".' },
   { icon: Compass, titulo: 'Por onde começar', texto: 'Sugestões para o primeiro dia:', acoes: true },
 ]
 

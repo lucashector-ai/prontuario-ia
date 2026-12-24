@@ -45,8 +45,7 @@ export function gruposDoMenu(p: Quem): GrupoMenu[] {
     { id: 'gestao', label: 'Clínica', items: [
       ...(p.enfermagem ? [] : [{ href: '/faturamento', label: 'Convênios', icon: ReceiptText, busca: 'tiss guias lotes faturamento' }]),
       ...(p.gestor || p.enfermagem ? [{ href: '/estoque', label: 'Estoque', icon: Package, busca: 'insumos validade' }] : []),
-      ...(p.gestor && p.fila ? [{ href: '/gestao', label: 'Relatórios', icon: ChartColumnBig, busca: 'indicadores' }]
-        : clinico ? [{ href: '/relatorios', label: 'Relatórios', icon: ChartColumnBig, busca: 'meus números' }] : []),
+      ...(clinico ? [{ href: '/relatorios', label: 'Relatórios', icon: ChartColumnBig, busca: 'indicadores números espera faltas' }] : []),
     ] },
   ]
   return g.filter(x => x.items.length)
@@ -59,7 +58,7 @@ export function itensDeConfiguracao(p: Quem): ItemMenu[] {
   return [
     ...(p.gestor ? [
       { href: '/minha-clinica', label: 'Clínica', icon: Hospital, busca: 'dados canais whatsapp sofia automações tv totem' },
-      { href: '/admin', label: 'Equipe e acessos', icon: UsersTwo },
+      { href: '/admin', label: 'Equipe', busca: 'acessos usuários', icon: UsersTwo },
     ] : []),
     ...(clinico ? [
       { href: '/configuracoes/agenda-publica', label: 'Agenda online', icon: CalendarCheck },
@@ -101,7 +100,7 @@ export function telasDaBusca(p: Quem): ItemMenu[] {
 }
 
 // Telas que são abas de outra contam como ativas no item do menu
-const ALIAS: Record<string, string[]> = { '/pacientes': ['/historico'], '/gestao': ['/relatorios'], '/orcamentos': [] }
+const ALIAS: Record<string, string[]> = { '/pacientes': ['/historico'], '/orcamentos': [] }
 export function itemAtivo(href: string, pathname: string, hrefs: string[] = []) {
   const casa = (h: string) => pathname === h || pathname.startsWith(h + '/')
   if (![href, ...(ALIAS[href] || [])].some(casa)) return false

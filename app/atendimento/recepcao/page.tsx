@@ -191,7 +191,7 @@ export default function RecepcaoPage() {
           ) : (
             <>
               {naClinica.agora.length > 0 && <Secao>Chamados e em consulta</Secao>}
-              {naClinica.agora.map(a => <LinhaNaClinica key={a.id} a={a} agora={agora} />)}
+              {naClinica.agora.map(a => <LinhaNaClinica key={a.id} a={a} agora={agora} semTV={!pecas.tv} />)}
               {naClinica.triagem.length > 0 && <Secao>Na triagem</Secao>}
               {naClinica.triagem.map(a => <LinhaNaClinica key={a.id} a={a} agora={agora} />)}
               {naClinica.aguardando.length > 0 && <Secao>Aguardando o médico</Secao>}
@@ -234,7 +234,7 @@ export default function RecepcaoPage() {
 
 const Secao = ({ children }: { children: React.ReactNode }) => <h3 className="atd-secao" style={{ margin: 0, fontWeight: 400 }}>{children}</h3>
 
-function LinhaNaClinica({ a, agora, posicao, children }: { a: Atendimento; agora: number; posicao?: number; children?: React.ReactNode }) {
+function LinhaNaClinica({ a, agora, posicao, semTV, children }: { a: Atendimento; agora: number; posicao?: number; semTV?: boolean; children?: React.ReactNode }) {
   const detalhe = [
     a.medico?.nome,
     a.status === 'aguardando' ? `${posicao}º da fila, há ${esperaTexto(minutosDesde(a.chegada_em, agora)).replace('agora', 'menos de 1 min')}` : null,
@@ -249,7 +249,7 @@ function LinhaNaClinica({ a, agora, posicao, children }: { a: Atendimento; agora
         <div className="atd-apoio">{detalhe}</div>
         <div className="rec-selos"><SeloRisco risco={a.risco} /><SeloPrioridade prioridade={a.prioridade} /></div>
       </div>
-      {a.status !== 'aguardando' && a.status !== 'aguardando_triagem' && a.status !== 'ausente' && <SeloStatus status={a.status} />}
+      {a.status !== 'aguardando' && a.status !== 'aguardando_triagem' && a.status !== 'ausente' && (semTV && a.status === 'chamado' ? <Badge tone="warning" dot>Chame agora</Badge> : <SeloStatus status={a.status} />)}
       {children && <div className="rec-botoes">{children}</div>}
     </div>
   )

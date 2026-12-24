@@ -88,7 +88,7 @@ export default function CadastroPage() {
       if (form.cidade.trim() && clinicaId) {
         // A conta já existe: sem a cidade dá para seguir, mas a pessoa fica sabendo
         const error = await salvarClinica({ endereco: form.cidade.trim() })
-        if (error) notificar('A conta foi criada, mas a cidade não foi salva. Complete depois em Minha clínica.', 'erro')
+        if (error) notificar('A conta foi criada, mas a cidade não foi salva. Complete depois em Configurações, Clínica.', 'erro')
       }
       router.push('/onboarding')
     } catch (e: any) {

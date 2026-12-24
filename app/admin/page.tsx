@@ -38,7 +38,7 @@ export default function AdminPage() {
 function Admin() {
   const router = useRouter()
   const toast = (texto: string, tipo?: 'error') => notificar(texto, tipo ? 'erro' : 'ok')
-  usePageHeader('Equipe e acessos')
+  usePageHeader('Equipe')
   const [medico, setMedico] = useState<any>(null)
   const [medicos, setMedicos] = useState<any[]>([])
   const [stats, setStats] = useState<Record<string, any>>({})
@@ -350,7 +350,7 @@ function Admin() {
         .adm-senha > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .adm-senha small { display: block; font-size: 13px; color: var(--texto-3); }
         @media (max-width: 760px) { .adm-chat { margin: 0 -16px; } .adm-sit { padding-left: 8px !important; } }
       ` }} />
-      <Painel largo titulo="Equipe e acessos" descricao={resumo}
+      <Painel largo titulo="Equipe" descricao={resumo}
         acao={aba !== 'atendentes' && <Button icon={UserPlus} onClick={() => abrirNovo(tipoDaAba)}>Adicionar pessoa</Button>}>
         <div style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
           <Tabs style={{ marginBottom: 0 }} ativa={aba} onChange={id => setAba(id as typeof aba)} tabs={[

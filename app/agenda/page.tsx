@@ -11,7 +11,7 @@ import { CardConfirmacoesPendentes } from '@/components/confirmacoes/CardConfirm
 import { montarDia } from '@/components/inicio/dia'
 import { Agendar, FORM_VAZIO, type FormAgenda, type PlanoSala } from '@/components/agenda/Agendar'
 import { Bloquear, BLOQUEIO_VAZIO, type FormBloqueio } from '@/components/agenda/Bloquear'
-import { Concluir } from '@/components/agenda/Concluir'
+import { concluirConsulta } from '@/components/agenda/concluir'
 import { CSS_DETALHE, Detalhe } from '@/components/agenda/Detalhe'
 import { CSS_GRADE, Grade } from '@/components/agenda/Grade'
 import { ColunaDeApoio, contarFiltros, CSS_LATERAL, FaixaDaSemana, FILTROS_VAZIOS, MiniCalendario, PainelFiltros, type Filtros } from '@/components/agenda/Lateral'
@@ -42,7 +42,7 @@ const SEM_REDE = 'Sem conexão com a internet. Confira e tente de novo.'
 const guardado = (chave: string) => { try { return JSON.parse(localStorage.getItem(chave) || 'null') } catch { return null } }
 const diaISO = (d: Date) => paraCampoLocal(d).slice(0, 10)
 
-type Janela = 'filtros' | 'espera' | 'nova-espera' | 'pedidos' | 'confirmar' | 'bloqueio' | 'concluir' | null
+type Janela = 'filtros' | 'espera' | 'nova-espera' | 'pedidos' | 'confirmar' | 'bloqueio' | null
 
 function AgendaContent() {
   const router = useRouter()
@@ -127,6 +127,7 @@ function AgendaContent() {
       const pedida = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 9) : null
       setAgora(hoje)
       irPara(pedida && pedida > hoje ? pedida : hoje)
+      if (p.get('pedidos') === '1') setJanela('pedidos')
       const novo = p.get('novo') === '1', tele = p.get('nova_teleconsulta') === '1'
       if (novo || tele) {
         // ?novo=1&paciente_id=&medico_id=&tipo=&data=AAAA-MM-DD&motivo=
@@ -582,6 +583,14 @@ function AgendaContent() {
     else notificar('Removido da lista de espera')
   }
 
+  const concluir = async (ag: any) => {
+    if (ocupado) return
+    if (demo) { trocar({ id: ag.id, status: 'realizado' }); avisoDemo(); return }
+    setOcupado(ag.id)
+    if (await concluirConsulta(ag)) trocar({ id: ag.id, status: 'realizado' })
+    setOcupado(null)
+  }
+
   // ── Pedidos da agenda online ──
   const responderPedido = async (p: any, acao: 'confirmar' | 'rejeitar') => {
     if (acao === 'rejeitar' && !(await confirmar({ titulo: 'Recusar este pedido?', mensagem: 'O horário volta a ficar livre. Se quiser, avise o paciente em Mensagens.', confirmar: 'Recusar', perigo: true }))) return
@@ -614,7 +623,7 @@ function AgendaContent() {
   const detalhe = sel && (
     <Detalhe ag={sel} situacao={situacaoDe(sel)} profissional={nomeProf(sel.medico_id)} procedimento={procedimentos.find(p => p.id === sel.procedimento_id)?.nome} local={reservasDoDia.dia === diaSel ? reservasDoDia.locais[sel.id] : undefined}
       risco={riscos.get(sel.id)} preEnviado={!!sel.pre_consulta_enviada} enviandoPre={enviandoPre} onFicha={() => router.push(comDemo('/pacientes/' + sel.paciente_id))} onIniciar={() => iniciarConsulta(sel)} onRemarcar={() => editar(sel)}
-      onMensagem={() => router.push(comDemo('/chat'))} onStatus={s => (s === 'cancelado' ? cancelar(sel) : mudarStatus(sel, s))} onRealizada={() => setJanela('concluir')} onPre={() => enviarPre(sel)} onExcluir={() => excluir(sel.id)} />
+      onMensagem={() => router.push(comDemo('/chat'))} onStatus={s => (s === 'cancelado' ? cancelar(sel) : mudarStatus(sel, s))} onRealizada={() => concluir(sel)} onPre={() => enviarPre(sel)} onExcluir={() => excluir(sel.id)} />
   )
   const legenda = (
     <div className="ag-legenda"><div className="ag-rotulo">Tipos</div>{(Object.keys(TIPOS) as TipoKey[]).map(k => <div key={k}><i style={{ background: TIPOS[k].marca }} />{TIPOS[k].label}</div>)}</div>
@@ -691,7 +700,6 @@ function AgendaContent() {
         onAdicionar={() => { setFormEspera({ ...FORM_ESPERA_VAZIO, medico_id: medicosClinica[0]?.id || '' }); setJanela('nova-espera') }} />}
       {janela === 'nova-espera' && <AdicionarEspera f={formEspera} setF={setFormEspera} pacientes={pacientes} profs={profs} salvando={salvando} onSalvar={salvarEspera} onClose={() => setJanela('espera')} />}
       {janela === 'bloqueio' && <Bloquear f={formBloqueio} setF={setFormBloqueio} profissionais={medicosClinica} salvando={salvando} onSalvar={salvarBloqueio} onClose={fechar} />}
-      {janela === 'concluir' && sel && <Concluir ag={sel} demo={demo} onClose={fechar} onSaved={() => { trocar({ id: sel.id, status: 'realizado' }); fechar() }} />}
       {vaga && !aberto && !janela && <HorarioLiberado ag={vaga.ag} sugestoes={vaga.sugestoes} profissional={profs.length > 1 ? nomeProf(vaga.ag.medico_id) : ''} oferecendo={ocupado} onOferecer={w => oferecer(w, vaga.ag)} onEncaixar={w => encaixar(w, vaga.ag)} onClose={() => setVaga(null)} />}
       {aberto && (
         <Agendar editando={!!aberto.ag} teleconsulta={aberto.tele} form={form} setForm={setForm} pacientes={pacientes} profissionais={medicosClinica} profissionalFixo={veTodos ? null : medico?.nome || ''} procedimentos={procedimentos} plano={plano}

@@ -216,8 +216,8 @@ export default function Teleconsulta() {
       <EmptyState
         icon={VideoOff}
         titulo="Nenhum médico ativo na clínica"
-        descricao="A teleconsulta é feita em nome de um médico. Cadastre ou reative um médico em Minha clínica para começar."
-        acao={<Button onClick={() => router.push(comDemo('/minha-clinica'))}>Ir para Minha clínica</Button>}
+        descricao="A teleconsulta é feita em nome de um médico. Cadastre ou reative um médico em Equipe para começar."
+        acao={<Button onClick={() => router.push(comDemo('/admin'))}>Abrir Equipe</Button>}
       />
     </div>
   )

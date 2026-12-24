@@ -63,7 +63,7 @@ export function semVaga(plano: string | null | undefined, equipe: { cargo?: stri
 
 /** Rotas do app que cada recurso cobre (para o menu e o aviso de "plano completo"). */
 export const ROTAS_RECURSO: Record<string, Recurso> = {
-  '/atendimento': 'atendimento', '/gestao': 'atendimento',
+  '/atendimento': 'atendimento',
   '/faturamento': 'tiss',
   '/exames': 'exames',
 }

@@ -247,7 +247,7 @@ export default function AgendaPublicaPage() {
     return (
       <PaginaConfig>
         <Painel titulo="Marcação pelo paciente">
-          <EmptyState icon={Stethoscope} titulo="Nenhum profissional cadastrado" descricao="Cadastre em Equipe e acessos quem atende. Depois volte aqui para abrir a agenda online." />
+          <EmptyState icon={Stethoscope} titulo="Nenhum profissional cadastrado" descricao="Cadastre em Equipe quem atende. Depois volte aqui para abrir a agenda online." />
         </Painel>
       </PaginaConfig>
     )
