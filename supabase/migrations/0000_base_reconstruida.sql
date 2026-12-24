@@ -48,6 +48,7 @@ alter table clinicas add column if not exists tipo          text default 'clinic
 alter table clinicas add column if not exists plano         text;                    -- superadmin grava o nome do plano
 alter table clinicas add column if not exists plano_id      uuid;                    -- FK p/ planos (join planos(*))
 alter table clinicas add column if not exists ativo         boolean default true;
+alter table clinicas add column if not exists ativa         boolean default true;    -- nome antigo de `ativo`, ainda existe em produção
 alter table clinicas add column if not exists email_admin   text;
 alter table clinicas add column if not exists logo_url      text;                    -- hoje guarda base64
 alter table clinicas add column if not exists slug_publico  text;

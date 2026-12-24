@@ -141,7 +141,7 @@ export default function GestaoPage() {
           </Card>
           <Card titulo="Classificação de risco">
             {carregando ? <SkeletonBloco altura={120} /> : !totalRisco
-              ? <p className="rel-apoio" style={{ margin: 0 }}>Nenhuma triagem no período. A triagem é ligada em Configurações, Clínica, Recepção e painel.</p>
+              ? <p className="rel-apoio" style={{ margin: 0 }}>Nenhuma triagem no período. A triagem é opcional e liga em Configurações, Clínica, Recepção.</p>
               : <Linhas itens={RISCOS.map(x => ({ rotulo: x.label, valor: dados?.porRisco[x.valor] || 0, apoio: pct(dados?.porRisco[x.valor] || 0, totalRisco), ponto: x.cor }))} />}
           </Card>
           <Card titulo="Dias da semana">

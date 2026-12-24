@@ -13,8 +13,8 @@ import { supabase } from '@/lib/supabase'
 import { listarNotificacoes, marcarNotificacao, estiloDaNotificacao, avisarMudanca, EVENTO_NOTIFICACOES } from '@/lib/notificacoes'
 import { EVENTO_AVISO, type AvisoTela } from '@/lib/atendimento/cliente'
 
-const TIPOS_COM_AVISO = new Set(['saida_recepcao', 'triagem_urgente', 'atraso_medico', 'formulario_preenchido', 'confirmacao_recusada', 'reagendamento_solicitado', 'lista_espera_agendado', 'consulta_iniciando'])
-const FIXOS = new Set(['saida_recepcao', 'triagem_urgente'])
+const TIPOS_COM_AVISO = new Set(['saida_recepcao', 'triagem_urgente', 'paciente_chamado', 'atraso_medico', 'formulario_preenchido', 'confirmacao_recusada', 'reagendamento_solicitado', 'lista_espera_agendado', 'consulta_iniciando'])
+const FIXOS = new Set(['saida_recepcao', 'triagem_urgente', 'paciente_chamado'])
 const CHAVE_VISTOS = 'c360-avisos-vistos'
 
 export function AvisosAoVivo() {
@@ -41,7 +41,9 @@ export function AvisosAoVivo() {
         novos.forEach(n => { if (n.tipo !== 'saida_recepcao') vistos.current.add(n.id) })
         primeira.current = false
       }
-      novos.filter(n => !vistos.current.has(n.id) && TIPOS_COM_AVISO.has(n.tipo || '')).reverse()
+      // "Chamar Fulano" é para a recepção: quem chamou (médico que também administra) não precisa ver o próprio aviso
+      const eu = (() => { try { return JSON.parse(localStorage.getItem('medico') || 'null')?.id } catch { return null } })()
+      novos.filter(n => !vistos.current.has(n.id) && TIPOS_COM_AVISO.has(n.tipo || '') && !(n.tipo === 'paciente_chamado' && n.medico_id === eu)).reverse()
         .forEach(n => mostrar({ id: n.id, tipo: n.tipo, titulo: n.titulo, descricao: n.descricao, link: n.link }))
     } catch {}
   }, [mostrar])
@@ -93,7 +95,7 @@ export function AvisosAoVivo() {
               {a.descricao && <div style={{ fontSize: 12.5, color: T.text.secondary, marginTop: 2, lineHeight: 1.45 }}>{a.descricao}</div>}
               {a.link && (
                 <button onClick={() => abrir(a)} style={{ marginTop: 8, height: 30, padding: '0 12px', borderRadius: 10, border: 'none', cursor: 'pointer', background: T.brand.primary, color: '#fff', fontSize: 12.5, fontWeight: 600, fontFamily: 'inherit' }}>
-                  {a.tipo === 'saida_recepcao' ? 'Ver e agendar' : a.tipo === 'triagem_urgente' ? 'Ver paciente' : a.tipo === 'atraso_medico' ? 'Ver na recepção' : 'Ver detalhes'}
+                  {a.tipo === 'saida_recepcao' ? 'Ver e agendar' : a.tipo === 'triagem_urgente' ? 'Ver paciente' : a.tipo === 'atraso_medico' || a.tipo === 'paciente_chamado' ? 'Ver na recepção' : 'Ver detalhes'}
                 </button>
               )}
             </div>

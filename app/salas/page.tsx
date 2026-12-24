@@ -89,7 +89,7 @@ export default function SalasDoDia() {
         <Card><EmptyState icon={DoorOpen} titulo="As salas não carregaram" descricao="Confira a internet e tente de novo." acao={<Button variant="secondary" onClick={carregar}>Tentar de novo</Button>} /></Card>
       ) : !d ? <span className="c360-skel" style={{ height: 320, borderRadius: 16 }} />
       : !linhas.length ? (
-        <Card><EmptyState icon={DoorOpen} titulo="Nenhuma sala cadastrada" descricao="Cadastre os consultórios em Minha clínica, Recepção e painel, e os equipamentos em Salas e equipamentos." /></Card>
+        <Card><EmptyState icon={DoorOpen} titulo="Nenhuma sala cadastrada" descricao="Cadastre os consultórios em Configurações, Clínica, Recepção, e os equipamentos em Salas e equipamentos." /></Card>
       ) : (
         <>
           <Card padding={0} className="salas-grade">

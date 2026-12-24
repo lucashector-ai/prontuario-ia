@@ -5,7 +5,7 @@
  * Prontuário nunca aparece no portal.
  */
 import { supabaseServidor as db } from '@/lib/servidor'
-import { ErroAtendimento, fazerCheckin, type Contexto } from '@/lib/atendimento/servidor'
+import { ErroAtendimento, fazerCheckin, pecasDaClinica, type Contexto } from '@/lib/atendimento/servidor'
 import { marcarConfirmadoVia } from '@/lib/sofia/confirmacao'
 import { urlFormularioPublico } from '@/lib/formularios/envios'
 export { linkDoPortal, linkDoPortalDoPaciente } from './link'
@@ -56,10 +56,11 @@ export async function dadosDoPortal(t: PortalToken) {
   db.from('portal_tokens').update({ ultimo_acesso_em: agora.toISOString() }).eq('token', t.token).then(() => {}, () => {})
 
   const proxima = (ags || [])[0] as any
-  let checkin: { senha: string } | null = null
+  // Sem senha na clínica, vai null: o portal só diz que a recepção já sabe
+  let checkin: { senha: string | null; tv: boolean } | null = null
   if (proxima) {
-    const { data: at } = await db.from('atendimentos').select('senha').eq('agendamento_id', proxima.id).maybeSingle()
-    if (at) checkin = { senha: (at as any).senha }
+    const { data: at } = await db.from('atendimentos').select('senha').eq('agendamento_id', proxima.id).neq('status', 'cancelado').maybeSingle()
+    if (at) { const p = await pecasDaClinica(t.clinica_chave); checkin = { senha: p.senha ? (at as any).senha : null, tv: p.tv } }
   }
   const inicio = proxima ? new Date(proxima.data_hora).getTime() : 0
   return {
@@ -117,5 +118,6 @@ export async function checkinPeloPortal(t: PortalToken, agendamentoId: string) {
   const { count } = await db.from('atendimentos').select('id', { count: 'exact', head: true })
     .eq('clinica_id', t.clinica_chave).eq('dia', atendimento.dia).in('status', ['aguardando', 'aguardando_triagem'])
     .lt('chegada_em', atendimento.chegada_em || new Date().toISOString())
-  return { senha: atendimento.senha, ja_existia: jaExistia, na_frente: count || 0 }
+  const pecas = await pecasDaClinica(t.clinica_chave)
+  return { senha: pecas.senha ? atendimento.senha : null, tv: pecas.tv, ja_existia: jaExistia, na_frente: count || 0 }
 }

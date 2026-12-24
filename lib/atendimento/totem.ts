@@ -2,11 +2,11 @@
  * Totem de autoatendimento e senhas de balcão (servidor).
  *
  * O totem é público, aberto por link secreto (setores.totem_token) e só funciona com
- * totem_ativo. Mostra o mínimo (primeiro nome + inicial, hora, médico) e confere o CPF
+ * totem_ativo e com o totem ligado na clínica. Mostra o mínimo (primeiro nome + inicial, hora, médico) e confere o CPF
  * de novo no check-in. Senhas de balcão (R001/RP001) são para quem chega sem horário.
  */
 import { supabaseServidor as db } from '@/lib/servidor'
-import { ErroAtendimento, fazerCheckin, medicosDaClinica, type Contexto } from './servidor'
+import { ErroAtendimento, fazerCheckin, medicosDaClinica, pecasDaClinica, type Contexto } from './servidor'
 import { cpfValido, hojeSP, limitesDoDiaSP, nomeMinimo, ordenarFila, type Prioridade } from './comum'
 
 const soDigitos = (s?: string | null) => String(s || '').replace(/\D/g, '')
@@ -15,6 +15,7 @@ async function setorDoTotem(token: string) {
   if (!/^[a-f0-9]{24,64}$/i.test(token || '')) return null
   const { data } = await db.from('setores').select('id, clinica_id, nome, ativo, totem_ativo').eq('totem_token', token).maybeSingle()
   if (!data || !data.ativo || !data.totem_ativo) return null
+  if (!(await pecasDaClinica(data.clinica_id)).totem) return null
   return data as { id: string; clinica_id: string; nome: string }
 }
 
@@ -122,7 +123,7 @@ export async function chamarBalcao(ctx: Contexto, p: { id?: string | null; guich
         const { data: s } = await db.from('setores').select('id').eq('clinica_id', ctx.clinica).eq('ativo', true).order('ordem').limit(1)
         setorId = s?.[0]?.id || null
       }
-      await db.from('chamadas_painel').insert({ clinica_id: ctx.clinica, setor_id: setorId, senha: data.senha, nome_exibicao: null, local: guiche })
+      if ((await pecasDaClinica(ctx.clinica)).tv) await db.from('chamadas_painel').insert({ clinica_id: ctx.clinica, setor_id: setorId, senha: data.senha, nome_exibicao: null, local: guiche })
       return data
     }
     if (p.id) throw new ErroAtendimento('Esta senha já foi chamada.', 409)
@@ -139,5 +140,6 @@ export async function concluirBalcao(ctx: Contexto, id: string, status: 'atendid
 
 /** A recepção também pode tirar senha de balcão (ex.: paciente na fila do telefone). */
 export async function senhaBalcaoManual(ctx: Contexto, prioridade: string) {
+  if (!(await pecasDaClinica(ctx.clinica)).senha) throw new ErroAtendimento('A clínica não usa senha. Ligue em Configurações, Clínica, Recepção.')
   return criarSenhaBalcao(ctx.clinica, null, prioridade, 'balcao', 'recepcao')
 }

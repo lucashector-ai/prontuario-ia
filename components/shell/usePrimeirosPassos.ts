@@ -52,12 +52,11 @@ async function carregar(): Promise<PassoInicial[]> {
     const conta0 = (r: { count: number | null; error: any }) => (r.error ? 0 : r.count || 0)
 
     // Só pergunta se existe: o token do WhatsApp nunca vem para o navegador
-    const [wppNovo, wppAntigo, sofia, pacientes, setores, consultas] = await Promise.all([
+    const [wppNovo, wppAntigo, sofia, pacientes, consultas] = await Promise.all([
       supabase.from('canais_conectados').select('id', { count: 'exact', head: true }).eq('canal', 'whatsapp').eq('status', 'ativo').in('medico_id', idsMedicos.length ? idsMedicos : nada),
       supabase.from('whatsapp_config').select('id', { count: 'exact', head: true }).in('medico_id', idsMedicos.length ? idsMedicos : nada).not('access_token', 'is', null).neq('access_token', ''),
       supabase.from('whatsapp_config').select('sofia_instrucoes').in('medico_id', idsMedicos.length ? idsMedicos : nada).not('sofia_instrucoes', 'is', null),
       supabase.from('pacientes').select('id', { count: 'exact', head: true }).eq('clinica_id', clinicaId),
-      supabase.from('setores').select('id', { count: 'exact', head: true }).eq('clinica_id', clinicaId),
       supabase.from('consultas').select('id', { count: 'exact', head: true }).in('medico_id', idsMedicos.length ? idsMedicos : nada),
     ])
     const whatsappConectado = conta0(wppNovo as any) > 0 || conta0(wppAntigo as any) > 0
@@ -70,7 +69,6 @@ async function carregar(): Promise<PassoInicial[]> {
       profissional: { id: 'profissional', titulo: 'Cadastre quem atende', apoio: 'Agenda, consultas e WhatsApp ficam no nome de um profissional', feito: !semProfissional, href: '/admin?add=medico' },
       clinica: { id: 'clinica', titulo: individual ? 'Complete os dados do consultório' : 'Complete os dados da clínica', apoio: clinicaConfigurada ? 'Dados completos' : 'Telefone, logo e endereço aparecem para o paciente', feito: clinicaConfigurada, href: '/minha-clinica' },
       equipe: { id: 'equipe', titulo: 'Convide a equipe', apoio: equipe > 1 ? `${equipe} pessoas com acesso` : 'Médicos, recepção e enfermagem, cada um com seu acesso', feito: equipe > 1, href: '/admin?add=medico' },
-      salas: { id: 'salas', titulo: 'Salas de espera e TV', apoio: conta0(setores as any) > 0 ? 'Recepção e painel prontos' : 'Cadastre a sala, os consultórios e abra o painel na TV', feito: conta0(setores as any) > 0, href: '/minha-clinica?aba=atendimento' },
       whatsapp: { id: 'whatsapp', titulo: 'Conecte o WhatsApp', apoio: whatsappConectado ? 'Conversas chegando em Mensagens' : 'Atenda e confirme consultas em Mensagens', feito: whatsappConectado, href: whatsappConectado ? '/chat' : '/minha-clinica?aba=canais' },
       sofia: { id: 'sofia', titulo: 'Ensine a Sofia', apoio: sofiaConfigurada ? 'Sofia pronta para atender' : 'Horários, valores e o jeito de falar da clínica', feito: sofiaConfigurada, href: '/minha-clinica?aba=sofia' },
       importar: { id: 'importar', titulo: 'Traga seus pacientes', apoio: temPacientes ? 'Pacientes cadastrados' : 'Importe a planilha do sistema antigo', feito: temPacientes, href: '/pacientes?importar=1' },
@@ -78,6 +76,6 @@ async function carregar(): Promise<PassoInicial[]> {
     }
     return individual
       ? [...(semProfissional ? [P.profissional] : []), P.clinica, P.importar, P.consulta, P.whatsapp]
-      : [P.clinica, P.equipe, P.salas, P.whatsapp, P.sofia, P.importar]
+      : [P.clinica, P.equipe, P.whatsapp, P.sofia, P.importar]
 
 }

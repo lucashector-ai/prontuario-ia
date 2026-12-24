@@ -18,7 +18,7 @@ export async function foraDoPlano(clinicaId: string | null | undefined, r: Recur
 
 /** Recado se a equipe já está no limite do plano; null se cabe mais uma pessoa. */
 export async function equipeCheia(clinicaId: string, cargoNovo: string, menos?: string): Promise<string | null> {
-  // `*`: a coluna de profissionais adicionais (migration 0037) pode ainda não existir
+  // `*`: a coluna de profissionais adicionais (migration 0038) pode ainda não existir
   const [{ data: c }, { data: equipe, error }] = await Promise.all([
     db.from('clinicas').select('*').eq('id', clinicaId).maybeSingle(),
     db.from('medicos').select('id, cargo').eq('clinica_id', clinicaId).eq('ativo', true),

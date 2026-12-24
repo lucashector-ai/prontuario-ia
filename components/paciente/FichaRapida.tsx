@@ -68,7 +68,7 @@ export function FichaRapida({ pacienteId, onClose }: { pacienteId: string; onClo
       f.atendimentos.forEach(t => {
         const espera = minutos(t.chegada_em, t.chamado_em), duracao = minutos(t.inicio_em, t.fim_em)
         l.push({
-          quando: t.chegada_em, titulo: `Chegou à clínica, senha ${t.senha}`,
+          quando: t.chegada_em, titulo: t.senha ? `Chegou à clínica, senha ${t.senha}` : 'Chegou à clínica',
           detalhe: [t.medico, espera !== null ? `esperou ${espera} min` : null, duracao !== null ? `consulta de ${duracao} min` : null].filter(Boolean).join(', '),
           selo: t.status === 'ausente' ? { texto: 'Não atendeu à chamada', tom: 'warning' } : undefined,
         })

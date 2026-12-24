@@ -4,16 +4,18 @@ import { hojeSP, limitesDoDiaSP } from '@/lib/atendimento/comum'
 import { log } from '@/lib/logger'
 import { contextoDaRequisicao, medicoDaClinica, naoAutenticado, proibido } from '@/lib/acesso'
 
+const ABERTOS = ['agendado', 'confirmado', 'confirmacao_enviada']
+
 /** Atendeu: o horário de hoje deste paciente com este profissional (o mais perto de agora) vira "realizado". */
 async function fecharHorario(medicoId?: string | null, pacienteId?: string | null) {
   if (!medicoId || !pacienteId) return
   try {
     const { de, ate } = limitesDoDiaSP(hojeSP())
     const { data } = await supabase.from('agendamentos').select('id, data_hora').eq('medico_id', medicoId).eq('paciente_id', pacienteId)
-      .in('status', ['agendado', 'confirmado']).gte('data_hora', de).lte('data_hora', ate)
+      .in('status', ABERTOS).gte('data_hora', de).lte('data_hora', ate)
     const longe = (a: any) => Math.abs(new Date(a.data_hora).getTime() - Date.now())
     const ag = ((data || []) as any[]).sort((a, b) => longe(a) - longe(b))[0]
-    if (ag) await supabase.from('agendamentos').update({ status: 'realizado' }).eq('id', ag.id).in('status', ['agendado', 'confirmado'])
+    if (ag) await supabase.from('agendamentos').update({ status: 'realizado' }).eq('id', ag.id).in('status', ABERTOS)
   } catch (e: any) { log.warn('[consultas] horário não fechou:', e?.message) }
 }
 

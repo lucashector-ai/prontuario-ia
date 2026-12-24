@@ -59,7 +59,7 @@ export function VisaoGeral() {
 
   const carregar = async (clinicaId: string) => {
     setErro(false)
-    const { data } = await supabase.from('clinicas').select('id, nome, endereco, telefone, site, horarios, descricao, logo_url, tipo, plano').eq('id', clinicaId).single()
+    const { data } = await supabase.from('clinicas').select('id, nome, endereco, telefone, site, horarios, descricao, logo_url, tipo, plano, criado_em').eq('id', clinicaId).single()
     if (!data) { setErro(true); return }
     {
       setClinica(data)

@@ -1,10 +1,10 @@
 'use client'
 /**
  * Recepção: o Início de quem recebe os pacientes.
- *   • "Paciente chegou" (cabeçalho): acha na agenda, confere os dados e entrega a senha
- *   • quem está agendado hoje (chegada ou falta) e quem está na clínica (senha, fila, quem foi chamado)
- *   • senhas do balcão, saídas do consultório e recados na TV
- * Quem chama para a consulta é o médico, na tela dele. Atalhos: "/" busca, "N" novo atendimento. ?demo=1 usa dados de exemplo.
+ *   • "Paciente chegou" (cabeçalho): acha na agenda, confere os dados e confirma a chegada
+ *   • quem está agendado hoje (chegada ou falta) e quem está na clínica (fila, quem foi chamado)
+ *   • saídas do consultório e, se a clínica usa, senhas do balcão e recados na TV
+ * Quem chama para a consulta é o médico, na tela dele. Sem TV, a recepção recebe o aviso para chamar. Atalhos: "/" busca, "N" novo atendimento. ?demo=1 usa dados de exemplo.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -13,8 +13,9 @@ import { usePageHeader } from '@/components/shell/header-context'
 import { AcoesDoCabecalho, Badge, Button, Card, Chip, EmptyState, Field, IconButton, Input, Modal, ModalAcoes, SearchInput, SegmentedControl, Select } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { useFila } from '@/lib/atendimento/useFila'
+import { perfilAtual } from '@/lib/atendimento/posto'
 import { avisarFila, chamarBalcao, concluirBalcao, publicarRecado, retirarAviso, carregarConfig, ehDemo, marcarFalta, mudar, type Config, type SenhaBalcao } from '@/lib/atendimento/cliente'
-import { minutosDesde, ordenarFila, prioridadePelaIdade, type Atendimento, type Esperado, type Prioridade } from '@/lib/atendimento/comum'
+import { SEM_PECAS, minutosDesde, ordenarFila, prioridadePelaIdade, type Atendimento, type Esperado, type Prioridade } from '@/lib/atendimento/comum'
 import { EscolhaPrioridade, SeloPrioridade, SeloRisco, SeloStatus, SenhaChip, esperaTexto, horaCurta, idade, imprimirSenha } from '@/components/atendimento/partes'
 import { FluxoChegada, casaBusca, type PassoChegada } from '@/components/atendimento/chegada'
 import { MedicosAgora, NomePaciente, SaindoDoConsultorio, cabecalho, linha, tituloCard } from '@/components/atendimento/blocos'
@@ -32,9 +33,11 @@ export default function RecepcaoPage() {
   const [mudarPrioridade, setMudarPrioridade] = useState<Atendimento | null>(null)
   const [recado, setRecado] = useState(false)
   const [agora, setAgora] = useState(() => Date.now())
+  const [gestor, setGestor] = useState(false)
+  useEffect(() => { setGestor(perfilAtual() === 'gestor') }, [])
   const buscaRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { carregarConfig().then(setConfig).catch(() => setConfig({ setores: [], consultorios: [] })) }, [])
+  useEffect(() => { carregarConfig().then(setConfig).catch(() => setConfig({ setores: [], consultorios: [], pecas: SEM_PECAS })) }, [])
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 30000); return () => clearInterval(t) }, [])
 
   // Atalhos de teclado
@@ -70,11 +73,11 @@ export default function RecepcaoPage() {
   const totalNaClinica = naClinica.triagem.length + naClinica.agora.length + naClinica.aguardando.length + naClinica.ausentes.length
   const finalizados = (fila?.atendimentos || []).filter(a => a.status === 'finalizado' && (!medicoFiltro || a.medico_id === medicoFiltro))
 
-  usePageHeader('Recepção', !fila ? 'Chegadas, senhas e fila de hoje'
+  usePageHeader('Recepção', !fila ? 'Chegadas e fila de hoje'
     : `${fila.esperados.length ? `${fila.esperados.length} ainda ${fila.esperados.length === 1 ? 'vai' : 'vão'} chegar hoje` : 'Todos os agendados de hoje já chegaram'}`)
 
   const acao = async (a: Atendimento, para: 'cancelar' | 'voltar_fila') => {
-    if (para === 'cancelar' && !(await confirmar({ titulo: `Tirar ${a.paciente?.nome?.split(' ')[0] || 'paciente'} da fila?`, mensagem: `A senha ${a.senha} deixa de ser chamada. Dá para voltar depois.`, confirmar: 'Tirar da fila', perigo: true }))) return
+    if (para === 'cancelar' && !(await confirmar({ titulo: `Tirar ${a.paciente?.nome?.split(' ')[0] || 'paciente'} da fila?`, mensagem: 'O médico deixa de ver este paciente na fila. Se ele voltar, confirme a chegada de novo.', confirmar: 'Tirar da fila', perigo: true }))) return
     try { await mudar(a.id, para); avisarFila(); notificar(para === 'cancelar' ? 'Paciente tirado da fila' : 'Paciente de volta na fila') }
     catch (e: any) { notificar(e.message, 'erro') }
   }
@@ -90,11 +93,12 @@ export default function RecepcaoPage() {
   }
 
   const demo = ehDemo()
-  const painel = config?.setores.find(s => s.ativo)
-  const semSetores = config && config.setores.length === 0
+  const pecas = fila?.pecas || SEM_PECAS
+  const painel = pecas.tv ? config?.setores.find(s => s.ativo) : undefined
+  const semSetores = config && !config.setores.some(s => s.ativo) && (pecas.tv || pecas.totem)
 
   if (erro?.faltaMigration) {
-    return <div className="c360-pagina"><Card><EmptyState icon={Settings2} titulo="O módulo de atendimento ainda não está ativo" descricao="Recepção, fila e painel da TV precisam ser liberados na sua conta. Fale com o suporte do Clinical 360 para liberar." /></Card></div>
+    return <div className="c360-pagina"><Card><EmptyState icon={Settings2} titulo="O módulo de atendimento ainda não está ativo" descricao="A recepção e a fila precisam ser liberadas na sua conta. Fale com o suporte do Clinical 360 para liberar." /></Card></div>
   }
 
   return (
@@ -106,7 +110,7 @@ export default function RecepcaoPage() {
       </AcoesDoCabecalho>
 
       <div className="rec-barra">
-        <SearchInput value={busca} onChange={setBusca} inputRef={buscaRef} placeholder="Nome, CPF, telefone ou senha"
+        <SearchInput value={busca} onChange={setBusca} inputRef={buscaRef} placeholder={pecas.senha ? 'Nome, CPF, telefone ou senha' : 'Nome, CPF ou telefone'}
           onKeyDown={e => { if (e.key === 'Enter') enterNaBusca(); if (e.key === 'Escape') setBusca('') }}
           trailing={!busca ? <kbd>/</kbd> : undefined} style={{ flex: '1 1 260px', maxWidth: 420 }} />
         {(fila?.medicos.length || 0) > 1 && (
@@ -124,15 +128,15 @@ export default function RecepcaoPage() {
       {semSetores && !demo && (
         <Card className="rec-aviso">
           <MonitorPlay size={18} color="var(--icone)" aria-hidden />
-          <span>Cadastre a sala de espera e os consultórios para chamar os pacientes pela TV.</span>
-          <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Configurar</Button>
+          <span>{gestor ? 'A TV está ligada, mas falta cadastrar a sala de espera e os consultórios.' : 'A TV está ligada, mas falta a sala de espera. Peça a quem administra a clínica para cadastrar.'}</span>
+          {gestor && <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Configurar</Button>}
         </Card>
       )}
 
-      {fila?.avisos?.map(a => (
+      {fila?.avisos?.filter(a => pecas.tv || a.tipo === 'atraso').map(a => (
         <Card key={a.id} className="rec-aviso">
           <MonitorSpeaker size={18} color="var(--icone)" aria-hidden />
-          <span>{a.texto} <span className="atd-apoio">Na TV até {horaCurta(a.expira_em)}</span></span>
+          <span>{a.texto} {pecas.tv && <span className="atd-apoio">Na TV até {horaCurta(a.expira_em)}</span>}</span>
           <Button size="sm" variant="ghost" onClick={async () => { try { await retirarAviso(a.id); mudou() } catch (e: any) { notificar(e.message, 'erro') } }}>Retirar</Button>
         </Card>
       ))}
@@ -145,7 +149,7 @@ export default function RecepcaoPage() {
       )}
 
       {fila && fila.medicos.length > 0 && <MedicosAgora fila={fila} config={config} agora={agora} />}
-      {!!fila?.balcao?.length && <Balcao senhas={fila.balcao} agora={agora} onAtender={() => setPasso({ tipo: 'novo' })} onMudou={mudou} />}
+      {!!fila?.balcao?.length && <Balcao senhas={fila.balcao} tv={pecas.tv} agora={agora} onAtender={() => setPasso({ tipo: 'novo' })} onMudou={mudou} />}
       {!!fila?.saidas?.length && <SaindoDoConsultorio saidas={fila.saidas} onMudou={mudou} />}
 
       <div className="rec-duas">
@@ -183,7 +187,7 @@ export default function RecepcaoPage() {
         <Card padding={0}>
           <div style={cabecalho}><h2 style={tituloCard}>Na clínica <span className="atd-conta">{totalNaClinica}</span></h2></div>
           {carregando && !fila ? <Linhas /> : totalNaClinica === 0 ? (
-            <EmptyState icon={Users} titulo="Sala de espera vazia" descricao="Depois da chegada, o paciente aparece aqui com a senha." />
+            <EmptyState icon={Users} titulo="Sala de espera vazia" descricao="Depois da chegada, o paciente aparece aqui." />
           ) : (
             <>
               {naClinica.agora.length > 0 && <Secao>Chamados e em consulta</Secao>}
@@ -193,9 +197,9 @@ export default function RecepcaoPage() {
               {naClinica.aguardando.length > 0 && <Secao>Aguardando o médico</Secao>}
               {naClinica.aguardando.map(a => (
                 <LinhaNaClinica key={a.id} a={a} agora={agora} posicao={naClinica.aguardando.filter(x => x.medico_id === a.medico_id).indexOf(a) + 1}>
-                  <IconButton icon={Printer} size={30} title={`Imprimir a senha ${a.senha} de novo`} onClick={() => imprimirSenha(a, nomeSetor(a.setor_id))} />
-                  <IconButton icon={ArrowUpDown} size={30} title={`Mudar a prioridade da senha ${a.senha}`} onClick={() => setMudarPrioridade(a)} />
-                  <IconButton icon={XCircle} size={30} title={`Tirar a senha ${a.senha} da fila`} onClick={() => acao(a, 'cancelar')} />
+                  {a.senha && <IconButton icon={Printer} size={30} title={`Imprimir a senha ${a.senha} de novo`} onClick={() => imprimirSenha(a, nomeSetor(a.setor_id), pecas.tv)} />}
+                  <IconButton icon={ArrowUpDown} size={30} title={`Mudar a prioridade de ${a.paciente?.nome || a.senha || 'paciente'}`} onClick={() => setMudarPrioridade(a)} />
+                  <IconButton icon={XCircle} size={30} title={`Tirar ${a.paciente?.nome || a.senha || 'paciente'} da fila`} onClick={() => acao(a, 'cancelar')} />
                 </LinhaNaClinica>
               ))}
               {naClinica.ausentes.length > 0 && <Secao>Não responderam à chamada</Secao>}
@@ -261,9 +265,9 @@ function ModalPrioridade({ at, onClose }: { at: Atendimento; onClose: () => void
     try { await mudar(at.id, 'prioridade', { prioridade }); avisarFila(); onClose() } catch (e: any) { notificar(e.message, 'erro') }
   }
   return (
-    <Modal titulo={`Prioridade da senha ${at.senha}`} onClose={onClose} largura={460}>
+    <Modal titulo={`Prioridade de ${at.paciente?.nome?.split(' ')[0] || 'paciente'}`} onClose={onClose} largura={460}>
       <EscolhaPrioridade valor={prioridade} onChange={setPrioridade} />
-      <p className="atd-apoio" style={{ margin: '12px 0 0' }}>A senha continua a mesma. Só muda a ordem na fila.</p>
+      <p className="atd-apoio" style={{ margin: '12px 0 0' }}>{at.senha ? 'A senha continua a mesma. ' : ''}Só muda a ordem na fila.</p>
       <ModalAcoes>
         <Button variant="secondary" onClick={onClose}>Voltar</Button>
         <Button onClick={salvar}>Salvar</Button>
@@ -273,7 +277,7 @@ function ModalPrioridade({ at, onClose }: { at: Atendimento; onClose: () => void
 }
 
 /** Senhas de quem chegou sem horário. É a única fila que a recepção chama na TV. */
-function Balcao({ senhas, agora, onAtender, onMudou }: { senhas: SenhaBalcao[]; agora: number; onAtender: () => void; onMudou: () => void }) {
+function Balcao({ senhas, tv, agora, onAtender, onMudou }: { senhas: SenhaBalcao[]; tv: boolean; agora: number; onAtender: () => void; onMudou: () => void }) {
   const [guiche, setGuiche] = useState('Recepção')
   const [chamando, setChamando] = useState(false)
   useEffect(() => { try { setGuiche(localStorage.getItem('c360-guiche') || 'Recepção') } catch {} }, [])
@@ -287,7 +291,7 @@ function Balcao({ senhas, agora, onAtender, onMudou }: { senhas: SenhaBalcao[]; 
     try {
       const r = await chamarBalcao({ id, guiche: guiche.trim() || 'Recepção' })
       if (r.fila_vazia || !r.senha) notificar('Nenhuma senha aguardando', 'info')
-      else notificar(`Chamando ${r.senha.senha} na TV`)
+      else notificar(tv ? `Chamando ${r.senha.senha} na TV` : `Chame a senha ${r.senha.senha}`)
       onMudou()
     } catch (e: any) { notificar(e.message, 'erro') } finally { setChamando(false) }
   }
@@ -300,7 +304,7 @@ function Balcao({ senhas, agora, onAtender, onMudou }: { senhas: SenhaBalcao[]; 
       <div style={cabecalho}>
         <h2 style={tituloCard}>Senhas no balcão <span className="atd-conta">{aguardando.length}</span></h2>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <Input value={guiche} onChange={e => trocarGuiche(e.target.value)} aria-label="Nome do guichê" title="Nome que a TV anuncia. Exemplo: Guichê 2" style={{ width: 130, height: 32 }} />
+          {tv && <Input value={guiche} onChange={e => trocarGuiche(e.target.value)} aria-label="Nome do guichê" title="Nome que a TV anuncia. Exemplo: Guichê 2" style={{ width: 130, height: 32 }} />}
           <Button size="sm" variant="secondary" icon={Megaphone} onClick={() => chamar()} disabled={chamando || !aguardando.length}>{aguardando.length ? `Chamar ${aguardando[0].senha}` : 'Ninguém na fila'}</Button>
         </div>
       </div>

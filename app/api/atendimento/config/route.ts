@@ -2,16 +2,19 @@
  * Configuração do atendimento: setores (salas de espera, cada uma com seu painel
  * de TV) e consultórios.
  *
- *   GET                                         → { setores, consultorios }
+ *   GET                                         → { setores, consultorios, pecas }
  *   POST   { tipo: 'setor' | 'consultorio', ...campos }   cria
  *   PATCH  { tipo, id, ...campos }                        altera
  *   PATCH  { tipo: 'setor', id, novo_link: true }         troca o link do painel
+ *   PATCH  { tipo: 'pecas', peca, liga }                  liga ou desliga senha, TV, totem, triagem e avisos
  *   DELETE ?tipo=…&id=…
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseServidor as db } from '@/lib/servidor'
 import { log } from '@/lib/logger'
-import { ErroAtendimento, contextoAtendimento, faltaMigration, setoresDaClinica } from '@/lib/atendimento/servidor'
+import { COLUNA_PECA, comPeca, type Pecas } from '@/lib/atendimento/comum'
+import { ErroAtendimento, contextoAtendimento, faltaMigration, gravarPecas, pecasDaClinica, setoresDaClinica } from '@/lib/atendimento/servidor'
+import { foraDoPlano } from '@/lib/planos-servidor'
 
 export const dynamic = 'force-dynamic'
 
@@ -72,6 +75,10 @@ export async function POST(req: NextRequest) {
     const b = await req.json().catch(() => ({}))
     const linha: Record<string, any> = { ...campos(b.tipo, b), clinica_id: ctx.clinica }
     if (!linha.nome) throw new ErroAtendimento('Dê um nome.')
+    if (b.tipo === 'setor') {   // sala nova já nasce com o que a clínica usa
+      const pecas = await pecasDaClinica(ctx.clinica)
+      Object.assign(linha, { usa_triagem: pecas.triagem, totem_ativo: pecas.totem, ...campos(b.tipo, b) })
+    }
     if (b.tipo === 'consultorio') {
       const { data: setor } = await db.from('setores').select('id').eq('id', b.setor_id).eq('clinica_id', ctx.clinica).maybeSingle()
       if (!setor) throw new ErroAtendimento('Escolha o setor do consultório.')
@@ -88,6 +95,13 @@ export async function PATCH(req: NextRequest) {
     const ctx = await contextoAtendimento(req)
     await exigirAdmin(ctx)
     const b = await req.json().catch(() => ({}))
+    if (b.tipo === 'pecas') {
+      if (!(b.peca in COLUNA_PECA) || typeof b.liga !== 'boolean') throw new ErroAtendimento('Escolha o que ligar ou desligar.')
+      const barrado = b.liga ? await foraDoPlano(ctx.clinica, 'atendimento') : null
+      if (barrado) return barrado
+      const pecas = await gravarPecas(ctx.clinica, comPeca(await pecasDaClinica(ctx.clinica), b.peca as keyof Pecas, b.liga))
+      return NextResponse.json({ item: pecas })
+    }
     const c = campos(b.tipo, b)
     if (b.tipo === 'setor' && b.novo_link) c.painel_token = crypto.randomUUID().replace(/-/g, '')
     if (b.tipo === 'setor' && b.novo_link_totem) c.totem_token = crypto.randomUUID().replace(/-/g, '')

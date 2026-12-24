@@ -2,7 +2,7 @@
 export const ABAS_CLINICA = [
   { id: 'visao', label: 'Dados da clínica' },
   { id: 'unidades', label: 'Unidades' },
-  { id: 'atendimento', label: 'Recepção e painel' },
+  { id: 'atendimento', label: 'Recepção' },
   { id: 'salas', label: 'Salas e equipamentos' },
   { id: 'procedimentos', label: 'Procedimentos' },
   { id: 'canais', label: 'Canais' },

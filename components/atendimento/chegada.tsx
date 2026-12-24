@@ -1,6 +1,6 @@
 'use client'
 /**
- * Chegada do paciente, do começo ao fim: achar na agenda de hoje, conferir os dados e entregar a senha.
+ * Chegada do paciente, do começo ao fim: achar na agenda de hoje, conferir os dados e confirmar (com a senha, se a clínica usa).
  * Quem não tem horário segue para o Novo atendimento. Usado na Recepção e em Agora.
  */
 import { useState } from 'react'
@@ -35,7 +35,7 @@ export function FluxoChegada({ passo, setPasso, fila, config, medicoId, onPronto
   if (!passo) return null
   const fechar = () => setPasso(null)
   const comSenha = (at: Atendimento) => { setPasso({ tipo: 'senha', at }); avisarFila(); onPronto?.() }
-  if (passo.tipo === 'senha') return <ModalSenha at={passo.at} setor={config?.setores.find(s => s.id === passo.at.setor_id)?.nome || null} onClose={fechar} />
+  if (passo.tipo === 'senha') return <ModalSenha at={passo.at} setor={config?.setores.find(s => s.id === passo.at.setor_id)?.nome || null} tv={!!fila?.pecas.tv} onClose={fechar} />
   if (passo.tipo === 'conferir') return <Conferir esperado={passo.esperado} onClose={fechar} onPronto={comSenha} />
   if (!fila) return null
   if (passo.tipo === 'novo') return <NovoAtendimento fila={fila} buscaInicial={passo.busca} medicoInicial={medicoId} onClose={fechar} onSenha={comSenha} />
@@ -110,7 +110,7 @@ function Conferir({ esperado, onClose, onPronto }: { esperado: Esperado; onClose
       <Field label="Prioridade"><EscolhaPrioridade valor={prioridade} onChange={setPrioridade} sugerida={sugerida} /></Field>
       <ModalAcoes>
         <Button variant="secondary" onClick={onClose}>Voltar</Button>
-        <Button icon={UserCheck} onClick={confirmarChegada} disabled={salvando}>{salvando ? 'Gerando a senha' : 'Confirmar chegada'}</Button>
+        <Button icon={UserCheck} onClick={confirmarChegada} disabled={salvando}>{salvando ? 'Confirmando' : 'Confirmar chegada'}</Button>
       </ModalAcoes>
     </Modal>
   )

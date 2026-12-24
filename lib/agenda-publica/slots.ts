@@ -33,7 +33,7 @@ export function parseConfig(raw: any): AgendaConfig {
     dias_semana: Array.isArray(raw.dias_semana) ? raw.dias_semana : CONFIG_DEFAULT.dias_semana,
     horario_inicio: raw.horario_inicio || CONFIG_DEFAULT.horario_inicio,
     horario_fim: raw.horario_fim || CONFIG_DEFAULT.horario_fim,
-    intervalo_almoco: Array.isArray(raw.intervalo_almoco) ? raw.intervalo_almoco : CONFIG_DEFAULT.intervalo_almoco,
+    intervalo_almoco: raw.intervalo_almoco === null ? null : Array.isArray(raw.intervalo_almoco) ? raw.intervalo_almoco : CONFIG_DEFAULT.intervalo_almoco,
     formulario_template_id: raw.formulario_template_id || null,
     modo_aprovacao: raw.modo_aprovacao === 'manual' ? 'manual' : 'automatico',
   }

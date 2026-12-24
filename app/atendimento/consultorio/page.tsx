@@ -16,12 +16,13 @@ import { Badge, Button, Card, Chip, EmptyState, Field, Input, Modal, ModalAcoes,
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { useFila } from '@/lib/atendimento/useFila'
 import { abrirFicha, avisarAtraso, avisarFila, carregarConfig, encerrarAtraso, carregarFicha, carregarTriagem, chamar, definirConsultorio, ehDemo, mudar, type Config, type Ficha, type Triagem } from '@/lib/atendimento/cliente'
-import { formatarTelefone, hojeSP, imc, minutosDesde, ordenarFila, type Atendimento } from '@/lib/atendimento/comum'
+import { SEM_PECAS, formatarTelefone, hojeSP, imc, minutosDesde, ordenarFila, type Atendimento } from '@/lib/atendimento/comum'
 import { SeloPrioridade, SeloRisco, SeloStatus, SenhaChip, esperaTexto, horaCurta, idade } from '@/components/atendimento/partes'
 import { GravadorConsulta, type SituacaoDaConsulta } from '@/components/atendimento/GravadorConsulta'
 import { FichaDaConsulta } from '@/components/consulta/FichaDaConsulta'
 import { montarPessoa } from '@/components/consulta/pessoa'
 import { ehApoio } from '@/lib/cargos'
+import { perfilAtual } from '@/lib/atendimento/posto'
 import { comDemo, MEDICO_DEMO } from '@/lib/demo'
 import { supabase } from '@/lib/supabase'
 
@@ -45,6 +46,8 @@ export default function ConsultorioPage() {
   const trocarAuto = (v: boolean) => { setAutoChamar(v); try { localStorage.setItem('c360-chamada-automatica', v ? '1' : '0') } catch {} }
   const [agora, setAgora] = useState(() => Date.now())
   const demo = ehDemo()
+  const [gestor, setGestor] = useState(false)
+  useEffect(() => { setGestor(perfilAtual() === 'gestor') }, [])
 
   useEffect(() => {
     try {
@@ -57,7 +60,7 @@ export default function ConsultorioPage() {
         if (salvo) setMedicoId(salvo)
       }
     } catch {}
-    carregarConfig().then(setConfig).catch(() => setConfig({ setores: [], consultorios: [] }))
+    carregarConfig().then(setConfig).catch(() => setConfig({ setores: [], consultorios: [], pecas: SEM_PECAS }))
     const t = setInterval(() => setAgora(Date.now()), 30000)
     return () => clearInterval(t)
   }, [demo])
@@ -110,13 +113,17 @@ export default function ConsultorioPage() {
   const sala = config?.consultorios.find(c => c.id === consultorioId)
   const setor = config?.setores.find(s => s.id === sala?.setor_id)
 
+  const pecas = fila?.pecas || SEM_PECAS
   const chamarProximo = async (atendimentoId?: string, rechamar = false) => {
     if (!medicoId) return
     setChamando(true)
     try {
       const r = await chamar({ medico_id: medicoId, consultorio_id: consultorioId || null, atendimento_id: atendimentoId, rechamar })
       if (r.fila_vazia) notificar('Ninguém aguardando na sua fila agora', 'info')
-      else notificar(rechamar ? `Senha ${r.atendimento!.senha} chamada de novo` : `Chamando ${[r.atendimento!.senha, r.atendimento!.paciente?.nome?.split(' ')[0]].filter(Boolean).join(', ')}`)
+      else {
+        const quem = [r.atendimento!.senha, r.atendimento!.paciente?.nome?.split(' ')[0]].filter(Boolean).join(', ') || 'o paciente'
+        notificar(!pecas.tv ? `A recepção foi avisada para chamar ${quem}` : rechamar ? `Chamando ${quem} de novo` : `Chamando ${quem}`)
+      }
       avisarFila(); recarregar()
     } catch (e: any) { notificar(e.message, 'erro') }
     finally { setChamando(false) }
@@ -140,10 +147,10 @@ export default function ConsultorioPage() {
   const aoMudarConsulta = useCallback((c: SituacaoDaConsulta) => setConsulta(c), [])
 
   if (erro?.faltaMigration) {
-    return <div className="c360-pagina"><Card><EmptyState icon={Settings2} titulo="O módulo de atendimento ainda não está ativo" descricao="Recepção, fila e painel da TV precisam ser liberados na sua conta. Fale com o suporte do Clinical 360 para liberar." /></Card></div>
+    return <div className="c360-pagina"><Card><EmptyState icon={Settings2} titulo="O módulo de atendimento ainda não está ativo" descricao="A recepção e a fila precisam ser liberadas na sua conta. Fale com o suporte do Clinical 360 para liberar." /></Card></div>
   }
 
-  const semSalas = config && config.consultorios.filter(c => c.ativo).length === 0
+  const semSalas = pecas.tv && gestor && config && config.consultorios.filter(c => c.ativo).length === 0
   const podeChamar = !chamando && espera.length > 0 && !atual
 
   const atraso = fila?.avisos?.find(a => a.tipo === 'atraso' && a.medico_id === medicoId)
@@ -201,16 +208,16 @@ export default function ConsultorioPage() {
         )}
         {config && config.consultorios.length > 0 && <Button variant="secondary" icon={DoorOpen} onClick={() => setEscolhendoSala(true)} title="Trocar de consultório">{sala?.nome || 'Escolher consultório'}</Button>}
         <span style={{ flex: 1 }} />
-        {setor && <Button variant="ghost" icon={MonitorPlay} onClick={() => window.open(comDemo(`/painel/${setor.painel_token}`), '_blank')}>Painel da TV</Button>}
-        <Button variant="ghost" icon={CirclePlus} onClick={() => router.push(comDemo('/nova-consulta'))} title="Para quem não passou pela recepção (encaixe, retorno rápido, telefone)">Consulta sem senha</Button>
-        {atraso ? <span className="ct-atraso"><Badge tone="warning" dot>Atraso avisado</Badge><Button size="sm" variant="ghost" onClick={async () => { try { await encerrarAtraso(medicoId); avisarFila(); recarregar(); notificar('Recado de atraso retirado da TV') } catch (e: any) { notificar(e.message, 'erro') } }}>Retirar</Button></span>
+        {pecas.tv && setor && <Button variant="ghost" icon={MonitorPlay} onClick={() => window.open(comDemo(`/painel/${setor.painel_token}`), '_blank')}>Painel da TV</Button>}
+        <Button variant="ghost" icon={CirclePlus} onClick={() => router.push(comDemo('/nova-consulta'))} title="Para quem não passou pela recepção (encaixe, retorno rápido, telefone)">Consulta fora da fila</Button>
+        {atraso ? <span className="ct-atraso"><Badge tone="warning" dot>Atraso avisado</Badge><Button size="sm" variant="ghost" onClick={async () => { try { await encerrarAtraso(medicoId); avisarFila(); recarregar(); notificar(pecas.tv ? 'Recado de atraso retirado da TV' : 'Aviso de atraso retirado') } catch (e: any) { notificar(e.message, 'erro') } }}>Retirar</Button></span>
           : <Button variant="ghost" icon={AlarmClock} onClick={() => setAtrasoAberto(true)} disabled={!medicoId}>Avisar atraso</Button>}
         <Switch checked={autoChamar} onChange={trocarAuto} label="Chamar o próximo ao finalizar" />
       </div>
 
       {semSalas && !demo && (
         <div className="ct-aviso">
-          <DoorOpen size={18} aria-hidden /><span>Cadastre os consultórios para o painel da TV mostrar para onde o paciente deve ir.</span>
+          <DoorOpen size={18} aria-hidden /><span>Cadastre os consultórios para a TV mostrar para onde o paciente deve ir.</span>
           <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Configurar</Button>
         </div>
       )}
@@ -227,7 +234,7 @@ export default function ConsultorioPage() {
                 <div className="ct-livre">
                   <div><p className="ct-apoio" style={{ margin: 0 }}>{proximo ? 'Próximo da fila' : 'Consultório livre'}</p>
                     <h2>{proximo ? proximo.paciente?.nome || proximo.senha : 'Ninguém aguardando agora'}</h2>
-                    <p className="ct-apoio">{proximo ? [`Senha ${proximo.senha}`, proximo.horario_previsto ? `marcado para ${horaCurta(proximo.horario_previsto)}` : 'encaixe', proximo.prioridade !== 'normal' ? 'prioritário' : null].filter(Boolean).join(', ') : 'Quando a recepção confirmar a chegada, o paciente aparece aqui.'}</p></div>
+                    <p className="ct-apoio">{proximo ? [proximo.senha ? `Senha ${proximo.senha}` : null, proximo.horario_previsto ? `Marcado para ${horaCurta(proximo.horario_previsto)}` : 'Encaixe', proximo.prioridade !== 'normal' ? 'prioritário' : null].filter(Boolean).join(', ') : 'Quando a recepção confirmar a chegada, o paciente aparece aqui.'}</p></div>
                   {proximo && <Button size="lg" icon={Megaphone} onClick={() => chamarProximo()} disabled={!podeChamar}>{chamando ? 'Chamando…' : 'Chamar próximo'}</Button>}
                 </div>
               </Card>
@@ -245,17 +252,17 @@ export default function ConsultorioPage() {
       )}
 
       {atrasoAberto && (
-        <ModalAtraso onClose={() => setAtrasoAberto(false)} onAvisar={async (min) => {
+        <ModalAtraso tv={pecas.tv} onClose={() => setAtrasoAberto(false)} onAvisar={async (min) => {
           try {
             await avisarAtraso(medicoId, min)
-            notificar('Atraso avisado na TV e à recepção')
+            notificar(pecas.tv ? 'Atraso avisado na TV e à recepção' : 'Atraso avisado à recepção')
             setAtrasoAberto(false); avisarFila(); recarregar()
           } catch (e: any) { notificar(e.message, 'erro') }
         }} />
       )}
 
       {escolhendoSala && config && (
-        <ModalSala config={config} atual={consultorioId} outros={(fila?.medicos || []).filter(m => m.id !== medicoId)}
+        <ModalSala tv={pecas.tv} config={config} atual={consultorioId} outros={(fila?.medicos || []).filter(m => m.id !== medicoId)}
           onEscolher={escolherSala} onClose={consultorioId ? () => setEscolhendoSala(false) : undefined} />
       )}
 
@@ -394,14 +401,14 @@ function ModalFinalizar({ at, chamarDepois, onClose, onPronto }: { at: Atendimen
 }
 
 /** "Em qual consultório você está hoje?" Aparece ao entrar e mostra salas usadas por outros médicos. */
-function ModalSala({ config, atual, outros, onEscolher, onClose }: {
-  config: Config; atual: string; outros: { id: string; nome: string; consultorio_id: string | null }[]
+function ModalSala({ tv, config, atual, outros, onEscolher, onClose }: {
+  tv: boolean; config: Config; atual: string; outros: { id: string; nome: string; consultorio_id: string | null }[]
   onEscolher: (id: string) => void; onClose?: () => void
 }) {
   const setores = config.setores.filter(s => config.consultorios.some(c => c.setor_id === s.id && c.ativo))
   return (
     <Modal titulo="Em qual consultório você está hoje?" onClose={onClose || (() => {})} largura={520}>
-      <div style={{ fontSize: 13, color: T.text.secondary, marginBottom: 14 }}>A TV chama os pacientes para esta sala e a recepção vê onde você está.</div>
+      <div style={{ fontSize: 13, color: T.text.secondary, marginBottom: 14 }}>{tv ? 'A TV chama os pacientes para esta sala e a recepção vê onde você está.' : 'A recepção vê onde você está e manda os pacientes para esta sala.'}</div>
       {setores.map(s => (
         <div key={s.id} style={{ marginBottom: 14 }}>
           {setores.length > 1 && <div style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary, marginBottom: 8 }}>{s.nome}</div>}
@@ -446,7 +453,7 @@ function CartaoTriagem({ t }: { t: Triagem }) {
 }
 
 /** "Estou atrasado": recado na TV (sem tempo) + aviso à recepção. Paciente não recebe WhatsApp de atraso. */
-function ModalAtraso({ onClose, onAvisar }: { onClose: () => void; onAvisar: (min: number) => Promise<void> }) {
+function ModalAtraso({ tv, onClose, onAvisar }: { tv: boolean; onClose: () => void; onAvisar: (min: number) => Promise<void> }) {
   const [min, setMin] = useState(30)
   const [enviando, setEnviando] = useState(false)
   return (
@@ -457,7 +464,7 @@ function ModalAtraso({ onClose, onAvisar }: { onClose: () => void; onAvisar: (mi
         </div>
       </Field>
       <div style={{ fontSize: 13, color: T.text.secondary, margin: '14px 0', lineHeight: 1.5 }}>
-        A TV da sala de espera mostra um recado de atraso (sem tempo nem horário) e a recepção recebe o aviso com o tempo que você escolheu, para orientar quem perguntar.
+        {tv ? 'A TV da sala de espera mostra um recado de atraso (sem tempo nem horário) e a recepção recebe o aviso com o tempo que você escolheu, para orientar quem perguntar.' : 'A recepção recebe o aviso com o tempo que você escolheu, para orientar quem perguntar. O paciente não recebe mensagem.'}
       </div>
       <ModalAcoes>
         <Button variant="secondary" onClick={onClose}>Voltar</Button>

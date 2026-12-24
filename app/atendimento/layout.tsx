@@ -15,16 +15,16 @@ import { useFila } from '@/lib/atendimento/useFila'
 import { useChatNaoLidas } from '@/components/shell/useChatNaoLidas'
 import { tituloDaRota, useAcoesDoCabecalho, useHeaderInfo, useRegistrarAcoes } from '@/components/shell/header-context'
 import { ehAtendente } from '@/lib/sessao'
-import { CHAVE_POSTO, perfilAtual, type Perfil, type Posto } from '@/lib/atendimento/posto'
+import { CHAVE_POSTO, PERFIS_DO_POSTO, perfilAtual, type Perfil, type Posto } from '@/lib/atendimento/posto'
 import { ehDemo } from '@/lib/demo'
 
-const ABAS: { id: Posto; label: string; href: string; perfis: Perfil[] }[] = [
-  { id: 'agora', label: 'Agora', href: '/atendimento/agora', perfis: ['gestor', 'recepcao', 'enfermagem', 'medico'] },
-  { id: 'recepcao', label: 'Recepção', href: '/atendimento/recepcao', perfis: ['gestor', 'recepcao'] },
-  { id: 'triagem', label: 'Triagem', href: '/atendimento/triagem', perfis: ['gestor', 'recepcao', 'enfermagem', 'medico'] },
-  { id: 'consultorio', label: 'Consultório', href: '/atendimento/consultorio', perfis: ['gestor', 'medico'] },
-  { id: 'saidas', label: 'Saídas e retornos', href: '/atendimento/saidas', perfis: ['gestor', 'recepcao', 'medico'] },
-  { id: 'telas', label: 'TV e totem', href: '/atendimento/telas', perfis: ['gestor', 'recepcao'] },
+const ABAS: { id: Posto; label: string; href: string }[] = [
+  { id: 'agora', label: 'Agora', href: '/atendimento/agora' },
+  { id: 'recepcao', label: 'Recepção', href: '/atendimento/recepcao' },
+  { id: 'triagem', label: 'Triagem', href: '/atendimento/triagem' },
+  { id: 'consultorio', label: 'Consultório', href: '/atendimento/consultorio' },
+  { id: 'saidas', label: 'Saídas e retornos', href: '/atendimento/saidas' },
+  { id: 'telas', label: 'TV e totem', href: '/atendimento/telas' },
 ]
 const n = (q: number, um: string, varios: string) => q ? `${q} ${q === 1 ? um : varios}` : null
 
@@ -68,7 +68,6 @@ export default function AtendimentoLayout({ children }: { children: React.ReactN
   }
 
   const abaAtual = ABAS.find(a => pathname.startsWith(a.href))?.id
-  const abas = ABAS.filter(a => a.perfis.includes(perfil))
   function fixarPosto() {
     if (!abaAtual) return
     const novo = posto === abaAtual ? null : abaAtual
@@ -93,6 +92,11 @@ export default function AtendimentoLayout({ children }: { children: React.ReactN
     out.saidas = { total: saidas, detalhe: junta(n(saidas, 'saída para resolver', 'saídas para resolver')) }
     return out
   }, [fila])
+
+  // Triagem, TV e totem são opcionais: a aba só aparece se a clínica usa (ou se ainda há gente nela)
+  const pecas = fila?.pecas
+  const abas = ABAS.filter(a => PERFIS_DO_POSTO[a.id].includes(perfil) && (a.id === abaAtual
+    || (a.id === 'triagem' ? pecas?.triagem || !!contas.triagem?.total : a.id === 'telas' ? pecas?.tv || pecas?.totem : true)))
 
   return (
     <div className="atd" data-cheia={telaCheia || undefined}>

@@ -173,17 +173,13 @@ export default function AgendaPublicaPage() {
         agenda_publica_config: configFinal,
       }
 
-      const { error } = await supabase
-        .from('medicos')
-        .update(updates)
-        .eq('id', medicoAtivo.id)
-
-      if (error) throw error
+      const r = await fetch('/api/agenda-publica/config', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ medico_id: medicoAtivo.id, ...updates }) })
+      if (!r.ok) { notificar((await r.json().catch(() => ({}))).error || 'Não foi possível salvar. Atualize a página e tente de novo.', 'erro'); return }
 
       atualizarMedicoAtivo(updates)
       notificar('Agenda online salva.', 'ok')
-    } catch (e: any) {
-      notificar(e?.code === '23505' ? 'Este endereço já é de outra página. Escolha outro.' : e?.code ? 'Não foi possível salvar. Atualize a página e tente de novo.' : 'Não foi possível salvar. Confira a conexão e tente de novo.', 'erro')
+    } catch {
+      notificar('Não foi possível salvar. Confira a conexão e tente de novo.', 'erro')
     } finally {
       setSalvando(false)
     }

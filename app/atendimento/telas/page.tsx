@@ -11,16 +11,18 @@ import { avisarFila, carregarConfig, publicarRecado, retirarAviso, type Config }
 import { cabecalho, linha, tituloCard } from '@/components/atendimento/blocos'
 import { horaCurta } from '@/components/atendimento/partes'
 import { comDemo } from '@/lib/demo'
+import { perfilAtual } from '@/lib/atendimento/posto'
 
 export default function TelasPage() {
   usePageHeader('TV e totem', 'Telas da sala de espera e recados')
   const [config, setConfig] = useState<Config | null>(null)
   const [erro, setErro] = useState(false)
+  const [gestor, setGestor] = useState(false)
   const { fila, recarregar } = useFila(null)
   const [texto, setTexto] = useState('')
   const [horas, setHoras] = useState('4')
   const [ajustes, setAjustes] = useState('/minha-clinica?aba=atendimento')
-  useEffect(() => { carregarConfig().then(setConfig).catch(() => setErro(true)); setAjustes(comDemo('/minha-clinica?aba=atendimento')) }, [])
+  useEffect(() => { setGestor(perfilAtual() === 'gestor'); carregarConfig().then(setConfig).catch(() => setErro(true)); setAjustes(comDemo('/minha-clinica?aba=atendimento')) }, [])
 
   const copiar = async (caminho: string) => {
     const url = window.location.origin + caminho
@@ -29,26 +31,29 @@ export default function TelasPage() {
   const abrir = (caminho: string) => window.open(comDemo(caminho), '_blank')
   const setores = (config?.setores || []).filter(s => s.ativo)
   const avisos = fila?.avisos || []
+  const pecas = config?.pecas
+  const nada = !!pecas && !pecas.tv && !pecas.totem
 
   return (
     <div className="c360-pagina atd-pagina">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      {erro ? <Card><EmptyState icon={MonitorPlay} titulo="Não foi possível abrir as telas" descricao="Confira a internet e abra esta página de novo. Se continuar, fale com o suporte do Clinical 360 para conferir se o módulo de atendimento está ativo." /></Card> : (
+      {nada ? <Card><EmptyState icon={MonitorPlay} titulo="A clínica não usa TV nem totem" descricao="São opcionais. A recepção confirma a chegada e o médico avisa quem é o próximo. Quem administra a clínica pode ligar quando quiser."
+        acao={gestor ? <Link className="atd-acao" href={ajustes}>Ligar em Configurações</Link> : undefined} /></Card> : erro ? <Card><EmptyState icon={MonitorPlay} titulo="Não foi possível abrir as telas" descricao="Confira a internet e abra esta página de novo. Se continuar, fale com o suporte do Clinical 360 para conferir se o módulo de atendimento está ativo." /></Card> : (
         <Card padding={0}>
           <div style={cabecalho}>
             <h2 style={tituloCard}>Salas de espera</h2>
-            <Link className="atd-link" href={ajustes}>Ajustar salas, voz e totem</Link>
+            {gestor && <Link className="atd-link" href={ajustes}>Ajustar salas, voz e totem</Link>}
           </div>
           {!config ? <div style={linha}><span className="c360-skel" style={{ width: '100%', height: 32, borderRadius: 10 }} /></div>
             : setores.length === 0 ? <EmptyState icon={MonitorPlay} titulo="Nenhuma sala de espera cadastrada" descricao="Cadastre a sala de espera para ter o link da TV e do totem." />
             : setores.map(s => (
               <div key={s.id} className="telas-sala" style={linha}>
                 <span className="atd-nome">{s.nome}</span>
-                <span className="telas-botoes">
+                {pecas?.tv && <span className="telas-botoes">
                   <Button size="sm" variant="secondary" icon={MonitorPlay} onClick={() => abrir(`/painel/${s.painel_token}`)}>Abrir TV</Button>
                   <Button size="sm" variant="ghost" icon={Copy} onClick={() => copiar(`/painel/${s.painel_token}`)}>Copiar link da TV</Button>
-                </span>
-                {s.totem_ativo && s.totem_token ? (
+                </span>}
+                {!pecas?.totem ? null : s.totem_ativo && s.totem_token ? (
                   <span className="telas-botoes">
                     <Button size="sm" variant="secondary" icon={Tablet} onClick={() => abrir(`/totem/${s.totem_token}`)}>Abrir totem</Button>
                     <Button size="sm" variant="ghost" icon={Copy} onClick={() => copiar(`/totem/${s.totem_token}`)}>Copiar link do totem</Button>
@@ -56,11 +61,11 @@ export default function TelasPage() {
                 ) : <span className="atd-apoio">Totem desligado</span>}
               </div>
             ))}
-          <p className="atd-apoio telas-dica">Abra o link da TV no navegador da televisão e deixe em tela cheia.</p>
+          {pecas?.tv && <p className="atd-apoio telas-dica">Abra o link da TV no navegador da televisão e deixe em tela cheia.</p>}
         </Card>
       )}
 
-      <Card padding={0}>
+      {pecas?.tv && <Card padding={0}>
         <div style={cabecalho}><h2 style={tituloCard}>Recados na TV <span className="atd-conta">{avisos.length || ''}</span></h2></div>
         <form className="telas-recado" onSubmit={async e => {
           e.preventDefault(); if (!texto.trim()) return
@@ -79,7 +84,7 @@ export default function TelasPage() {
             <button type="button" className="atd-link" aria-label={`Retirar o recado: ${a.texto}`} onClick={async () => { try { await retirarAviso(a.id); avisarFila(); recarregar() } catch (er: any) { notificar(er.message, 'erro') } }}>Retirar</button>
           </div>
         ))}
-      </Card>
+      </Card>}
     </div>
   )
 }

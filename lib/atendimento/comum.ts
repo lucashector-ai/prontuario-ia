@@ -12,6 +12,24 @@ export type Setor = {
   id: string; nome: string; ordem: number; ativo: boolean
   painel_token: string; painel_exibicao: ExibicaoPainel; painel_voz: boolean; painel_mensagem: string | null; avisar_whatsapp: boolean; usa_triagem?: boolean; totem_ativo?: boolean; totem_token?: string | null
 }
+/**
+ * O que a clínica usa na sala de espera. Tudo começa desligado: a recepção confirma a chegada e o médico chama.
+ * Totem precisa de senha. Liga em Configurações, Clínica, Recepção.
+ */
+export type Pecas = { senha: boolean; tv: boolean; totem: boolean; triagem: boolean; avisos: boolean }
+export const SEM_PECAS: Pecas = { senha: false, tv: false, totem: false, triagem: false, avisos: false }
+export const COLUNA_PECA: Record<keyof Pecas, string> = {
+  senha: 'usa_senha', tv: 'usa_tv', totem: 'usa_totem', triagem: 'usa_triagem', avisos: 'avisa_chamada_whatsapp',
+}
+
+/** Liga ou desliga uma peça, com o que depende dela: totem liga a senha, e desligar a senha desliga o totem. */
+export function comPeca(atual: Pecas, peca: keyof Pecas, liga: boolean): Pecas {
+  const p = { ...atual, [peca]: liga }
+  if (peca === 'totem' && liga) p.senha = true
+  if (peca === 'senha' && !liga) p.totem = false
+  return p
+}
+
 export type Consultorio = { id: string; setor_id: string; nome: string; ordem: number; ativo: boolean }
 
 export type Atendimento = {
@@ -89,9 +107,10 @@ export function nomeNoPainel(nome: string | null | undefined, modo: ExibicaoPain
 
 /** Frase falada pela TV: "Senha A 23, Maria. Consultório 3." Sem os zeros à esquerda e sem o sobrenome, como na tela. */
 export function fraseChamada(c: { senha: string; nome_exibicao: string | null; local: string }) {
+  const nome = c.nome_exibicao?.trim().split(/\s+/)[0]
+  if (!c.senha) return `${nome || 'Próximo paciente'}. ${c.local}.`   // clínica que chama só pelo nome
   const letra = c.senha.replace(/\d+/g, '')
   const numero = Number(c.senha.replace(/\D+/g, ''))
-  const nome = c.nome_exibicao?.trim().split(/\s+/)[0]
   return `Senha ${letra} ${numero}${nome ? `, ${nome}` : ''}. ${c.local}.`
 }
 

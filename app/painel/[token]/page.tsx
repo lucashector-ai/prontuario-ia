@@ -150,7 +150,7 @@ export default function PainelPage({ params }: { params: { token: string } }) {
   }, [])
 
   if (naoExiste) return (
-    <TelaAzul><TituloAzul apoio="O link mudou ou foi desativado. Copie o link novo em Minha clínica, Recepção e painel.">Painel não encontrado</TituloAzul></TelaAzul>
+    <TelaAzul><TituloAzul apoio="O link mudou ou foi desativado. Confira em Configurações, Clínica, Recepção se a TV está ligada e copie o link novo.">Painel não encontrado</TituloAzul></TelaAzul>
   )
 
   // A última chamada fica em destaque por até 15 min; depois vai para a lista e a tela volta às boas-vindas
@@ -191,7 +191,7 @@ export default function PainelPage({ params }: { params: { token: string } }) {
           )}
         </div>
 
-        {atual && nome && <div className="tv-senha"><Ticket aria-hidden />Senha {atual.senha}</div>}
+        {atual?.senha && nome && <div className="tv-senha"><Ticket aria-hidden />Senha {atual.senha}</div>}
         {avisos.length > 0 && <div className="tv-aviso" role="status"><Info aria-hidden /><span>{avisos[Math.floor(relogio.getTime() / 15000) % avisos.length]}</span></div>}
       </main>
 
@@ -200,7 +200,7 @@ export default function PainelPage({ params }: { params: { token: string } }) {
         <ul>
           {anteriores.map(c => {
             const n = nomeMinimo(c.nome_exibicao)
-            return <li key={c.id}><b>{n || c.senha}{n && <span>{c.senha}</span>}</b><span>{c.local}</span></li>
+            return <li key={c.id}><b>{n || c.senha}{n && c.senha && <span>{c.senha}</span>}</b><span>{c.local}</span></li>
           })}
           {!!dados && !anteriores.length && !atual && <li><span>As chamadas aparecem aqui.</span></li>}
         </ul>

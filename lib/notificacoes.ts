@@ -8,7 +8,7 @@
  *   await marcarNotificacao(id, false)   // volta para não lida
  */
 import type { LucideIcon } from '@/components/icones'
-import { AlarmClock, Bell, DoorOpen, Siren, CalendarClock, CalendarCheck, CalendarX, ClipboardCheck, ListChecks, RefreshCw, Sun, Video } from '@/components/icones'
+import { AlarmClock, Bell, DoorOpen, Megaphone, Siren, CalendarClock, CalendarCheck, CalendarX, ClipboardCheck, ListChecks, RefreshCw, Sun, Video } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { ehDemo } from '@/lib/demo'
 
@@ -22,6 +22,7 @@ export type Notificacao = {
   criada_em: string
   agendamento_id: string | null
   paciente_id: string | null
+  medico_id?: string | null
 }
 
 export type FiltroNotificacoes = 'todas' | 'nao_lidas'
@@ -41,6 +42,7 @@ export function estiloDaNotificacao(n: Pick<Notificacao, 'tipo' | 'titulo'>): { 
     case 'formulario_preenchido': return { icon: ClipboardCheck, cor: T.status.success }
     case 'resumo_dia': return { icon: Sun, cor: T.data.orange }
     case 'saida_recepcao': return { icon: DoorOpen, cor: T.data.orange }
+    case 'paciente_chamado': return { icon: Megaphone, cor: T.brand.primary }
     case 'triagem_urgente': return { icon: Siren, cor: T.status.danger }
     case 'atraso_medico': return { icon: AlarmClock, cor: T.data.orange }
     default: return { icon: Bell, cor: T.brand.primary }

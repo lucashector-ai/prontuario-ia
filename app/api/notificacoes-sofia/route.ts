@@ -21,7 +21,7 @@ const LIMITE_MAXIMO = 50
 /**
  * De quem são os avisos que esta sessão vê:
  *   admin da clínica e recepcionista → todos os médicos da clínica
- *   médico → os próprios, menos os de "saída do consultório" (são para a recepção)
+ *   médico → os próprios, menos os que são para a recepção (saída do consultório, atraso e chamada)
  */
 async function escopoDaSessao(req: NextRequest): Promise<{ medicos: string[]; ocultar: string[] } | null> {
   const s = await sessaoDaRequisicao(req)
@@ -35,7 +35,7 @@ async function escopoDaSessao(req: NextRequest): Promise<{ medicos: string[]; oc
   if (!s.medico_id) return { medicos: [], ocultar: [] }
   const { data: eu } = await supabase.from('medicos').select('cargo').eq('id', s.medico_id).maybeSingle()
   if (eu?.cargo === 'recepcionista' || eu?.cargo === 'admin') return { medicos: await daClinica(), ocultar: [] }
-  return { medicos: [s.medico_id], ocultar: ['saida_recepcao', 'atraso_medico'] }
+  return { medicos: [s.medico_id], ocultar: ['saida_recepcao', 'atraso_medico', 'paciente_chamado'] }
 }
 
 export async function GET(req: NextRequest) {

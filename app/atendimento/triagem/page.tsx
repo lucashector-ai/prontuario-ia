@@ -11,8 +11,10 @@ import { usePageHeader } from '@/components/shell/header-context'
 import { AcoesDoCabecalho, Button, Card, EmptyState, Field, Input, Select, Textarea } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { useFila } from '@/lib/atendimento/useFila'
+import { perfilAtual } from '@/lib/atendimento/posto'
+import { comDemo } from '@/lib/demo'
 import { abrirFicha, avisarFila, carregarConfig, carregarFicha, chamarTriagem, ehDemo, mudar, registrarTriagem, type Config, type Ficha } from '@/lib/atendimento/cliente'
-import { RISCOS, imc, minutosDesde, ordenarFila, sugerirRisco, type Atendimento, type Risco } from '@/lib/atendimento/comum'
+import { RISCOS, SEM_PECAS, imc, minutosDesde, ordenarFila, sugerirRisco, type Atendimento, type Risco } from '@/lib/atendimento/comum'
 import { SeloPrioridade, SenhaChip, esperaTexto, idade } from '@/components/atendimento/partes'
 import { cabecalho, linha, tituloCard } from '@/components/atendimento/blocos'
 
@@ -35,7 +37,7 @@ export default function TriagemPage() {
       let s = ''
       try { s = localStorage.getItem(CHAVE_SALA) || '' } catch {}
       setSalaId(c.consultorios.some(x => x.id === s && x.ativo) ? s : '')
-    }).catch(() => setConfig({ setores: [], consultorios: [] }))
+    }).catch(() => setConfig({ setores: [], consultorios: [], pecas: SEM_PECAS }))
     try { setAtualId(sessionStorage.getItem(CHAVE_ATUAL)) } catch {}
     const t = setInterval(() => setAgora(Date.now()), 30000)
     return () => clearInterval(t)
@@ -51,15 +53,23 @@ export default function TriagemPage() {
   const outros = emTriagem.filter(a => a.id !== atualId)
   const triadosHoje = todos.filter(a => a.risco).length
   const sala = config?.consultorios.find(c => c.id === salaId)
-  const triagemLigada = !!config?.setores.some(s => s.usa_triagem)
+  const pecas = fila?.pecas || SEM_PECAS
+  const salas = config?.consultorios.filter(c => c.ativo) || []
+  const faltaSala = salas.length > 0 && !salaId   // clínica sem salas cadastradas tria sem escolher sala
+  const perfil = perfilAtual()
+
+  // Enfermagem entra por aqui: se a clínica não usa triagem, o lugar dela é Agora
+  useEffect(() => {
+    if (fila && !fila.pecas.triagem && perfil === 'enfermagem' && !fila.atendimentos.some(a => ['aguardando_triagem', 'em_triagem'].includes(a.status))) router.replace(comDemo('/atendimento/agora'))
+  }, [fila, perfil, router])
 
   const chamar = async (atendimentoId?: string, rechamar = false) => {
-    if (!salaId) { notificar('Escolha a sala de triagem para a TV saber onde chamar', 'erro'); return }
+    if (faltaSala) { notificar('Escolha a sala de triagem para o paciente saber aonde ir', 'erro'); return }
     setChamando(true)
     try {
-      const r = await chamarTriagem({ consultorio_id: salaId, atendimento_id: atendimentoId, rechamar })
+      const r = await chamarTriagem({ consultorio_id: salaId || null, atendimento_id: atendimentoId, rechamar })
       if (r.fila_vazia || !r.atendimento) notificar('Ninguém aguardando triagem', 'info')
-      else { definirAtual(r.atendimento.id); notificar(`Chamando ${r.atendimento.senha} para a triagem`) }
+      else { definirAtual(r.atendimento.id); const quem = [r.atendimento.senha, r.atendimento.paciente?.nome?.split(' ')[0]].filter(Boolean).join(', ') || 'o paciente'; notificar(pecas.tv ? `Chamando ${quem} para a triagem` : `A recepção foi avisada para chamar ${quem}`) }
       avisarFila(); recarregar()
     } catch (e: any) { notificar(e.message, 'erro') } finally { setChamando(false) }
   }
@@ -74,17 +84,17 @@ export default function TriagemPage() {
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       {!atual && (
         <AcoesDoCabecalho>
-          <Button icon={Megaphone} onClick={() => chamar()} disabled={chamando || !espera.length || !salaId}>
-            {chamando ? 'Chamando' : espera.length ? `Chamar próximo, ${espera[0].senha}` : 'Chamar próximo'}
+          <Button icon={Megaphone} onClick={() => chamar()} disabled={chamando || !espera.length || faltaSala}>
+            {chamando ? 'Chamando' : espera[0]?.senha ? `Chamar próximo, ${espera[0].senha}` : 'Chamar próximo'}
           </Button>
         </AcoesDoCabecalho>
       )}
 
-      {config && !triagemLigada && !demo && (
+      {fila && !pecas.triagem && (
         <Card className="tri-aviso">
           <HeartPulse size={18} color="var(--icone)" aria-hidden />
-          <span>A triagem está desligada. Hoje o paciente vai da chegada direto para o médico. Para ligar, abra Minha clínica, Recepção e painel, e ative “Triagem antes do médico”.</span>
-          <Button size="sm" variant="secondary" onClick={() => router.push('/minha-clinica?aba=atendimento')}>Ligar triagem</Button>
+          <span>A triagem está desligada: o paciente vai da chegada direto para o médico.{perfil !== 'gestor' && ' Quem administra a clínica pode ligar em Configurações.'}</span>
+          {perfil === 'gestor' && <Button size="sm" variant="secondary" onClick={() => router.push(comDemo('/minha-clinica?aba=atendimento'))}>Ligar triagem</Button>}
         </Card>
       )}
       {erro && !erro.faltaMigration && (
@@ -100,19 +110,19 @@ export default function TriagemPage() {
               onPronto={() => { definirAtual(null); avisarFila(); recarregar() }} />
           ) : (
             <Card>
-              <EmptyState icon={HeartPulse} titulo={!salaId ? 'Escolha a sala de triagem' : espera.length ? `Próxima senha: ${espera[0].senha}` : `${sala?.nome} livre`}
-                descricao={!salaId ? 'A TV chama o paciente para a sala que você escolher ao lado.' : espera.length ? `${espera[0].paciente?.nome || 'O paciente'} é o próximo da fila. Chame pelo botão no topo da tela.` : 'Quando a recepção confirmar uma chegada, o paciente aparece aqui.'} />
+              <EmptyState icon={HeartPulse} titulo={faltaSala ? 'Escolha a sala de triagem' : espera.length ? (espera[0].senha ? `Próxima senha: ${espera[0].senha}` : `Próximo: ${espera[0].paciente?.nome || 'paciente'}`) : sala ? `${sala.nome} livre` : 'Triagem livre'}
+                descricao={faltaSala ? 'O paciente é chamado para a sala que você escolher ao lado.' : espera.length ? `${espera[0].paciente?.nome || 'O paciente'} é o próximo da fila. Chame pelo botão no topo da tela.` : 'Quando a recepção confirmar uma chegada, o paciente aparece aqui.'} />
             </Card>
           )}
         </div>
 
         <aside className="atd-coluna">
-          {config && config.consultorios.length > 0 && (
+          {config && salas.length > 0 && (
             <Card>
               <Field label="Sala de triagem">
                 <Select value={salaId} onChange={e => escolherSala(e.target.value)} aria-label="Sala de triagem">
                   <option value="">Escolha a sala</option>
-                  {config.consultorios.filter(c => c.ativo).map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                  {salas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </Select>
               </Field>
             </Card>
@@ -129,7 +139,7 @@ export default function TriagemPage() {
                     <div className="atd-apoio">há {esperaTexto(minutosDesde(a.chegada_em, agora)).replace('agora', 'menos de 1 min')}</div>
                     <SeloPrioridade prioridade={a.prioridade} />
                   </div>
-                  <button type="button" className="atd-acao" onClick={() => chamar(a.id)} disabled={chamando || !!atual || !salaId} aria-label={`Chamar ${a.paciente?.nome || a.senha}`}>Chamar</button>
+                  <button type="button" className="atd-acao" onClick={() => chamar(a.id)} disabled={chamando || !!atual || faltaSala} aria-label={`Chamar ${a.paciente?.nome || a.senha}`}>Chamar</button>
                 </div>
               ))}
           </Card>
@@ -195,7 +205,7 @@ function FormTriagem({ at, chamando, onRechamar, onAusente, onPronto }: { at: At
     <>
       <Card>
         <div className="tri-topo">
-          <span className="tri-senha">{at.senha}</span>
+          {at.senha && <span className="tri-senha">{at.senha}</span>}
           <div style={{ flex: '1 1 200px', minWidth: 0 }}>
             <button type="button" className="atd-paciente" style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.02em' }} onClick={() => abrirFicha(at.paciente_id)} title="Abrir a ficha">{at.paciente?.nome}</button>
             <div className="atd-apoio">{pessoa}</div>

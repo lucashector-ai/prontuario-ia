@@ -13,9 +13,11 @@ import { supabaseServidor as db } from '@/lib/servidor'
 import { sessaoDaRequisicao } from '@/lib/sessao-servidor'
 import { log } from '@/lib/logger'
 import { enviarWhatsApp } from '@/lib/whatsapp/enviar'
+import { recursoLiberado } from '@/lib/planos'
+import { planoDaClinica } from '@/lib/planos-servidor'
 import {
-  ehMensagemDeChegada, hojeSP, limitesDoDiaSP, nomeNoPainel, prefixoSenha, prioridadePelaIdade, ordenarFila,
-  type Atendimento, type ExibicaoPainel, type Prioridade,
+  COLUNA_PECA, SEM_PECAS, ehMensagemDeChegada, hojeSP, limitesDoDiaSP, nomeNoPainel, prefixoSenha, prioridadePelaIdade, ordenarFila,
+  type Atendimento, type ExibicaoPainel, type Pecas, type Prioridade,
 } from './comum'
 
 export class ErroAtendimento extends Error {
@@ -76,12 +78,51 @@ async function comMedico<T extends { medico_id: string }>(lista: T[]): Promise<(
 
 // ── Configuração ─────────────────────────────────────────────────────────────
 
+/**
+ * O que a clínica usa na sala de espera. Sem a migration 0038 (ou médico sem clínica), vale o jeito de antes:
+ * quem tem sala de espera ativa usa tudo; quem não tem, nada.
+ */
+export async function pecasDaClinica(clinica: string): Promise<Pecas> {
+  const { data: c } = await db.from('clinicas').select('*').eq('id', clinica).maybeSingle()
+  if (c && typeof (c as any).usa_senha === 'boolean') {
+    const v = (k: keyof Pecas) => !!(c as any)[COLUNA_PECA[k]]
+    return { senha: v('senha'), tv: v('tv'), totem: v('totem') && v('senha'), triagem: v('triagem'), avisos: v('avisos') }
+  }
+  const { data: s } = await db.from('setores').select('*').eq('clinica_id', clinica).eq('ativo', true)
+  const l = (s || []) as any[]
+  if (!l.length) return { ...SEM_PECAS }
+  return { senha: true, tv: true, totem: l.some(x => x.totem_ativo), triagem: l.some(x => x.usa_triagem), avisos: l.some(x => x.avisar_whatsapp !== false) }
+}
+
+/** Clínica que não usa senha não vê senha em tela nenhuma (o número continua no banco, só para a ordem interna). */
+export const semSenha = <T extends { senha: string }>(pecas: Pecas, lista: T[]): T[] => (pecas.senha ? lista : lista.map(a => ({ ...a, senha: '' })))
+export async function paraTela<T extends { senha: string } | null>(ctx: Contexto, at: T): Promise<T> {
+  return at ? (semSenha(await pecasDaClinica(ctx.clinica), [at])[0] as T) : at
+}
+
+export async function gravarPecas(clinica: string, p: Pecas): Promise<Pecas> {
+  const linha = Object.fromEntries((Object.keys(COLUNA_PECA) as (keyof Pecas)[]).map(k => [COLUNA_PECA[k], !!p[k]]))
+  const { data, error } = await db.from('clinicas').update(linha).eq('id', clinica).select('id').maybeSingle()
+  if (error || !data) {
+    if (error) log.warn('[atendimento] peças (rode a migration 0038)', error.message)
+    throw new ErroAtendimento('Ainda não dá para mudar isto na sua conta. Fale com o suporte do Clinical 360.', 503)
+  }
+  // Cada sala de espera também tem a sua escolha: ao ligar na clínica com todas desligadas, liga em todas
+  for (const [liga, coluna] of [[p.triagem, 'usa_triagem'], [p.totem, 'totem_ativo'], [p.avisos, 'avisar_whatsapp']] as const) {
+    if (!liga) continue
+    const { data: ligadas } = await db.from('setores').select('id').eq('clinica_id', clinica).eq('ativo', true).eq(coluna, true).limit(1)
+    if (!ligadas?.length) await db.from('setores').update({ [coluna]: true }).eq('clinica_id', clinica).eq('ativo', true)
+  }
+  return pecasDaClinica(clinica)
+}
+
 export async function setoresDaClinica(ctx: Contexto) {
-  const [{ data: setores }, { data: consultorios }] = await Promise.all([
+  const [{ data: setores }, { data: consultorios }, pecas] = await Promise.all([
     db.from('setores').select('*').eq('clinica_id', ctx.clinica).order('ordem').order('criado_em'),
     db.from('consultorios').select('*').eq('clinica_id', ctx.clinica).order('ordem').order('criado_em'),
+    pecasDaClinica(ctx.clinica),
   ])
-  return { setores: setores || [], consultorios: consultorios || [] }
+  return { setores: setores || [], consultorios: consultorios || [], pecas }
 }
 
 /** Setor para onde vai o paciente do médico: o do consultório padrão dele, senão o primeiro ativo. */
@@ -107,18 +148,20 @@ export async function filaDoDia(ctx: Contexto, p: { dia?: string; medicoId?: str
   const medicos = await medicosDaClinica(ctx)
   const ids = p.medicoId ? [p.medicoId] : medicos.map((m: any) => m.id)
   const { de, ate } = limitesDoDiaSP(dia)
-  const comCheckin = new Set((atendimentos || []).map((a: any) => a.agendamento_id).filter(Boolean))
+  const comCheckin = new Set((atendimentos || []).filter((a: any) => a.status !== 'cancelado').map((a: any) => a.agendamento_id).filter(Boolean))
   const { data: ags } = ids.length ? await db.from('agendamentos')
     .select('id, data_hora, medico_id, tipo, motivo, status, paciente:pacientes(id, nome, telefone, data_nascimento, cpf, convenio), medico:medicos(id, nome)')
     .in('medico_id', ids).gte('data_hora', de).lte('data_hora', ate)
     .not('status', 'in', '(cancelado,faltou,realizado)').order('data_hora') : { data: [] as any[] }
 
+  const pecas = await pecasDaClinica(ctx.clinica)
   return {
     dia,
-    atendimentos: (await comMedico((atendimentos || []) as any[])) as any as Atendimento[],
+    atendimentos: semSenha(pecas, (await comMedico((atendimentos || []) as any[])) as any as Atendimento[]),
     esperados: (ags || []).filter((a: any) => !comCheckin.has(a.id)),
     medicos: medicos.map((m: any) => ({ id: m.id, nome: m.nome, consultorio_id: m.consultorio_id })),
-    saidas: p.medicoId ? [] : await saidasPendentes(ctx),
+    saidas: p.medicoId ? [] : semSenha(pecas, (await saidasPendentes(ctx)) as any[]),
+    pecas,
   }
 }
 
@@ -141,7 +184,14 @@ export async function fazerCheckin(ctx: Contexto, p: {
     // Check-in repetido devolve o mesmo atendimento (e a mesma senha)
     const { data: existente } = await db.from('atendimentos').select(SELECT_ATENDIMENTO)
       .eq('agendamento_id', p.agendamentoId).eq('clinica_id', ctx.clinica).maybeSingle()
-    if (existente) return { atendimento: await carregarAtendimento(ctx, (existente as any).id), jaExistia: true }
+    if (existente && (existente as any).status !== 'cancelado') return { atendimento: await carregarAtendimento(ctx, (existente as any).id), jaExistia: true }
+    // A recepção tinha tirado da fila e o paciente voltou: a chegada vale de novo, a partir de agora
+    if (existente) {
+      const e = existente as any, agora = new Date().toISOString()
+      const status = !e.risco && await usaTriagem(ctx, e.setor_id) ? 'aguardando_triagem' : 'aguardando'
+      await db.from('atendimentos').update({ status, chegada_em: agora, chamado_em: null, chamadas: 0, atualizado_em: agora }).eq('id', e.id).eq('status', 'cancelado')
+      return { atendimento: await carregarAtendimento(ctx, e.id), jaExistia: false }
+    }
 
     const { data: ag } = await db.from('agendamentos').select('id, medico_id, paciente_id, data_hora, status').eq('id', p.agendamentoId).maybeSingle()
     if (!ag) throw new ErroAtendimento('Agendamento não encontrado.', 404)
@@ -159,7 +209,7 @@ export async function fazerCheckin(ctx: Contexto, p: {
   if (!p.agendamentoId) {
     const { data: ativo } = await db.from('atendimentos').select(SELECT_ATENDIMENTO)
       .eq('clinica_id', ctx.clinica).eq('dia', dia).eq('paciente_id', pacienteId).eq('medico_id', medicoId)
-      .in('status', ['aguardando', 'chamado', 'em_atendimento']).maybeSingle()
+      .in('status', ['aguardando_triagem', 'em_triagem', 'aguardando', 'chamado', 'em_atendimento']).order('chegada_em').limit(1).maybeSingle()
     if (ativo) return { atendimento: await carregarAtendimento(ctx, (ativo as any).id), jaExistia: true }
   }
 
@@ -171,7 +221,7 @@ export async function fazerCheckin(ctx: Contexto, p: {
   const linha = {
     clinica_id: ctx.clinica, medico_id: medicoId, paciente_id: pacienteId, agendamento_id: p.agendamentoId || null,
     setor_id: setorId, consultorio_id: medico.consultorio_id || null,
-    dia, senha, status: (await usaTriagem(setorId)) ? 'aguardando_triagem' : 'aguardando', prioridade, origem: p.origem || (p.agendamentoId ? 'recepcao' : 'encaixe'),
+    dia, senha, status: (await usaTriagem(ctx, setorId)) ? 'aguardando_triagem' : 'aguardando', prioridade, origem: p.origem || (p.agendamentoId ? 'recepcao' : 'encaixe'),
     horario_previsto: horario, observacao: p.observacao || null, criado_por: ctx.usuario,
   }
   const { data, error } = await db.from('atendimentos').insert(linha).select(SELECT_ATENDIMENTO).single()
@@ -225,27 +275,41 @@ export async function chamar(ctx: Contexto, p: {
   }
 
   const at = await carregarAtendimento(ctx, alvo.id)
-  await registrarChamada(ctx, at, consultorio)
-  avisarPorWhatsApp(ctx, at, consultorio?.nome || at.consultorio?.nome || 'Consultório').catch(e => log.warn('[atendimento] aviso whatsapp', e?.message))
+  const pecas = await pecasDaClinica(ctx.clinica)
+  const local = consultorio?.nome || at.consultorio?.nome || null
+  if (!pecas.tv || !(await registrarChamada(ctx, at, consultorio, pecas))) await avisarRecepcaoDaChamada(ctx, at, local)
+  if (pecas.avisos) avisarPorWhatsApp(ctx, at, local, pecas).catch(e => log.warn('[atendimento] aviso whatsapp', e?.message))
   return at
 }
 
-async function registrarChamada(ctx: Contexto, at: Atendimento, consultorio: { nome: string; setor_id: string } | null) {
+/** Sem TV, quem chama é a recepção: ela recebe o aviso no canto da tela e no sino. */
+async function avisarRecepcaoDaChamada(ctx: Contexto, at: Atendimento, local: string | null, porQuem = at.medico?.nome || 'O médico') {
+  const { error } = await db.from('notificacoes_medico').insert({
+    medico_id: at.medico_id, paciente_id: at.paciente_id, agendamento_id: at.agendamento_id, tipo: 'paciente_chamado', lida: false,
+    titulo: `Chamar ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || 'o próximo paciente'}`,
+    descricao: `${porQuem} está esperando${local ? ` em ${local}` : ''}.`, link: '/atendimento/recepcao',
+  })
+  if (error) log.warn('[atendimento] aviso de chamada', error.message)
+}
+
+/** Põe a chamada na TV. Devolve false se não há sala de espera: aí nenhuma TV mostraria, e a recepção precisa saber. */
+async function registrarChamada(ctx: Contexto, at: Atendimento, consultorio: { nome: string; setor_id: string } | null, pecas: Pecas, semSala = 'Consultório'): Promise<boolean> {
   const setorId = consultorio?.setor_id || at.setor_id
+  if (!setorId) return false
   let exibicao: ExibicaoPainel = 'senha_nome'
-  if (setorId) {
-    const { data } = await db.from('setores').select('painel_exibicao').eq('id', setorId).maybeSingle()
-    if (data?.painel_exibicao) exibicao = data.painel_exibicao
-  }
+  const { data } = await db.from('setores').select('painel_exibicao').eq('id', setorId).maybeSingle()
+  if (data?.painel_exibicao) exibicao = data.painel_exibicao
+  if (!pecas.senha && exibicao === 'senha') exibicao = 'senha_nome'   // sem senha, a TV precisa do nome
   await db.from('chamadas_painel').insert({
     clinica_id: ctx.clinica, setor_id: setorId, atendimento_id: at.id, senha: at.senha,
     nome_exibicao: nomeNoPainel(at.paciente?.nome, exibicao),
-    local: consultorio?.nome || at.consultorio?.nome || 'Consultório',
+    local: consultorio?.nome || (semSala === 'Triagem' ? null : at.consultorio?.nome) || semSala,
   })
+  return true
 }
 
 /** "Sua vez" para quem foi chamado e "você é o próximo" para o seguinte da fila. Melhor esforço. */
-async function avisarPorWhatsApp(ctx: Contexto, at: Atendimento, local: string) {
+async function avisarPorWhatsApp(ctx: Contexto, at: Atendimento, local: string | null, pecas: Pecas) {
   const setorId = at.consultorio_id
     ? (await db.from('consultorios').select('setor_id').eq('id', at.consultorio_id).maybeSingle()).data?.setor_id
     : at.setor_id
@@ -257,7 +321,7 @@ async function avisarPorWhatsApp(ctx: Contexto, at: Atendimento, local: string) 
   if (at.paciente?.telefone && at.chamadas === 1) {
     await enviarWhatsApp({
       medicoId: at.medico_id, telefone: at.paciente.telefone,
-      texto: `${nome ? nome + ', é' : 'É'} a sua vez! Senha ${at.senha}. Local: ${local}.`,
+      texto: `${nome ? nome + ', é' : 'É'} a sua vez!${pecas.senha ? ` Senha ${at.senha}.` : ''}${local ? ` Local: ${local}.` : ' Procure a recepção.'}`,
       registrar: { nome: at.paciente.nome, pacienteId: at.paciente.id, metadata: { atendimento: at.id, tipo: 'chamada' } },
     })
   }
@@ -270,7 +334,7 @@ async function avisarPorWhatsApp(ctx: Contexto, at: Atendimento, local: string) 
     if (count) return   // já avisado
     await enviarWhatsApp({
       medicoId: at.medico_id, telefone: proximo.paciente.telefone,
-      texto: `${proximo.paciente.nome?.split(' ')[0] || 'Olá'}, você é o próximo! Fique atento ao painel — senha ${proximo.senha}.`,
+      texto: `${proximo.paciente.nome?.split(' ')[0] || 'Olá'}, você é o próximo! ${pecas.tv ? 'Fique atento à TV da sala de espera.' : 'Fique por perto da recepção.'}${pecas.senha ? ` Sua senha é ${proximo.senha}.` : ''}`,
       registrar: { nome: proximo.paciente.nome, pacienteId: proximo.paciente.id, metadata: { atendimento: proximo.id, tipo: 'proximo' } },
     })
   }
@@ -306,12 +370,16 @@ export async function mudarAtendimento(ctx: Contexto, id: string, acao: AcaoAten
   if (!t) throw new ErroAtendimento('Ação inválida.')
   const campos: Record<string, any> = { status: t.para, atualizado_em: agora }
   // Quem ainda não passou pela triagem volta para a fila da triagem (se a sala usa)
-  if (acao === 'voltar_fila' && !atual.risco && await usaTriagem(atual.setor_id)) campos.status = 'aguardando_triagem'
+  if (acao === 'voltar_fila' && !atual.risco && await usaTriagem(ctx, atual.setor_id)) campos.status = 'aguardando_triagem'
   if (acao === 'iniciar') campos.inicio_em = agora
   if (acao === 'finalizar') { campos.fim_em = agora; if (!atual.inicio_em) campos.inicio_em = atual.chamado_em || agora }
 
   const { data } = await db.from('atendimentos').update(campos).eq('id', id).in('status', t.de).select('id').maybeSingle()
   if (!data) throw new ErroAtendimento(`Não dá para ${acao.replace('_', ' ')}: o atendimento está "${atual.status}".`, 409)
+
+  // O paciente já entrou, faltou ou saiu da fila: o aviso "Chamar Fulano" da recepção perde o sentido
+  if (atual.paciente_id) await db.from('notificacoes_medico').update({ lida: true })
+    .eq('tipo', 'paciente_chamado').eq('medico_id', atual.medico_id).eq('paciente_id', atual.paciente_id).eq('lida', false)
 
   if (acao === 'finalizar') {
     if (atual.agendamento_id) await db.from('agendamentos').update({ status: 'realizado' }).eq('id', atual.agendamento_id)
@@ -352,7 +420,7 @@ async function registrarSaida(ctx: Contexto, at: Atendimento, retorno: { id: str
   }).eq('id', at.id)
   if (error) log.warn('[atendimento] saída (rode a migration 0019)', error.message)
 
-  const nome = at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || `Senha ${at.senha}`
+  const nome = at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || 'Paciente'
   const partes = itens.map(i => i === 'retorno' && retorno ? `Retorno por volta de ${dataCurta(retorno.data_prevista)}` : ITENS_SAIDA[i])
   if (obs) partes.push(`“${obs}”`)
   const { error: eN } = await db.from('notificacoes_medico').insert({
@@ -420,6 +488,8 @@ export async function dadosDoPainel(token: string) {
   if (!/^[a-f0-9]{24,64}$/i.test(token)) return null
   const { data: setor } = await db.from('setores').select('id, clinica_id, nome, painel_voz, painel_mensagem, ativo').eq('painel_token', token).maybeSingle()
   if (!setor || !setor.ativo) return null
+  const pecas = await pecasDaClinica(setor.clinica_id)
+  if (!pecas.tv) return null
   const { de } = limitesDoDiaSP(hojeSP())
   const [{ data: chamadas }, { data: clinica }] = await Promise.all([
     db.from('chamadas_painel').select('id, atendimento_id, senha, nome_exibicao, local, criado_em')
@@ -433,7 +503,7 @@ export async function dadosDoPainel(token: string) {
     clinica: { nome: clinica?.nome || null, logo_url: clinica?.logo_url || null },
     // "Chamar de novo" gera chamada nova (a TV toca de novo), mas a lista mostra cada paciente uma vez
     chamadas: (chamadas || []).filter((c: any, i, l) => !c.atendimento_id || l.findIndex((x: any) => x.atendimento_id === c.atendimento_id) === i)
-      .slice(0, 8).map(({ atendimento_id, ...c }: any) => c),
+      .slice(0, 8).map(({ atendimento_id, ...c }: any) => (pecas.senha ? c : { ...c, senha: '' })),
   }
 }
 
@@ -448,16 +518,19 @@ export const faltaMigration = (e: any) => {
 
 /**
  * O paciente escreveu "cheguei": confirma a chegada no agendamento de hoje e responde
- * com a senha e a posição na fila. Devolve null quando não é o caso (a Sofia segue normal):
- * mensagem não é de chegada, paciente desconhecido ou clínica sem recepção configurada.
+ * com a posição na fila (e a senha, se a clínica usa). Devolve null quando não é o caso (a Sofia segue
+ * normal): mensagem não é de chegada, paciente desconhecido ou plano sem a fila de atendimento.
  */
 export async function checkinPeloWhatsApp(p: { medicoId: string; pacienteId: string | null; texto: string }): Promise<string | null> {
   if (!p.pacienteId || !ehMensagemDeChegada(p.texto)) return null
   const { data: med } = await db.from('medicos').select('id, clinica_id').eq('id', p.medicoId).maybeSingle()
   if (!med) return null
   const clinica = med.clinica_id || med.id
-  const { data: setores } = await db.from('setores').select('id, nome').eq('clinica_id', clinica).eq('ativo', true).limit(1)
-  if (!setores?.length) return null   // clínica não usa a fila
+  if (!recursoLiberado(await planoDaClinica(med.clinica_id), 'atendimento')) return null
+  const [{ data: setores }, pecas] = await Promise.all([
+    db.from('setores').select('id, nome').eq('clinica_id', clinica).eq('ativo', true).order('ordem'),
+    pecasDaClinica(clinica),
+  ])
 
   const ctx: Contexto = { clinica, usuario: med.id, medicoId: med.id, tipo: 'medico' }
   const ids = (await medicosDaClinica(ctx)).map((m: any) => m.id)
@@ -472,15 +545,16 @@ export async function checkinPeloWhatsApp(p: { medicoId: string; pacienteId: str
   const { data: fila } = await db.from('atendimentos').select('id, prioridade, horario_previsto, chegada_em')
     .eq('clinica_id', clinica).eq('medico_id', at.medico_id).eq('dia', at.dia).eq('status', 'aguardando')
   const pos = ordenarFila((fila || []) as any).findIndex((x: any) => x.id === at.id) + 1
-  const setor = setores.find(s => s.id === at.setor_id)?.nome || setores[0].nome
+  const setor = (setores || []).find(s => s.id === at.setor_id)?.nome || setores?.[0]?.nome || null
+  const avisa = pecas.avisos ? ' Avisamos aqui quando for a sua vez.' : ''
   const nome = at.paciente?.nome?.split(' ')[0] || ''
 
-  if (jaExistia) return `${nome ? nome + ', sua' : 'Sua'} chegada já estava confirmada. Senha *${at.senha}*${pos > 0 ? ` — você é o ${pos}º da fila` : ''}.`
+  if (jaExistia) return `${nome ? nome + ', sua' : 'Sua'} chegada já estava confirmada.${pecas.senha ? ` Senha *${at.senha}*.` : ''}${pos > 0 ? ` Você é o ${pos}º da fila.` : ''}`
   return [
     `Chegada confirmada${nome ? `, ${nome}` : ''}! ✅`,
-    `Sua senha é *${at.senha}*. Aguarde em: ${setor}.`,
-    pos > 0 ? `Você é o ${pos}º da fila. Avisamos aqui quando estiver chegando a sua vez.` : 'Avisamos aqui quando for a sua vez.',
-  ].join('\n')
+    `${pecas.senha ? `Sua senha é *${at.senha}*. ` : ''}${setor ? `Aguarde em: ${setor}.` : 'Aguarde na recepção.'}`,
+    `${pos > 0 ? `Você é o ${pos}º da fila.` : ''}${avisa}`.trim(),
+  ].filter(Boolean).join('\n')
 }
 
 // ── Recepção: cadastro rápido, falta, ficha do paciente ─────────────────────
@@ -644,7 +718,7 @@ export async function fichaCompleta(ctx: Contexto, pacienteId: string) {
     consultas: await filtrarProntuario(ctx, comNome(consultas.data as any[])),
     agendamentos: ags,
     retornos: comNome(retornos.data as any[]),
-    atendimentos: atendimentos.error ? [] : comNome(atendimentos.data as any[]),
+    atendimentos: atendimentos.error ? [] : semSenha(await pecasDaClinica(ctx.clinica), comNome(atendimentos.data as any[]) as any[]),
     resumo: {
       consultas: (consultas.data || []).length,
       faltas,
@@ -657,8 +731,10 @@ export async function fichaCompleta(ctx: Contexto, pacienteId: string) {
 
 // ── Triagem ──────────────────────────────────────────────────────────────────
 
-async function usaTriagem(setorId: string | null): Promise<boolean> {
-  if (!setorId) return false
+/** A clínica precisa ter a triagem ligada; com salas de espera, vale também a escolha de cada sala. */
+async function usaTriagem(ctx: Contexto, setorId: string | null): Promise<boolean> {
+  if (!(await pecasDaClinica(ctx.clinica)).triagem) return false
+  if (!setorId) return true
   const { data, error } = await db.from('setores').select('usa_triagem').eq('id', setorId).maybeSingle()
   return !error && !!(data as any)?.usa_triagem
 }
@@ -692,7 +768,8 @@ export async function chamarTriagem(ctx: Contexto, p: { consultorioId: string | 
       .eq('id', alvo.id).in('status', permitidos).select('id').maybeSingle()
     if (data) {
       const at = await carregarAtendimento(ctx, alvo.id)
-      await registrarChamada(ctx, at, sala)
+      const pecas = await pecasDaClinica(ctx.clinica)
+      if (!pecas.tv || !(await registrarChamada(ctx, at, sala, pecas, 'Triagem'))) await avisarRecepcaoDaChamada(ctx, at, sala?.nome || null, 'A triagem')
       return at
     }
     if (p.atendimentoId) throw new ErroAtendimento('Este paciente já foi chamado.', 409)
@@ -733,8 +810,8 @@ export async function registrarTriagem(ctx: Contexto, id: string, d: Record<stri
     await db.from('notificacoes_medico').insert({
       medico_id: at.medico_id, paciente_id: at.paciente_id, tipo: 'triagem_urgente', lida: false,
       titulo: risco === 'vermelho'
-        ? `Emergência: ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || at.senha}. Atender agora.`
-        : `Muito urgente: ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || at.senha}`,
+        ? `Emergência: ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || 'paciente na triagem'}. Atender agora.`
+        : `Muito urgente: ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || 'paciente na triagem'}`,
       descricao: `Triagem ${risco}${linha.queixa ? `, ${linha.queixa.slice(0, 120)}` : ''}`, link: '/consultorio',
     })
   }
@@ -778,7 +855,7 @@ export async function retirarAviso(ctx: Contexto, id: string) {
 }
 
 /**
- * Médico avisa que está atrasado: recado na TV (sem tempo nem horário) e aviso interno para a
+ * Médico avisa que está atrasado: recado na TV, se a clínica usa (sem tempo nem horário), e aviso interno para a
  * recepção (com os minutos, para ela orientar quem perguntar). Paciente NÃO recebe WhatsApp
  * sobre atraso — decisão do dono do produto.
  */
@@ -786,7 +863,8 @@ export async function avisarAtraso(ctx: Contexto, p: { medicoId: string; minutos
   const medico = await garantirMedico(ctx, p.medicoId)
   const minutos = Math.min(240, Math.max(5, Math.round(Number(p.minutos) || 0)))
   const agora = new Date()
-  // Um atraso por médico: o novo substitui o anterior
+  const { tv } = await pecasDaClinica(ctx.clinica)
+  // Um atraso por médico: o novo substitui o anterior. Sem TV, o registro só mostra o atraso às telas da equipe.
   await db.from('avisos_painel').update({ expira_em: agora.toISOString() }).eq('clinica_id', ctx.clinica).eq('medico_id', medico.id).eq('tipo', 'atraso').gt('expira_em', agora.toISOString())
   const { error } = await db.from('avisos_painel').insert({
     clinica_id: ctx.clinica, medico_id: medico.id, tipo: 'atraso', criado_por: ctx.usuario,
@@ -797,7 +875,7 @@ export async function avisarAtraso(ctx: Contexto, p: { medicoId: string; minutos
 
   await db.from('notificacoes_medico').insert({
     medico_id: medico.id, tipo: 'atraso_medico', lida: false, link: '/atendimento/recepcao',
-    titulo: `${medico.nome} vai atrasar cerca de ${minutos} min`, descricao: 'O recado já está na TV da sala de espera. Avise quem perguntar e ofereça remarcar se preferirem.',
+    titulo: `${medico.nome} vai atrasar cerca de ${minutos} min`, descricao: `${tv ? 'O recado já está na TV da sala de espera. ' : ''}Avise quem perguntar e ofereça remarcar se preferirem.`,
   })
   return { minutos }
 }

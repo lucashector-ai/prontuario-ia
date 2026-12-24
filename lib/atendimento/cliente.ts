@@ -6,8 +6,8 @@
  * chamar no consultório de uma aba faz a TV de outra aba (/painel/demo?demo=1) falar.
  */
 import {
-  hojeSP, nomeMinimo, nomeNoPainel, ordenarFila, prefixoSenha, prioridadePelaIdade,
-  type Atendimento, type Consultorio, type Esperado, type Prioridade, type Setor,
+  comPeca, hojeSP, nomeMinimo, nomeNoPainel, ordenarFila, prefixoSenha, prioridadePelaIdade,
+  type Atendimento, type Consultorio, type Esperado, type Pecas, type Prioridade, type Setor,
 } from './comum'
 import { ehDemo } from '@/lib/demo'
 import { consultasDemo, pacienteDemo } from '@/lib/demo-dados'
@@ -20,13 +20,13 @@ export type Saida = Atendimento & {
 }
 export type SenhaBalcao = { id: string; senha: string; prioridade: Prioridade; motivo: string | null; status: 'aguardando' | 'chamado'; criado_em: string; chamado_em: string | null; guiche: string | null; origem: string; setor_id?: string | null }
 export type AvisoTV = { id: string; tipo: string; texto: string; expira_em: string; medico_id: string | null }
-export type Fila = { dia: string; atendimentos: Atendimento[]; esperados: Esperado[]; medicos: { id: string; nome: string; consultorio_id: string | null }[]; saidas?: Saida[]; balcao?: SenhaBalcao[]; avisos?: AvisoTV[] }
+export type Fila = { dia: string; atendimentos: Atendimento[]; esperados: Esperado[]; medicos: { id: string; nome: string; consultorio_id: string | null }[]; saidas?: Saida[]; balcao?: SenhaBalcao[]; avisos?: AvisoTV[]; pecas: Pecas }
 
 /** Aviso que aparece no canto da tela (usado pelo modo demonstração; no real vem das notificações). */
 export const EVENTO_AVISO = 'c360:aviso'
 export type AvisoTela = { id: string; tipo?: string | null; titulo: string; descricao?: string | null; link?: string | null }
 export const avisarNaTela = (a: AvisoTela) => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENTO_AVISO, { detail: a })) }
-export type Config = { setores: Setor[]; consultorios: Consultorio[] }
+export type Config = { setores: Setor[]; consultorios: Consultorio[]; pecas: Pecas }
 export type Chamada = { id: string; senha: string; nome_exibicao: string | null; local: string; criado_em: string }
 export type DadosPainel = { avisos?: string[]; setor: { nome: string; voz: boolean; mensagem: string | null }; clinica: { nome: string | null; logo_url: string | null }; chamadas: Chamada[] }
 export type AcaoMudar = 'iniciar' | 'finalizar' | 'ausente' | 'voltar_fila' | 'cancelar' | 'prioridade'
@@ -143,7 +143,7 @@ export async function avisarAtraso(medicoId: string, minutos: number) {
     const e = demo.estado(); const m = e.medicos.find(x => x.id === medicoId)
     e.avisos = [...(e.avisos || []).filter(a => !(a.tipo === 'atraso' && a.medico_id === medicoId)), { id: 'demo-av-' + Date.now(), tipo: 'atraso', medico_id: medicoId, texto: `${m?.nome || 'O médico'} está com um pequeno atraso. Agradecemos a compreensão.`, expira_em: new Date(Date.now() + Math.max(60, minutos * 2) * 60e3).toISOString() }]
     demo.gravar(e)
-    avisarNaTela({ id: 'demo-atraso-' + Date.now(), tipo: 'atraso_medico', titulo: `${m?.nome} vai atrasar ~${minutos} min`, descricao: 'O recado já está na TV da sala de espera.', link: '/recepcao?demo=1' })
+    avisarNaTela({ id: 'demo-atraso-' + Date.now(), tipo: 'atraso_medico', titulo: `${m?.nome} vai atrasar ~${minutos} min`, descricao: e.pecas.tv ? 'O recado já está na TV da sala de espera.' : 'Avise quem perguntar.', link: '/recepcao?demo=1' })
     return { minutos }
   }
   return post<{ minutos: number }>('/api/atendimento', { acao: 'atraso', medico_id: medicoId, minutos })
@@ -325,13 +325,15 @@ export async function carregarFicha360(pacienteId: string): Promise<Ficha360> {
 // ── Configuração ─────────────────────────────────────────────────────────────
 
 export async function carregarConfig(): Promise<Config> {
-  if (ehDemo()) { const e = demo.estado(); return { setores: e.setores, consultorios: e.consultorios } }
+  if (ehDemo()) { const e = demo.estado(); return { setores: e.setores, consultorios: e.consultorios, pecas: e.pecas } }
   return api<Config>('/api/atendimento/config')
 }
 export async function salvarConfig(metodo: 'POST' | 'PATCH', corpo: any): Promise<{ item: any }> {
   if (ehDemo()) return demo.salvarConfig(metodo, corpo)
   return post('/api/atendimento/config', corpo, metodo)
 }
+/** Liga ou desliga senha, TV, totem, triagem ou avisos de chamada. */
+export const salvarPeca = (peca: keyof Pecas, liga: boolean) => salvarConfig('PATCH', { tipo: 'pecas', peca, liga })
 export async function excluirConfig(tipo: 'setor' | 'consultorio', id: string) {
   if (ehDemo()) return demo.excluirConfig(tipo, id)
   return api(`/api/atendimento/config?tipo=${tipo}&id=${id}`, { method: 'DELETE' })
@@ -355,12 +357,15 @@ export const avisarFila = () => { if (typeof window !== 'undefined') window.disp
 
 type EstadoDemo = Fila & Config & { chamadas: (Chamada & { setor_id: string })[]; contador: Record<string, number>; saidas?: Saida[]; triagens?: Record<string, Triagem>; balcao?: SenhaBalcao[]; avisos?: AvisoTV[] }
 const CHAVE = 'c360-demo-fila-v1'
+// A demonstração mostra tudo ligado (menos a triagem); dá para desligar em Configurações, Clínica, Recepção
+const PECAS_DEMO: Pecas = { senha: true, tv: true, totem: true, triagem: false, avisos: true }
+const semSenha = <T extends { senha: string }>(p: Pecas, a: T): T => (p.senha ? a : { ...a, senha: '' })
 
 const demo = {
   estado(): EstadoDemo {
     try {
       const salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null')
-      if (salvo?.dia === hojeSP()) return salvo
+      if (salvo?.dia === hojeSP()) return { ...salvo, pecas: salvo.pecas || PECAS_DEMO }
     } catch {}
     const e = semente()
     this.gravar(e)
@@ -374,14 +379,15 @@ const demo = {
     await espera()
     const e = this.estado()
     const so = <T extends { medico_id: string }>(l: T[]) => (medicoId ? l.filter(x => x.medico_id === medicoId) : l)
-    const comCheckin = new Set(e.atendimentos.map(a => a.agendamento_id))
-    return { dia: e.dia, medicos: e.medicos, atendimentos: so(e.atendimentos), esperados: so(e.esperados).filter(x => !comCheckin.has(x.id)), saidas: medicoId ? [] : (e.saidas || []), balcao: medicoId ? [] : (e.balcao || []), avisos: (e.avisos || []).filter(a => a.expira_em > new Date().toISOString()) }
+    const comCheckin = new Set(e.atendimentos.filter(a => a.status !== 'cancelado').map(a => a.agendamento_id))
+    return { dia: e.dia, medicos: e.medicos, atendimentos: so(e.atendimentos).map(a => semSenha(e.pecas, a)), esperados: so(e.esperados).filter(x => !comCheckin.has(x.id)), pecas: e.pecas, saidas: medicoId ? [] : (e.saidas || []).map(a => semSenha(e.pecas, a)), balcao: medicoId ? [] : (e.balcao || []), avisos: (e.avisos || []).filter(a => a.expira_em > new Date().toISOString()) }
   },
   async checkin(p: { agendamento_id?: string; paciente_id?: string; medico_id?: string; prioridade?: Prioridade }) {
     await espera()
     const e = this.estado()
+    e.atendimentos = e.atendimentos.filter(a => !(a.status === 'cancelado' && p.agendamento_id && a.agendamento_id === p.agendamento_id))
     const ja = e.atendimentos.find(a => p.agendamento_id && a.agendamento_id === p.agendamento_id)
-    if (ja) return { atendimento: ja, ja_existia: true }
+    if (ja) return { atendimento: semSenha(e.pecas, ja), ja_existia: true }
     const ag = e.esperados.find(x => x.id === p.agendamento_id)
     const paciente = ag?.paciente || PACIENTES_EXTRA.find(x => x.id === p.paciente_id) || null
     const medicoId = ag?.medico_id || p.medico_id || e.medicos[0].id
@@ -391,15 +397,15 @@ const demo = {
     const med = e.medicos.find(m => m.id === medicoId)!
     const at: Atendimento = {
       id: 'demo-at-' + Date.now(), clinica_id: 'demo', medico_id: medicoId, paciente_id: paciente?.id || null,
-      agendamento_id: ag?.id || null, setor_id: e.setores[0].id, consultorio_id: med.consultorio_id, dia: e.dia,
-      senha: pref + String(e.contador[pref]).padStart(3, '0'), status: e.setores[0]?.usa_triagem ? 'aguardando_triagem' : 'aguardando', prioridade,
+      agendamento_id: ag?.id || null, setor_id: e.setores[0]?.id || null, consultorio_id: med.consultorio_id, dia: e.dia,
+      senha: pref + String(e.contador[pref]).padStart(3, '0'), status: e.pecas.triagem && e.setores[0]?.usa_triagem !== false ? 'aguardando_triagem' : 'aguardando', prioridade,
       origem: ag ? 'recepcao' : 'encaixe', horario_previsto: ag?.data_hora || null, chegada_em: new Date().toISOString(),
       chamado_em: null, chamadas: 0, inicio_em: null, fim_em: null, observacao: null,
       paciente, medico: { id: med.id, nome: med.nome }, consultorio: e.consultorios.find(c => c.id === med.consultorio_id) || null,
     }
     e.atendimentos.push(at)
     this.gravar(e)
-    return { atendimento: at, ja_existia: false }
+    return { atendimento: semSenha(e.pecas, at), ja_existia: false }
   },
   async chamar(p: { medico_id: string; consultorio_id: string | null; atendimento_id?: string; rechamar?: boolean }) {
     await espera()
@@ -413,9 +419,10 @@ const demo = {
     if (!at) return { atendimento: null, fila_vazia: true }
     Object.assign(at, { status: 'chamado', chamado_em: new Date().toISOString(), chamadas: at.chamadas + 1, consultorio_id: consultorio?.id || at.consultorio_id, consultorio: consultorio ? { id: consultorio.id, nome: consultorio.nome } : at.consultorio })
     const setor = e.setores.find(s => s.id === (consultorio?.setor_id || at.setor_id)) || e.setores[0]
-    e.chamadas.unshift({ id: 'demo-ch-' + Date.now(), setor_id: setor.id, senha: at.senha, nome_exibicao: nomeNoPainel(at.paciente?.nome, setor.painel_exibicao), local: at.consultorio?.nome || 'Consultório', criado_em: new Date().toISOString() })
+    if (e.pecas.tv && setor) e.chamadas.unshift({ id: 'demo-ch-' + Date.now(), setor_id: setor.id, senha: at.senha, nome_exibicao: nomeNoPainel(at.paciente?.nome, setor.painel_exibicao), local: at.consultorio?.nome || 'Consultório', criado_em: new Date().toISOString() })
+    else avisoDeChamadaDemo(at, at.medico?.nome || 'O médico', at.consultorio?.nome)
     this.gravar(e)
-    return { atendimento: at, fila_vazia: false }
+    return { atendimento: semSenha(e.pecas, at), fila_vazia: false }
   },
   async mudar(id: string, para: AcaoMudar, extra: ExtraMudar) {
     await espera()
@@ -462,7 +469,7 @@ const demo = {
     if (!s) return { senha: null, fila_vazia: true }
     const alvo = lista.find(x => x.id === s.id)!
     Object.assign(alvo, { status: 'chamado', chamado_em: new Date().toISOString(), guiche: p.guiche || 'Recepção' })
-    e.chamadas.unshift({ id: 'demo-ch-' + Date.now(), setor_id: e.setores[0].id, senha: alvo.senha, nome_exibicao: null, local: alvo.guiche || 'Recepção', criado_em: new Date().toISOString() })
+    if (e.pecas.tv && e.setores[0]) e.chamadas.unshift({ id: 'demo-ch-' + Date.now(), setor_id: e.setores[0].id, senha: alvo.senha, nome_exibicao: null, local: alvo.guiche || 'Recepção', criado_em: new Date().toISOString() })
     this.gravar(e)
     return { senha: alvo, fila_vazia: false }
   },
@@ -475,9 +482,10 @@ const demo = {
     Object.assign(at, { status: 'em_triagem', chamado_em: new Date().toISOString(), chamadas: at.chamadas + 1 })
     const sala = e.consultorios.find(c => c.id === p.consultorio_id)
     const setor = e.setores[0]
-    e.chamadas.unshift({ id: 'demo-ch-' + Date.now(), setor_id: setor.id, senha: at.senha, nome_exibicao: nomeNoPainel(at.paciente?.nome, setor.painel_exibicao), local: sala?.nome || 'Triagem', criado_em: new Date().toISOString() })
+    if (e.pecas.tv && setor) e.chamadas.unshift({ id: 'demo-ch-' + Date.now(), setor_id: setor.id, senha: at.senha, nome_exibicao: nomeNoPainel(at.paciente?.nome, setor.painel_exibicao), local: sala?.nome || 'Triagem', criado_em: new Date().toISOString() })
+    else avisoDeChamadaDemo(at, 'A triagem', sala?.nome)
     this.gravar(e)
-    return { atendimento: at, fila_vazia: false }
+    return { atendimento: semSenha(e.pecas, at), fila_vazia: false }
   },
   async registrarTriagem(id: string, dados: Record<string, any>) {
     await espera()
@@ -492,11 +500,18 @@ const demo = {
   },
   async salvarConfig(metodo: 'POST' | 'PATCH', b: any) {
     const e = this.estado()
+    if (b.tipo === 'pecas') {
+      e.pecas = comPeca(e.pecas, b.peca, b.liga)
+      if (b.liga && b.peca === 'triagem') e.setores.forEach(s => { s.usa_triagem = true })
+      if (b.liga && b.peca === 'totem') e.setores.forEach(s => { s.totem_ativo = true })
+      this.gravar(e)
+      return { item: e.pecas }
+    }
     const lista: any[] = b.tipo === 'setor' ? e.setores : e.consultorios
     let item: any
     if (metodo === 'POST') {
       item = b.tipo === 'setor'
-        ? { id: 'demo-setor-' + Date.now(), nome: b.nome, ordem: lista.length, ativo: true, painel_token: 'demo', painel_exibicao: 'senha_nome', painel_voz: true, painel_mensagem: null, avisar_whatsapp: true }
+        ? { id: 'demo-setor-' + Date.now(), nome: b.nome, ordem: lista.length, ativo: true, painel_token: 'demo', painel_exibicao: 'senha_nome', painel_voz: true, painel_mensagem: null, avisar_whatsapp: true, usa_triagem: e.pecas.triagem, totem_ativo: e.pecas.totem, totem_token: 'demo' }
         : { id: 'demo-cons-' + Date.now(), setor_id: b.setor_id, nome: b.nome, ordem: lista.length, ativo: true }
       lista.push(item)
     } else {
@@ -514,17 +529,23 @@ const demo = {
     this.gravar(e)
     return { ok: true }
   },
-  async painel(): Promise<DadosPainel> {
+  async painel(): Promise<DadosPainel | null> {
     const e = this.estado()
+    if (!e.pecas.tv) return null
     const s = e.setores[0]
     return {
       avisos: (e.avisos || []).filter(a => a.expira_em > new Date().toISOString()).map(a => a.texto),
       setor: { nome: s?.nome || 'Recepção', voz: s?.painel_voz ?? true, mensagem: s?.painel_mensagem || 'Aguarde a chamada. Mantenha o celular por perto: avisamos pelo WhatsApp quando estiver chegando a sua vez.' },
       clinica: { nome: 'Clínica Demonstração', logo_url: null },
-      chamadas: e.chamadas.filter(c => !s || c.setor_id === s.id).slice(0, 8),
+      chamadas: e.chamadas.filter(c => !s || c.setor_id === s.id).slice(0, 8).map(c => semSenha(e.pecas, c)),
     }
   },
 }
+
+const avisoDeChamadaDemo = (at: Atendimento, quem: string, local?: string | null) => avisarNaTela({
+  id: 'demo-chamar-' + at.id + '-' + at.chamadas, tipo: 'paciente_chamado', titulo: `Chamar ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || 'o próximo paciente'}`,
+  descricao: `${quem} está esperando${local ? ` em ${local}` : ''}.`, link: '/atendimento/recepcao?demo=1',
+})
 
 const espera = () => new Promise(r => setTimeout(r, 180))
 
@@ -562,5 +583,5 @@ function semente(): EstadoDemo {
     id: 'demo-ag-' + i, data_hora: hora(h, m), medico_id: medicos[med].id, tipo: /Retorno/.test(motivo) ? 'retorno' : 'consulta',
     motivo, status: 'confirmado', paciente: pac('demo-pac-' + i, nome, nasc), medico: { id: medicos[med].id, nome: medicos[med].nome },
   }))
-  return { dia, setores, consultorios, medicos, esperados, atendimentos: [], chamadas: [], contador: {} }
+  return { dia, pecas: PECAS_DEMO, setores, consultorios, medicos, esperados, atendimentos: [], chamadas: [], contador: {} }
 }

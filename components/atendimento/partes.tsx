@@ -64,28 +64,28 @@ export function EscolhaPrioridade({ valor, onChange, sugerida }: { valor: Priori
   )
 }
 
-/** Comprovante depois do check-in: senha grande, para onde ir, e botão de imprimir. */
-export function ModalSenha({ at, setor, onClose }: { at: Atendimento; setor?: string | null; onClose: () => void }) {
+/** Depois da chegada: para onde o paciente vai e, se a clínica usa senha, a senha grande com o botão de imprimir. */
+export function ModalSenha({ at, setor, tv, onClose }: { at: Atendimento; setor?: string | null; tv?: boolean; onClose: () => void }) {
   return (
     <Modal titulo="Chegada confirmada" onClose={onClose} largura={400}>
-      <div style={{ fontSize: 13.5, color: T.text.secondary }}>Senha</div>
-      <div style={{ fontSize: 64, fontWeight: 500, letterSpacing: '-.05em', color: T.text.primary, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{at.senha}</div>
-      <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.02em', marginTop: 12 }}>{at.paciente?.nome}</div>
+      {at.senha && <><div style={{ fontSize: 13.5, color: T.text.secondary }}>Senha</div>
+      <div style={{ fontSize: 64, fontWeight: 500, letterSpacing: '-.05em', color: T.text.primary, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{at.senha}</div></>}
+      <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.02em', marginTop: at.senha ? 12 : 0 }}>{at.paciente?.nome}</div>
       <div style={{ fontSize: 13.5, color: T.text.secondary, marginTop: 4, lineHeight: 1.5 }}>
         {[at.medico?.nome, at.horario_previsto ? `horário das ${horaCurta(at.horario_previsto)}` : null].filter(Boolean).join(', ')}
         {setor && <div>Aguardar em {setor}</div>}
       </div>
       {at.prioridade !== 'normal' && <div style={{ marginTop: 10 }}><SeloPrioridade prioridade={at.prioridade} /></div>}
       <ModalAcoes>
-        <Button variant="secondary" icon={Printer} onClick={() => imprimirSenha(at, setor)}>Imprimir senha</Button>
-        <Button onClick={onClose}>Pronto</Button>
+        {at.senha && <Button variant="secondary" icon={Printer} onClick={() => imprimirSenha(at, setor, tv)}>Imprimir senha</Button>}
+        <Button autoFocus={!at.senha} onClick={onClose}>Pronto</Button>
       </ModalAcoes>
     </Modal>
   )
 }
 
 /** Imprime a senha em papel de 80 mm (impressora térmica) ou A4, sem sair da tela. */
-export function imprimirSenha(at: Atendimento, setor?: string | null) {
+export function imprimirSenha(at: Atendimento, setor?: string | null, tv = true) {
   const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
   const nomeClinica = (() => { try { return JSON.parse(localStorage.getItem('clinica') || '{}').nome || '' } catch { return '' } })()
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Senha ${esc(at.senha)}</title><style>
@@ -100,7 +100,7 @@ export function imprimirSenha(at: Atendimento, setor?: string | null) {
     <div class="l">${esc(at.medico?.nome || '')}</div>
     ${setor ? `<div class="l">Aguarde em: ${esc(setor)}</div>` : ''}
     <hr><div class="l">Chegada ${horaCurta(at.chegada_em)}, ${new Date().toLocaleDateString('pt-BR')}</div>
-    <div class="l">Fique atento ao painel. Avisaremos quando for a sua vez.</div>
+    <div class="l">${tv ? 'Fique atento à TV da sala de espera.' : 'Aguarde ser chamado.'}</div>
   </body></html>`
   const f = document.createElement('iframe')
   f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
@@ -111,6 +111,7 @@ export function imprimirSenha(at: Atendimento, setor?: string | null) {
 }
 
 export function SenhaChip({ senha, destaque }: { senha: string; destaque?: boolean }) {
+  if (!senha) return null   // clínica que não usa senha
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 46, height: 24, padding: '0 7px', boxSizing: 'border-box', borderRadius: 8, fontSize: 13, fontWeight: 500,

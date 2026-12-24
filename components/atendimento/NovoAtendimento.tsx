@@ -2,7 +2,7 @@
 /**
  * Novo atendimento, na Recepção: para quem chegou sem horário ou quer marcar.
  *   1. Quem é: busca no cadastro (nome, CPF, telefone) ou cadastro rápido.
- *   2. O que precisa: atender hoje (encaixe com senha), agendar outro dia ou lista de espera.
+ *   2. O que precisa: atender hoje (encaixe), agendar outro dia ou lista de espera.
  */
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -52,7 +52,7 @@ export function NovoAtendimento({ fila, buscaInicial, medicoInicial, onClose, on
     try {
       if (destino === 'agora') {
         const r = await checkin({ paciente_id: paciente.id, medico_id: medicoId, prioridade })
-        if (r.ja_existia) notificar('Este paciente já estava na fila. A senha continua a mesma', 'info')
+        if (r.ja_existia) notificar(fila.pecas.senha ? 'Este paciente já estava na fila. A senha continua a mesma' : 'Este paciente já estava na fila', 'info')
         onSenha(r.atendimento)
       } else {
         await entrarListaEspera({ medico_id: medicoId, paciente_id: paciente.id, nome: paciente.nome, telefone: paciente.telefone, preferencia_periodo: periodo, observacao: obs.trim() || undefined })
@@ -83,7 +83,7 @@ export function NovoAtendimento({ fila, buscaInicial, medicoInicial, onClose, on
             {/* O que precisa */}
             <div role="radiogroup" aria-label="O que o paciente precisa" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
               {([
-                { v: 'agora', icon: Ticket, t: 'Atender hoje', d: 'Encaixe com senha' },
+                { v: 'agora', icon: Ticket, t: 'Atender hoje', d: fila.pecas.senha ? 'Encaixe com senha' : 'Entra na fila agora' },
                 { v: 'agendar', icon: CalendarPlus, t: 'Agendar', d: 'Escolher dia e hora' },
                 { v: 'espera', icon: ListPlus, t: 'Lista de espera', d: 'Se abrir uma vaga' },
               ] as const).map(o => {
@@ -130,7 +130,7 @@ export function NovoAtendimento({ fila, buscaInicial, medicoInicial, onClose, on
         <ModalAcoes>
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
           <Button icon={destino === 'agora' ? Ticket : destino === 'agendar' ? CalendarPlus : ListPlus} onClick={concluir} disabled={salvando}>
-            {salvando ? 'Salvando' : destino === 'agora' ? 'Gerar senha' : destino === 'agendar' ? 'Abrir agenda' : 'Colocar na lista de espera'}
+            {salvando ? 'Salvando' : destino === 'agora' ? (fila.pecas.senha ? 'Gerar senha' : 'Colocar na fila') : destino === 'agendar' ? 'Abrir agenda' : 'Colocar na lista de espera'}
           </Button>
         </ModalAcoes>
       )}
@@ -226,7 +226,7 @@ function CadastroRapido({ nomeInicial, medicoId, onVoltar, onCriado }: { nomeIni
         <Field label="Nascimento"><Input type="date" value={nascimento} onChange={e => setNascimento(e.target.value)} max={new Date().toISOString().slice(0, 10)} /></Field>
         <Field label="Convênio"><Input value={convenio} onChange={e => setConvenio(e.target.value)} placeholder="Ex.: Unimed. Vazio é particular" /></Field>
       </div>
-      <div style={{ fontSize: 12, color: T.text.tertiary, marginTop: 10 }}>Com o celular, o paciente recebe a senha e o aviso de “sua vez” pelo WhatsApp. O resto do cadastro pode ser completado depois.</div>
+      <div style={{ fontSize: 12, color: T.text.tertiary, marginTop: 10 }}>O resto do cadastro pode ser completado depois.</div>
       <ModalAcoes>
         <Button variant="secondary" icon={ArrowLeft} onClick={onVoltar}>Voltar à busca</Button>
         <Button icon={UserPlus} onClick={salvar} disabled={salvando || nome.trim().split(/\s+/).length < 2}>{salvando ? 'Salvando' : 'Cadastrar e continuar'}</Button>

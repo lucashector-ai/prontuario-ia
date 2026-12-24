@@ -1,7 +1,7 @@
 'use client'
 /**
  * Minha clínica → Salas e equipamentos: tipo e local de cada sala (as salas são os consultórios da
- * aba Recepção e painel), equipamentos fixos ou móveis, manutenção e a sala padrão de cada profissional.
+ * aba Recepção), equipamentos fixos ou móveis, manutenção e a sala padrão de cada profissional.
  * A agenda usa isso para escolher sala e equipamento livres e impedir conflitos.
  */
 import { useCallback, useEffect, useState } from 'react'
@@ -85,7 +85,7 @@ export function SalasEquipamentos() {
     ? <EmptyState icon={DoorOpen} titulo="As salas não carregaram" descricao="Confira a conexão e tente de novo." acao={<Button variant="secondary" onClick={() => { setErro(false); carregar() }}>Tentar de novo</Button>} />
     : <EsqueletoConfig />)
   if (!d.salas.length) return painel(
-    <EmptyState icon={DoorOpen} titulo="Nenhuma sala cadastrada" descricao="As salas são os consultórios de Recepção e painel. Cadastre-os lá e volte aqui para dizer o tipo de cada sala e os equipamentos." />
+    <EmptyState icon={DoorOpen} titulo="Nenhuma sala cadastrada" descricao="As salas são os consultórios cadastrados em Recepção. Cadastre-os lá e volte aqui para dizer o tipo de cada sala e os equipamentos." />
   )
   const nomeSala = (id: string | null) => d.salas.find(s => s.id === id)?.nome
   const emManutencao = (e: { id: string }) => d.manutencoes.find(m => m.equipamento_id === e.id)

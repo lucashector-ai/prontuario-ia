@@ -20,7 +20,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { foraDoPlano } from '@/lib/planos-servidor'
 import { log } from '@/lib/logger'
 import {
-  ErroAtendimento, atualizarPaciente, chamar, contextoAtendimento, faltaMigration, fazerCheckin, fichaDoPaciente, filaDoDia,
+  ErroAtendimento, atualizarPaciente, chamar, contextoAtendimento, paraTela, faltaMigration, fazerCheckin, fichaDoPaciente, filaDoDia,
   avisarAtraso, avisosAtivos, chamarTriagem, definirConsultorio, encerrarAtraso, publicarRecado, retirarAviso, fichaCompleta, marcarFalta, registrarTriagem, triagemDoAtendimento, mudarAtendimento, novoPaciente, resolverSaida, whatsappRetorno,
   type AcaoAtendimento,
 } from '@/lib/atendimento/servidor'
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
         prioridade: ehPrioridade(b.prioridade) ? b.prioridade : null, observacao: b.observacao || null,
         origem: b.agendamento_id ? 'recepcao' : 'encaixe',
       })
-      return NextResponse.json({ atendimento: r.atendimento, ja_existia: r.jaExistia })
+      return NextResponse.json({ atendimento: await paraTela(ctx, r.atendimento), ja_existia: r.jaExistia })
     }
 
     if (b.acao === 'chamar') {
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
         medicoId: b.medico_id, consultorioId: b.consultorio_id || null,
         atendimentoId: b.atendimento_id || null, rechamar: !!b.rechamar,
       })
-      return NextResponse.json({ atendimento: at, fila_vazia: !at })
+      return NextResponse.json({ atendimento: await paraTela(ctx, at), fila_vazia: !at })
     }
 
     if (b.acao === 'mudar') {
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
         retorno: dias > 0 && dias <= 730 ? { dias, motivo: b.retorno?.motivo || null } : null,
         saida: b.saida ? { itens: Array.isArray(b.saida.itens) ? b.saida.itens.map(String) : [], obs: b.saida.obs ? String(b.saida.obs) : null } : null,
       })
-      return NextResponse.json({ atendimento: at })
+      return NextResponse.json({ atendimento: await paraTela(ctx, at) })
     }
 
     if (b.acao === 'novo_paciente') {
@@ -105,12 +105,12 @@ export async function POST(req: NextRequest) {
 
     if (b.acao === 'chamar_triagem') {
       const at = await chamarTriagem(ctx, { consultorioId: b.consultorio_id || null, atendimentoId: b.atendimento_id || null, rechamar: !!b.rechamar })
-      return NextResponse.json({ atendimento: at, fila_vazia: !at })
+      return NextResponse.json({ atendimento: await paraTela(ctx, at), fila_vazia: !at })
     }
 
     if (b.acao === 'triagem') {
       if (!b.id) throw new ErroAtendimento('id obrigatório')
-      return NextResponse.json({ atendimento: await registrarTriagem(ctx, b.id, b.dados || {}) })
+      return NextResponse.json({ atendimento: await paraTela(ctx, await registrarTriagem(ctx, b.id, b.dados || {})) })
     }
 
     if (b.acao === 'atraso') {

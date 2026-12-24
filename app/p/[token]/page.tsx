@@ -38,7 +38,7 @@ export default function PortalPaciente() {
   const [periodo, setPeriodo] = useState<string | null>(null)
   const [quando, setQuando] = useState<string | null>(null)
   const [obs, setObs] = useState('')
-  const [checkin, setCheckin] = useState<{ senha: string; na_frente?: number } | null>(null)
+  const [checkin, setCheckin] = useState<{ senha: string | null; tv?: boolean; na_frente?: number } | null>(null)
   const [enviandoArq, setEnviandoArq] = useState<string | null>(null)
   const [avisoArq, setAvisoArq] = useState<string | null>(null)
   const [avisoDoc, setAvisoDoc] = useState<string | null>(null)
@@ -97,7 +97,7 @@ export default function PortalPaciente() {
   async function acao(nome: 'confirmar' | 'remarcar' | 'checkin', extra: Record<string, string> = {}) {
     if (!dados?.proxima) return
     if (demo) {
-      if (nome === 'checkin') setCheckin({ senha: 'C012' })
+      if (nome === 'checkin') setCheckin({ senha: 'C012', tv: true })
       else setDados({ ...dados, proxima: { ...dados.proxima, confirmada: nome === 'confirmar', remarcar_pedido: nome === 'remarcar' } })
       setRemarcar(false)
       return
@@ -107,7 +107,7 @@ export default function PortalPaciente() {
       const r = await fetch(`/api/portal/${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: nome, agendamento_id: dados.proxima.id, ...extra }) })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) { setAviso(j.erro || 'Não deu certo agora. Tente de novo.'); return }
-      if (nome === 'checkin') setCheckin({ senha: j.senha, na_frente: j.na_frente })
+      if (nome === 'checkin') setCheckin({ senha: j.senha, tv: j.tv, na_frente: j.na_frente })
       if (nome === 'remarcar') setRemarcar(false)
       await carregar()
     } catch { setAviso('Sem conexão. Confira sua internet e tente de novo.') }
@@ -161,9 +161,9 @@ export default function PortalPaciente() {
             {aviso && !remarcar && <div role="alert" className="az-aviso">{aviso}</div>}
             {checkin ? (
               <div>
-                <div style={LINHA}><Icon icon={CircleCheck} size={18} style={{ flexShrink: 0 }} />Pronto, avisamos a recepção. Sua senha é</div>
-                <div style={{ fontSize: 72, lineHeight: 1.1, fontWeight: 500, letterSpacing: '-.05em', fontVariantNumeric: 'tabular-nums' }}>{checkin.senha}</div>
-                <div>Ela aparece na TV da sala de espera quando for a sua vez.{checkin.na_frente !== undefined ? ` ${checkin.na_frente === 0 ? 'Você é o próximo.' : `${checkin.na_frente} ${checkin.na_frente === 1 ? 'pessoa' : 'pessoas'} na sua frente.`}` : ''}</div>
+                <div style={LINHA}><Icon icon={CircleCheck} size={18} style={{ flexShrink: 0 }} />Pronto, avisamos a recepção.{checkin.senha && ' Sua senha é'}</div>
+                {checkin.senha && <div style={{ fontSize: 72, lineHeight: 1.1, fontWeight: 500, letterSpacing: '-.05em', fontVariantNumeric: 'tabular-nums' }}>{checkin.senha}</div>}
+                <div style={checkin.senha ? undefined : { marginTop: 10 }}>{checkin.tv ? (checkin.senha ? 'Ela aparece na TV da sala de espera quando for a sua vez.' : 'Seu nome aparece na TV da sala de espera quando for a sua vez.') : 'Fique por perto: a equipe chama você quando for a sua vez.'}{checkin.na_frente !== undefined ? ` ${checkin.na_frente === 0 ? 'Você é o próximo.' : `${checkin.na_frente} ${checkin.na_frente === 1 ? 'pessoa' : 'pessoas'} na sua frente.`}` : ''}</div>
               </div>
             ) : <>
               {proxima.confirmada && <div style={LINHA}><Icon icon={CircleCheck} size={18} style={{ flexShrink: 0 }} />Presença confirmada</div>}

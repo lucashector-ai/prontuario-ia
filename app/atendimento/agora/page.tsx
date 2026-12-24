@@ -12,8 +12,8 @@ import { usePageHeader } from '@/components/shell/header-context'
 import { AcoesDoCabecalho, Avatar, Button, Card, EmptyState, Icon } from '@/components/ui'
 import { useFila } from '@/lib/atendimento/useFila'
 import { abrirFicha, carregarConfig, ehDemo, type Config } from '@/lib/atendimento/cliente'
-import { minutosDesde, nomeNoPainel, ordenarFila, type Atendimento, type Esperado, type Prioridade } from '@/lib/atendimento/comum'
-import { perfilAtual } from '@/lib/atendimento/posto'
+import { SEM_PECAS, minutosDesde, nomeNoPainel, ordenarFila, type Atendimento, type Esperado, type Prioridade } from '@/lib/atendimento/comum'
+import { PERFIS_DO_POSTO, perfilAtual, type Perfil } from '@/lib/atendimento/posto'
 import { SeloPrioridade, SeloRisco, SenhaChip, esperaTexto, horaCurta } from '@/components/atendimento/partes'
 import { MedicosAgora } from '@/components/atendimento/blocos'
 import { FluxoChegada, type PassoChegada } from '@/components/atendimento/chegada'
@@ -32,7 +32,8 @@ export default function AgoraPage() {
   const [config, setConfig] = useState<Config | null>(null)
   const [agora, setAgora] = useState(Date.now())
   const [demo, setDemo] = useState('')
-  const [recebe, setRecebe] = useState(false)
+  const [perfil, setPerfil] = useState<Perfil | null>(null)
+  const recebe = perfil === 'gestor' || perfil === 'recepcao'
   const [passo, setPasso] = useState<PassoChegada | null>(null)
   const [abertas, setAbertas] = useState<string[]>([])
   const mensagens = useChatNaoLidas()
@@ -40,12 +41,13 @@ export default function AgoraPage() {
   useEffect(() => {
     carregarConfig().then(setConfig).catch(() => {})
     setDemo(ehDemo() ? '?demo=1' : '')
-    setRecebe(['gestor', 'recepcao'].includes(perfilAtual()))
+    setPerfil(perfilAtual())
     const t = setInterval(() => setAgora(Date.now()), 30000)
     return () => clearInterval(t)
   }, [])
 
-  const setor = config?.setores.find(s => s.ativo)
+  const pecas = fila?.pecas || SEM_PECAS
+  const setor = pecas.tv ? config?.setores.find(s => s.ativo) : undefined
   const colunas = useMemo<Coluna[]>(() => {
     const at = fila?.atendimentos || []
     const triagem = ordenarFila(at.filter(a => a.status === 'aguardando_triagem' || a.status === 'em_triagem'))
@@ -76,26 +78,27 @@ export default function AgoraPage() {
         id: s.id, pacienteId: s.paciente_id, senha: s.senha, titulo: curto(s.paciente?.nome), linha: s.medico?.nome || '', tempo: ha(minutosDesde(s.fim_em, agora)), saida: s.id,
       })) },
     ]
-    const usaTriagem = config?.setores.some(s => s.usa_triagem)
-    return cols.filter(c => c.itens.length || (c.id !== 'balcao' && (c.id !== 'triagem' || usaTriagem)))
-  }, [fila, agora, config])
+    return cols.filter(c => c.itens.length || (c.id !== 'balcao' && (c.id !== 'triagem' || fila?.pecas.triagem)))
+  }, [fila, agora])
 
   const precisa = useMemo(() => {
     if (!fila) return []
     const l: { icon: LucideIcon; cor: string; texto: string; href: string }[] = []
     const urg = fila.atendimentos.filter(a => (a.risco === 'vermelho' || a.risco === 'laranja') && ['aguardando_triagem', 'em_triagem', 'aguardando', 'chamado'].includes(a.status))
-    urg.forEach(a => l.push({ icon: TriangleAlert, cor: 'var(--erro)', texto: `${a.paciente?.nome?.split(' ')[0] || a.senha} tem risco ${a.risco} e espera ${a.medico?.nome || 'o médico'}`, href: '/atendimento/triagem' }))
+    urg.forEach(a => l.push({ icon: TriangleAlert, cor: 'var(--erro)', texto: `${a.paciente?.nome?.split(' ')[0] || 'Paciente'} tem risco ${a.risco} e espera ${a.medico?.nome || 'o médico'}`, href: perfil === 'medico' ? '/atendimento/consultorio' : '/atendimento/triagem' }))
     const atrasados = fila.esperados.filter(e => agora - new Date(e.data_hora).getTime() > 15 * 60e3).length
     if (atrasados) l.push({ icon: AlarmClock, cor: 'var(--atencao)', texto: `${atrasados} ${atrasados > 1 ? 'agendados passaram' : 'agendado passou'} 15 min do horário. Confirme se ${atrasados > 1 ? 'vêm' : 'vem'}`, href: '/atendimento/recepcao' })
     const saidas = (fila.saidas || []).length
     if (saidas) l.push({ icon: DoorOpen, cor: 'var(--atencao)', texto: `${saidas} ${saidas > 1 ? 'saídas' : 'saída'} do consultório para resolver`, href: '/atendimento/saidas' })
     const balcao = (fila.balcao || []).filter(b => b.status === 'aguardando' && minutosDesde(b.criado_em, agora) > 10).length
     if (balcao) l.push({ icon: Ticket, cor: 'var(--atencao)', texto: `${balcao} ${balcao > 1 ? 'senhas esperam' : 'senha espera'} no balcão há mais de 10 min`, href: '/atendimento/recepcao' })
-    fila.medicos.filter(m => !m.consultorio_id && fila.atendimentos.some(a => a.medico_id === m.id && a.status === 'aguardando'))
+    if (config?.consultorios.length) fila.medicos.filter(m => !m.consultorio_id && fila.atendimentos.some(a => a.medico_id === m.id && a.status === 'aguardando'))
       .forEach(m => l.push({ icon: CircleAlert, cor: 'var(--atencao)', texto: `${m.nome} tem gente esperando e ainda não abriu a sala`, href: '/atendimento/recepcao' }))
-    if (mensagens) l.push({ icon: MessageCircle, cor: 'var(--icone)', texto: `${mensagens} ${mensagens > 1 ? 'conversas sem resposta' : 'conversa sem resposta'}`, href: '/chat' })
-    return l
-  }, [fila, agora, mensagens])
+    if (mensagens && perfil !== 'enfermagem') l.push({ icon: MessageCircle, cor: 'var(--icone)', texto: `${mensagens} ${mensagens > 1 ? 'conversas sem resposta' : 'conversa sem resposta'}`, href: '/chat' })
+    // Só o que esta pessoa pode resolver: enfermagem não abre a recepção, médico não confirma chegada
+    const pode = (href: string) => { const p = href.split('/atendimento/')[1] as keyof typeof PERFIS_DO_POSTO | undefined; return !p || !perfil || PERFIS_DO_POSTO[p].includes(perfil) }
+    return l.filter(x => pode(x.href))
+  }, [fila, agora, mensagens, config, perfil])
 
   const dia = useMemo(() => {
     const at = fila?.atendimentos || []
@@ -112,7 +115,7 @@ export default function AgoraPage() {
   usePageHeader('Fila e salas', !fila ? 'A clínica neste momento'
     : `${dia.aguardando === 0 ? 'Ninguém aguardando' : dia.aguardando === 1 ? '1 pessoa aguardando' : `${dia.aguardando} pessoas aguardando`}${dia.espera !== null ? `, espera média de ${esperaTexto(Math.max(1, dia.espera))}` : ''}`)
 
-  if (erro?.faltaMigration) return <div className="c360-pagina"><Card><EmptyState icon={CircleAlert} titulo="O módulo de atendimento ainda não está ativo" descricao="Recepção, fila e painel da TV precisam ser liberados na sua conta. Fale com o suporte do Clinical 360 para liberar." /></Card></div>
+  if (erro?.faltaMigration) return <div className="c360-pagina"><Card><EmptyState icon={CircleAlert} titulo="O módulo de atendimento ainda não está ativo" descricao="A recepção e a fila precisam ser liberadas na sua conta. Fale com o suporte do Clinical 360 para liberar." /></Card></div>
 
   // Cada TV mostra só o próprio setor: o da sala que chamou ou, sem sala, o do atendimento
   const naTV = dia.chamadas.find(a => (config?.consultorios.find(c => c.id === a.consultorio_id)?.setor_id || a.setor_id) === setor?.id)
@@ -190,7 +193,7 @@ export default function AgoraPage() {
           </Card>
         )}
         <Card>
-          <div className="atd-entre" style={{ marginBottom: 14 }}><h2 className="tit" style={{ margin: 0 }}>Hoje até agora</h2><Link className="atd-link" href={'/gestao' + demo}>Ver relatório</Link></div>
+          <div className="atd-entre" style={{ marginBottom: 14 }}><h2 className="tit" style={{ margin: 0 }}>Hoje até agora</h2>{perfil === 'gestor' && <Link className="atd-link" href={'/gestao' + demo}>Ver relatório</Link>}</div>
           <div className="atd-numeros">
             <div><b>{fila ? dia.atendidos : ''}</b><span>{dia.atendidos === 1 ? 'atendido' : 'atendidos'}</span></div>
             <div><b>{fila ? dia.ausentes : ''}</b><span>não apareceram</span></div>
