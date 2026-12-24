@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
+import { alcancaMedico, contextoDaRequisicao, naoAutenticado, proibido } from '@/lib/acesso'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -67,14 +68,18 @@ export async function GET(req: NextRequest) {
   })
 }
 
-// POST /api/public/gerar-key — gera nova API key para o médico
+// POST /api/public: o médico (ou a conta da clínica dele) gera a própria chave de integração.
+// O middleware deixa esta rota aberta por causa do GET com chave, então a sessão é conferida aqui.
 export async function POST(req: NextRequest) {
-  const { medico_id } = await req.json()
+  const ctx = await contextoDaRequisicao(req)
+  if (!ctx) return naoAutenticado()
+  const { medico_id } = await req.json().catch(() => ({}))
   if (!medico_id) return NextResponse.json({ error: 'medico_id obrigatório' }, { status: 400 })
+  const pode = ctx.tipo === 'medico' ? ctx.medico_id === medico_id : ctx.tipo === 'clinica' && (await alcancaMedico(ctx, medico_id))
+  if (!pode) return proibido()
 
   const apiKey = 'mk_' + crypto.randomBytes(24).toString('hex')
-  
-  await supabase.from('medicos').update({ api_key: apiKey }).eq('id', medico_id)
-  
+  const { error } = await supabase.from('medicos').update({ api_key: apiKey }).eq('id', medico_id)
+  if (error) return NextResponse.json({ error: 'Não foi possível gerar a chave.' }, { status: 500 })
   return NextResponse.json({ ok: true, api_key: apiKey })
 }
