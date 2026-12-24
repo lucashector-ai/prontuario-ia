@@ -13,7 +13,9 @@ export function useReceita({ medico, medicoId, paciente }: { medico: any; medico
   const [aberto, setAberto] = useState<'dados' | 'memed' | null>(null)
   const [texto, setTexto] = useState('')         // remédios ditos na consulta, já conferidos pelo médico
   const [saiu, setSaiu] = useState<{ de?: string; itens: ItemReceita[] }>({ itens: [] })   // o que já saiu em receita, e de quem: reabrir não leva de novo
-  const quem = medicoId || medico?.id, pessoa: string | undefined = paciente?.id || avulso?.id
+  const quem = medicoId || medico?.id
+  // Sem cadastro, o id muda cada vez que os dados são confirmados: vale o CPF (ou o nome)
+  const pessoa: string | undefined = paciente?.id || (avulso ? 'avulso-' + (String(avulso.cpf || '').replace(/\D/g, '') || avulso.nome) : undefined)
   const emitidos = saiu.de === pessoa ? saiu.itens : []
   const modais = <>
     {aberto === 'dados' && (
