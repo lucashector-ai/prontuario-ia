@@ -123,7 +123,7 @@ export function CartaoRevisao({ c, aba, onAba, medico, pessoa, pacienteId, avuls
               </label>
             ) : p.receita?.trim() && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{p.receita}</p>}
             {!!retidos.length && <p className="nc-antes" style={{ margin: 0, justifySelf: 'stretch' }}><CircleAlert size={18} aria-hidden /><span><b>{retidos.join(', ')}: receita com retenção.</b> Ao abrir a Memed, escolha o remédio na lista. Se ele não aparecer, use “Adicionar à prescrição” lá dentro: como texto, sai em receita simples e a farmácia pode recusar.</span></p>}
-            <p className="nc-apoio" style={{ margin: 0 }}>{p.receita?.trim() ? 'Este texto ainda não é a receita. Confira remédio, dose e uso: ele vai para a Memed, e lá você revisa, assina e envia. A Memed não recebe as alergias da ficha.' : 'A receita digital é feita na Memed, com assinatura válida e envio direto ao paciente.'}</p>
+            <p className="nc-apoio" style={{ margin: 0 }}>{p.receita?.trim() ? 'Este texto ainda não é a receita. Confira remédio, dose e uso: ele vai para a Memed, e lá você revisa, assina e envia. A Memed não recebe as alergias da ficha, e o que vai como texto não tem aviso de interação.' : 'A receita digital é feita na Memed, com assinatura válida e envio direto ao paciente.'}</p>
             <BotaoMemed onClick={receitar} />
           </div>
         )}
