@@ -2,7 +2,13 @@
 
 ## 🔴 URGENTE
 - [ ] **Pagar a fatura da Vercel** (vercel.com → Settings → Billing → Pay Invoices). Em 20/10 o painel avisa "Payment failed, pay any open invoices before your account is shut down". Se desligarem a conta, o clinical360.vercel.app sai do ar.
-- [ ] **Recarregar os créditos da Anthropic** (console.anthropic.com → Plans & Billing). Desde 20/10 a IA do prontuário responde "credit balance is too low": nenhum médico consegue gerar prontuário com IA. Enquanto isso, o sistema já oferece "Salvar o texto sem a IA".
+- [ ] **Colocar a chave nova do Claude (Anthropic) e os créditos.** Em 24/12 você decidiu deixar para depois. A chave do seu computador é recusada; a da Vercel não foi conferida. (console.anthropic.com → Plans & Billing). Desde 20/10 a IA do prontuário responde "credit balance is too low": nenhum médico consegue gerar prontuário com IA. Enquanto isso, o sistema já oferece "Salvar o texto sem a IA".
+
+## Antes de vender (janeiro/2027)
+- [ ] Autorizar a migration `0038_pecas_da_recepcao.sql`: sem ela, os botões de senha, TV, totem, triagem e aviso de chamada não salvam. Ela também impede que contas da clínica mudem planos e formas de pagamento direto no banco, e que um médico altere o cadastro de outro.
+- [ ] Memed com as chaves reais: entrar como médico, receitar para um paciente de teste, conferir a ficha e excluir a receita. Em 24/12 o Claude testou no ambiente de testes da Memed: remédios, emissão, correção e troca de paciente funcionaram; a exclusão não pôde ser testada.
+- [ ] Consulta falada com a IA de verdade, depois da chave nova: remédio, atestado e exame ditos na conversa.
+- [ ] Banco de dados: assinar o Supabase Pro (o plano grátis não tem backup) e decidir a mudança para São Paulo.
 
 ## Design novo e publicação (24/12/2026)
 - [ ] **Trocar os tokens do WhatsApp/Meta das clínicas conectadas.** Antes da migration 0033 uma regra do banco deixava esses dados legíveis por fora do sistema. A regra foi corrigida; trocar os tokens fecha o que possa ter sido copiado antes.
