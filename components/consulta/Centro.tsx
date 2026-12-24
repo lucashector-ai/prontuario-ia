@@ -122,8 +122,8 @@ export function CartaoRevisao({ c, aba, onAba, medico, pessoa, pacienteId, avuls
                 <Textarea value={p.receita || ''} onChange={e => c.editar('receita', e.target.value)} rows={4} placeholder={'Um por linha. Ex.: Paracetamol 750 mg: 1 comprimido de 8 em 8 horas, por 3 dias'} style={{ lineHeight: 1.6, fontWeight: 400 }} />
               </label>
             ) : p.receita?.trim() && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{p.receita}</p>}
-            {!!retidos.length && <p className="nc-antes" style={{ margin: 0, justifySelf: 'stretch' }}><CircleAlert size={18} aria-hidden /><span><b>{retidos.join(', ')}: receita com retenção.</b> Na Memed, apague este item e escolha o remédio em “Adicionar à prescrição”. Como texto, ele sai em receita simples e a farmácia pode recusar.</span></p>}
-            <p className="nc-apoio" style={{ margin: 0 }}>{p.receita?.trim() ? 'Este texto ainda não é a receita. Confira remédio, dose e uso: ele vai para a Memed, e lá você revisa, assina e envia. Na Memed os itens entram como texto livre, sem aviso de alergia nem de interação. Antibiótico e controlado: escolha o item na busca da Memed.' : 'A receita digital é feita na Memed, com assinatura válida e envio direto ao paciente.'}</p>
+            {!!retidos.length && <p className="nc-antes" style={{ margin: 0, justifySelf: 'stretch' }}><CircleAlert size={18} aria-hidden /><span><b>{retidos.join(', ')}: receita com retenção.</b> Ao abrir a Memed, escolha o remédio na lista. Se ele não aparecer, use “Adicionar à prescrição” lá dentro: como texto, sai em receita simples e a farmácia pode recusar.</span></p>}
+            <p className="nc-apoio" style={{ margin: 0 }}>{p.receita?.trim() ? 'Este texto ainda não é a receita. Confira remédio, dose e uso: ele vai para a Memed, e lá você revisa, assina e envia. A Memed não recebe as alergias da ficha.' : 'A receita digital é feita na Memed, com assinatura válida e envio direto ao paciente.'}</p>
             <BotaoMemed onClick={receitar} />
           </div>
         )}

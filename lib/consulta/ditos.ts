@@ -20,7 +20,8 @@ export const CAMPOS_DITOS = [
 ]
 
 export type Ditos = { atestado_dias: number | null; exames: string[] }
-export type ItemReceita = { nome: string; posologia: string }
+/** `memedId`: a apresentação que o médico escolheu no catálogo da Memed. Sem ela, vai como texto livre. */
+export type ItemReceita = { nome: string; posologia: string; memedId?: string }
 
 const limpo = (v: unknown, max: number) => typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, max) : ''
 const vazio = (s: string) => !s || /^(vazio|null|n\/a|-+|n[ãa]o (foi )?(dit|mencionad|informad|especificad)[oa]s?.*)$/i.test(s)

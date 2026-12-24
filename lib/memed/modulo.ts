@@ -114,7 +114,7 @@ const comPrazo = (p: Promise<void>) => {
  * conferir, assinar e emitir é do médico, dentro da Memed. `desistiu` = a tela fechou no caminho.
  * Devolve true quando a Memed ainda guarda remédios de uma versão anterior do texto.
  */
-export async function abrirMemed(p: Abertura & { medicoId: string; token: string; itens?: ItemReceita[]; desistiu?: () => boolean }): Promise<boolean> {
+export async function abrirMemed(p: Abertura & { medicoId: string; token: string; itens?: ItemReceita[]; desistiu?: () => boolean; aoIrComoTexto?: (nomes: string[]) => void }): Promise<boolean> {
   // Trocar o médico com o módulo carregado misturaria os cadastros: só com a página nova
   if (medicoCarregado && medicoCarregado !== p.medicoId) throw new ErroMemed('A Memed está aberta para outro médico. Atualize a página e abra de novo.')
   medicoCarregado = p.medicoId
@@ -126,15 +126,20 @@ export async function abrirMemed(p: Abertura & { medicoId: string; token: string
   await hub.command.send(MODULO, 'setPaciente', pacienteParaMemed(p.paciente))
   if (p.desistiu?.()) return false
   atual = esta
-  const antes = enviados.size, novos = (p.itens || []).filter(i => !enviados.has(i.nome + '|' + i.posologia)).length
+  const chaveDe = (i: ItemReceita) => [i.nome, i.posologia, i.memedId || ''].join('|')
+  const antes = enviados.size, novos = (p.itens || []).filter(i => !enviados.has(chaveDe(i))).length
+  const comoTexto: string[] = []
   for (const i of p.itens || []) {
-    const chave = i.nome + '|' + i.posologia
+    const chave = chaveDe(i)
     if (enviados.has(chave)) continue
-    await hub.command.send(MODULO, 'addItem', { nome: i.nome, posologia: i.posologia ? `<p>${html(i.posologia)}</p>` : '' })
+    const posologia = i.posologia ? `<p>${html(i.posologia)}</p>` : ''
+    const doCatalogo = !!i.memedId && await hub.command.send(MODULO, 'addItem', { id: i.memedId, posologia }).then(() => true, (e: unknown) => { log.warn('[Memed] item do catálogo recusado:', e); comoTexto.push(i.nome); return false })
+    if (!doCatalogo) await hub.command.send(MODULO, 'addItem', { nome: i.nome, posologia })
     enviados.add(chave)
   }
   if (p.desistiu?.()) return false
   await hub.module.show(MODULO)
+  if (comoTexto.length) p.aoIrComoTexto?.(comoTexto)
   return antes > 0 && novos > 0
 }
 

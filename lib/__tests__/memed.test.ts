@@ -45,6 +45,17 @@ describe('módulo da Memed', () => {
     ])
     expect(scripts[0]['data-token']).toBe('t')
   })
+  it('remédio escolhido no catálogo vai pelo id, para sair no receituário certo', async () => {
+    await abrir(JOANA, { itens: [{ nome: 'Amoxicilina 500 mg', posologia: '8/8h', memedId: 'amx' }] })
+    expect(comandos[1]).toEqual(['addItem', { id: 'amx', posologia: '<p>8/8h</p>' }])
+  })
+  it('item do catálogo recusado entra como texto, avisa, e a receita abre assim mesmo', async () => {
+    const send = window.MdHub.command.send, avisou = vi.fn()
+    window.MdHub.command.send = async (mod: string, cmd: string, d: any) => { if (d?.id) throw new Error('Não foi possível inserir'); return send(mod, cmd, d) }
+    await abrir(JOANA, { itens: [{ nome: 'Amoxicilina 500 mg', posologia: '8/8h', memedId: 'x' }], aoIrComoTexto: avisou })
+    expect(comandos.slice(1)).toEqual([['addItem', { nome: 'Amoxicilina 500 mg', posologia: '<p>8/8h</p>' }], ['show']])
+    expect(avisou).toHaveBeenCalledWith(['Amoxicilina 500 mg'])
+  })
   it('a receita de uma pessoa nunca cai na ficha de outra', async () => {
     const deJoana = vi.fn(), dePedro = vi.fn()
     await abrir(JOANA, { aoGerar: deJoana }); m.fecharMemed()

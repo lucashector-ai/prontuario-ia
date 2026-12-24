@@ -5,8 +5,8 @@
 - [ ] **Colocar a chave nova do Claude (Anthropic) e os créditos.** Em 24/12 você decidiu deixar para depois. A chave do seu computador é recusada; a da Vercel não foi conferida. (console.anthropic.com → Plans & Billing). Desde 20/10 a IA do prontuário responde "credit balance is too low": nenhum médico consegue gerar prontuário com IA. Enquanto isso, o sistema já oferece "Salvar o texto sem a IA".
 
 ## Antes de vender (janeiro/2027)
-- [ ] Autorizar a migration `0038_pecas_da_recepcao.sql`: sem ela, os botões de senha, TV, totem, triagem e aviso de chamada não salvam. Ela também impede que contas da clínica mudem planos e formas de pagamento direto no banco, e que um médico altere o cadastro de outro.
-- [ ] Memed com as chaves reais: entrar como médico, receitar para um paciente de teste, conferir a ficha e excluir a receita. Em 24/12 o Claude testou no ambiente de testes da Memed: remédios, emissão, correção e troca de paciente funcionaram; a exclusão não pôde ser testada.
+- [x] Migration `0038_pecas_da_recepcao.sql`: aplicada em 24/12, com o seu ok. As 2 clínicas com sala de espera mantiveram senha, TV e aviso de chamada.
+- [ ] Memed com as chaves reais: entrar como médico, receitar para um paciente de teste (um antibiótico, escolhido na lista que aparece antes de abrir a Memed), conferir a ficha e excluir a receita. Em 24/12 o Claude testou no ambiente de testes da Memed: remédios, emissão, correção e troca de paciente funcionaram; a exclusão não pôde ser testada.
 - [ ] Consulta falada com a IA de verdade, depois da chave nova: remédio, atestado e exame ditos na conversa.
 - [ ] Banco de dados: assinar o Supabase Pro (o plano grátis não tem backup) e decidir a mudança para São Paulo.
 
