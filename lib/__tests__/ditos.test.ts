@@ -1,6 +1,6 @@
 /** O que foi dito na consulta vira rascunho: nada inventado, nada escondido. */
 import { describe, expect, it } from 'vitest'
-import { itensDaReceita, receitaComAlergia, separarDitos } from '../consulta/ditos'
+import { faltaEmitir, itensDaReceita, receitaComAlergia, separarDitos } from '../consulta/ditos'
 
 describe('o que a IA ouviu vira rascunho', () => {
   it('dose, uso e duração não ditos ficam marcados, nunca preenchidos', () => {
@@ -18,6 +18,14 @@ describe('o que a IA ouviu vira rascunho', () => {
   })
   it('o texto editado à mão também vira itens', () => {
     expect(itensDaReceita('1) Amoxicilina 500 mg: 1 cápsula de 8/8h\n\n- Soro fisiológico\n')).toEqual([{ nome: 'Amoxicilina 500 mg', posologia: '1 cápsula de 8/8h' }, { nome: 'Soro fisiológico', posologia: '' }])
+  })
+})
+
+describe('depois de emitir', () => {
+  it('corrigir uma linha leva só ela, não a receita toda de novo', () => {
+    const emitidos = itensDaReceita('Amoxicilina 500 mg: 8/8h\nParacetamol 750 mg: se dor')
+    expect(faltaEmitir('Amoxicilina 500 mg: 8/8h\nParacetamol 750 mg: se dor', emitidos)).toEqual([])
+    expect(faltaEmitir('Amoxicilina 500 mg:  8/8h\nParacetamol 750 mg: se dor, por 3 dias', emitidos)).toEqual([{ nome: 'Paracetamol 750 mg', posologia: 'se dor, por 3 dias' }])
   })
 })
 

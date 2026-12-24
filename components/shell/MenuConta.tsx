@@ -8,6 +8,7 @@ import { Avatar } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { Building2, Check, Compass, Coins, Lock, LogOut, UserRound, Settings2 } from '@/components/icones'
 import { listarUnidades, trocarDeUnidade, type UnidadeResumo } from '@/lib/unidades-cliente'
+import { irDepoisDeSair } from '@/lib/memed/modulo'
 import { bloquearTela, sairDaConta } from '@/lib/sessao'
 import { comDemo, ehDemo, CLINICA_DEMO } from '@/lib/demo'
 import { SaldoCurto } from '@/components/planos/SaldoCreditos'
@@ -91,8 +92,8 @@ export function MenuConta({ perfil, rail, onPersonalizar }: { perfil: Perfil; ra
           {onPersonalizar && !rail && <button role="menuitem" type="button" className="c360-nav" style={item} onClick={() => { setAberto(false); onPersonalizar() }}><Settings2 size={18} color="#5B6472" />Personalizar menu</button>}
           <button role="menuitem" type="button" className="c360-nav" style={item} onClick={() => { setAberto(false); iniciarTour() }}><Compass size={18} color="#5B6472" />Tour guiado</button>
           {linha}
-          {!atendente && usuario.email && !ehDemo() && <button role="menuitem" type="button" className="c360-nav" style={item} onClick={() => router.push(bloquearTela({ nome: usuario.nome, email: usuario.email!, clinica: clinica?.nome || undefined }))}><Lock size={18} color="#5B6472" />Bloquear tela</button>}
-          <button role="menuitem" type="button" className="c360-nav" style={{ ...item, color: T.status.danger }} onClick={() => router.push(sairDaConta())}><LogOut size={18} />Sair</button>
+          {!atendente && usuario.email && !ehDemo() && <button role="menuitem" type="button" className="c360-nav" style={item} onClick={() => irDepoisDeSair(bloquearTela({ nome: usuario.nome, email: usuario.email!, clinica: clinica?.nome || undefined }), router.push)}><Lock size={18} color="#5B6472" />Bloquear tela</button>}
+          <button role="menuitem" type="button" className="c360-nav" style={{ ...item, color: T.status.danger }} onClick={() => irDepoisDeSair(sairDaConta(), router.push)}><LogOut size={18} />Sair</button>
         </div>
       )}
     </div>

@@ -194,14 +194,16 @@ export async function fazerCheckin(ctx: Contexto, p: {
     // A recepção tinha tirado da fila e o paciente voltou: a chegada vale de novo, a partir de agora
     if (existente) {
       const e = existente as any, agora = new Date().toISOString()
-      const status = !e.risco && await usaTriagem(ctx, e.setor_id) ? 'aguardando_triagem' : 'aguardando'
-      const campos: Record<string, any> = { status, chegada_em: agora, chamado_em: null, chamadas: 0, atualizado_em: agora }
-      // Consulta remarcada para outro dia: a chegada passa para hoje, com o médico, o horário e a senha de agora
+      const situacao = async (setor: string | null, risco: unknown) => !risco && await usaTriagem(ctx, setor) ? 'aguardando_triagem' : 'aguardando'
+      const campos: Record<string, any> = { status: await situacao(e.setor_id, e.risco), chegada_em: agora, chamado_em: null, chamadas: 0, atualizado_em: agora }
+      // Consulta remarcada para outro dia: a chegada passa para hoje, com o médico, a sala, o horário e a senha de agora.
+      // A triagem do outro dia também não vale mais
       if (e.dia !== dia) {
         const med = await garantirMedico(ctx, ag.medico_id)
         const { data: senha, error: eSenha } = await db.rpc('c360_proxima_senha', { p_clinica: ctx.clinica, p_dia: dia, p_prefixo: prefixoSenha(e.prioridade) })
         if (eSenha) throw eSenha
-        Object.assign(campos, { dia, senha, medico_id: ag.medico_id, consultorio_id: med.consultorio_id || null, horario_previsto: ag.data_hora })
+        const setor_id = await setorDoMedico(ctx, med.consultorio_id)
+        Object.assign(campos, { dia, senha, setor_id, risco: null, status: await situacao(setor_id, null), medico_id: ag.medico_id, consultorio_id: med.consultorio_id || null, horario_previsto: ag.data_hora })
       }
       const { error } = await db.from('atendimentos').update(campos).eq('id', e.id).eq('status', 'cancelado')
       if (error) throw error

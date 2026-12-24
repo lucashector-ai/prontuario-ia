@@ -115,9 +115,13 @@ describe('chegada de consulta remarcada', () => {
   it('entra na fila de hoje, com o médico e a senha de agora', async () => {
     Object.assign(h.banco.atendimentos[0], { status: 'cancelado', agendamento_id: 'ag8', dia: '2026-01-05' })
     const quando = new Date().toISOString()
+    h.banco.atendimentos[0].setor_id = 's1'
+    h.banco.setores = [{ id: 's2', clinica_id: 'cA', ativo: true }]
+    h.banco.consultorios = [{ id: 'c2', clinica_id: 'cA', setor_id: 's2' }]
+    h.banco.medicos[1].consultorio_id = 'c2'
     h.banco.agendamentos = [{ id: 'ag8', medico_id: 'm2', paciente_id: 'p1', data_hora: quando, status: 'confirmado' }]
     await fazerCheckin(ctx, { agendamentoId: 'ag8' })
-    expect(h.banco.atendimentos[0]).toMatchObject({ dia: hojeSP(), medico_id: 'm2', horario_previsto: quando, status: 'aguardando' })
+    expect(h.banco.atendimentos[0]).toMatchObject({ dia: hojeSP(), medico_id: 'm2', setor_id: 's2', horario_previsto: quando, status: 'aguardando' })
     expect(h.banco.atendimentos[0].senha).not.toBe('A001')
   })
 })

@@ -57,6 +57,13 @@ export function itensDaReceita(texto?: string | null): ItemReceita[] {
   }).filter(i => i.nome)
 }
 
+const chaveItem = (i: ItemReceita) => (i.nome + '|' + i.posologia).toLowerCase().replace(/\s+/g, ' ')
+/** Tira o que já saiu em receita: corrigir uma linha depois de emitir não leva as outras de novo. */
+export function faltaEmitir(texto: string, emitidos: ItemReceita[]): ItemReceita[] {
+  const ja = new Set(emitidos.map(chaveItem))
+  return itensDaReceita(texto).filter(i => !ja.has(chaveItem(i)))
+}
+
 const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 /** Nomes que não mostram a alergia na cara. Lista curta de propósito: a tela sempre pede para conferir. */
 const PARENTES: [RegExp, RegExp][] = [

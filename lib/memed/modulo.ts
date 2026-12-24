@@ -78,6 +78,7 @@ function ligarAvisos() {
   })
 }
 
+let desistir = () => {}
 function carregar(token: string): Promise<void> {
   return pronto ||= new Promise<void>((ok, falha) => {
     const s = document.createElement('script')
@@ -92,40 +93,49 @@ function carregar(token: string): Promise<void> {
         ligado = true; ligarAvisos(); ok()
       })
     }, 50)
-    s.onerror = () => { clearInterval(olhar); s.remove(); pronto = null; medicoCarregado = null; falha(new ErroMemed('Não foi possível abrir a receita Memed agora. Tente de novo em instantes. Se continuar, fale com o suporte.')) }
+    desistir = () => { clearInterval(olhar); s.remove(); pronto = null; medicoCarregado = null }
+    s.onerror = () => { desistir(); falha(new ErroMemed('Não foi possível abrir a receita Memed agora. Tente de novo em instantes. Se continuar, fale com o suporte.')) }
     document.body.appendChild(s)
   })
 }
 
 const comPrazo = (p: Promise<void>) => {
   let t: ReturnType<typeof setTimeout>
-  return Promise.race([p, new Promise<never>((_, falha) => { t = setTimeout(() => falha(new ErroMemed('A receita Memed demorou demais para abrir. Feche e abra de novo.')), ESPERA) })]).finally(() => clearTimeout(t))
+  return Promise.race([p, new Promise<never>((_, falha) => { t = setTimeout(() => {
+    // O script nem chegou: dá para tentar do zero. Se chegou e travou, só com a página nova (ele não pode entrar duas vezes)
+    const chegou = !!window.MdSinapsePrescricao
+    if (!chegou) desistir()
+    falha(new ErroMemed(chegou ? 'A receita Memed demorou demais para abrir. Atualize a página e abra de novo.' : 'A receita Memed demorou demais para abrir. Feche e abra de novo.'))
+  }, ESPERA) })]).finally(() => clearTimeout(t))
 }
 
 /**
  * Abre a receita com o paciente e, se houver, os remédios ditos na consulta. Não emite nada:
  * conferir, assinar e emitir é do médico, dentro da Memed. `desistiu` = a tela fechou no caminho.
+ * Devolve true quando a Memed ainda guarda remédios de uma versão anterior do texto.
  */
-export async function abrirMemed(p: Abertura & { medicoId: string; token: string; itens?: ItemReceita[]; desistiu?: () => boolean }) {
+export async function abrirMemed(p: Abertura & { medicoId: string; token: string; itens?: ItemReceita[]; desistiu?: () => boolean }): Promise<boolean> {
   // Trocar o médico com o módulo carregado misturaria os cadastros: só com a página nova
   if (medicoCarregado && medicoCarregado !== p.medicoId) throw new ErroMemed('A Memed está aberta para outro médico. Atualize a página e abra de novo.')
   medicoCarregado = p.medicoId
   await comPrazo(carregar(p.token))
-  if (p.desistiu?.()) return
+  if (p.desistiu?.()) return false
   if (atual?.paciente.id !== p.paciente.id) enviados = new Set()
   const hub = window.MdHub, esta: Abertura = { paciente: p.paciente, aoGerar: p.aoGerar, aoFechar: p.aoFechar }
   atual = null   // até a Memed trocar de paciente, nenhum aviso entra na ficha errada
   await hub.command.send(MODULO, 'setPaciente', pacienteParaMemed(p.paciente))
-  if (p.desistiu?.()) return
+  if (p.desistiu?.()) return false
   atual = esta
+  const antes = enviados.size, novos = (p.itens || []).filter(i => !enviados.has(i.nome + '|' + i.posologia)).length
   for (const i of p.itens || []) {
     const chave = i.nome + '|' + i.posologia
     if (enviados.has(chave)) continue
     await hub.command.send(MODULO, 'addItem', { nome: i.nome, posologia: i.posologia ? `<p>${html(i.posologia)}</p>` : '' })
     enviados.add(chave)
   }
-  if (p.desistiu?.()) return
+  if (p.desistiu?.()) return false
   await hub.module.show(MODULO)
+  return antes > 0 && novos > 0
 }
 
 /** Esconde a Memed. O paciente continua marcado: uma receita que chegue atrasada ainda vai para a ficha certa. */
@@ -137,5 +147,17 @@ export function fecharMemed() {
 /** Sair da conta limpa o que a Memed guarda neste computador (obrigatório em máquina compartilhada). */
 export function sairDaMemed() {
   if (typeof window === 'undefined' || !pronto) return
-  try { Promise.resolve(window.MdHub?.command?.send('plataforma.sdk', 'logout')).catch(() => {}) } catch {}
+  atual = null
+  try { saida = Promise.resolve(window.MdHub?.command?.send('plataforma.sdk', 'logout')).then(() => {}, () => {}) } catch { saida = Promise.resolve() }
+}
+let saida: Promise<void> | null = null
+
+/**
+ * Leva para o login depois de sair. Se a Memed foi usada, abre a página do zero: o módulo dela fica preso
+ * ao médico anterior até a página recarregar, e a próxima pessoa não conseguiria receitar.
+ */
+export async function irDepoisDeSair(destino: string, navegar: (d: string) => void) {
+  if (!saida) { navegar(destino); return }
+  await Promise.race([saida, new Promise(ok => setTimeout(ok, 800))])
+  window.location.assign(destino)
 }

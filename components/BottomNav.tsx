@@ -6,6 +6,7 @@ import type { LucideIcon } from '@/components/icones'
 import { Menu, LogOut, X } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
 import { Icon } from '@/components/ui'
+import { irDepoisDeSair } from '@/lib/memed/modulo'
 import { sairDaConta } from '@/lib/sessao'
 import { comDemo } from '@/lib/demo'
 import { atalhosDoCelular, telasDaBusca, itemAtivo } from './shell/menu'
@@ -30,7 +31,7 @@ export function BottomNav() {
     router.push(comDemo(href))
   }
 
-  const sair = () => router.push(sairDaConta())
+  const sair = () => irDepoisDeSair(sairDaConta(), router.push)
 
   const botao = (label: string, icon: LucideIcon, on: boolean, onClick: () => void) => (
     <button key={label} onClick={onClick} style={{

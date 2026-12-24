@@ -32,9 +32,10 @@ export function MemedPrescricao({ medicoId, paciente, itens, onClose, onPrescric
         const d = await r.json().catch(() => null)
         if (saiu) return
         if (!r.ok || !d?.token) throw new ErroMemed(d?.error || NAO_ABRIU)
-        await abrirMemed({ medicoId, token: d.token, paciente, itens, desistiu: () => saiu, aoGerar: onPrescricaoGerada, aoFechar: () => fechar.current?.() })
+        const sobrou = await abrirMemed({ medicoId, token: d.token, paciente, itens, desistiu: () => saiu, aoGerar: onPrescricaoGerada, aoFechar: () => fechar.current?.() })
         if (saiu) return
         setEstado('pronto')
+        if (sobrou) notificar('A Memed ainda tem os remédios da versão anterior do texto. Tire os que você mudou antes de emitir.', 'info')
         const falta = faltaNoCadastro(paciente)
         if (falta.length) notificar(`Falta ${falta.join(' e ')} no cadastro. A receita digital precisa disso para ser emitida.`, 'info')
       } catch (e) {

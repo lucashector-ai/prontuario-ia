@@ -63,6 +63,30 @@ describe('módulo da Memed', () => {
     await abrir(PEDRO, { itens })
     expect(comandos.filter(c => c[0] === 'addItem')).toHaveLength(2)
   })
+  it('avisa quando o texto mudou e a Memed ainda tem a versão anterior', async () => {
+    expect(await abrir(JOANA, { itens: [{ nome: 'A', posologia: '1' }] })).toBe(false)
+    expect(await abrir(JOANA, { itens: [{ nome: 'A', posologia: '1' }] })).toBe(false)
+    expect(await abrir(JOANA, { itens: [{ nome: 'A', posologia: '2' }] })).toBe(true)
+  })
+  it('script que não chega: dá para tentar de novo sem recarregar', async () => {
+    vi.useFakeTimers()
+    try {
+      const doc: any = document, chega = doc.body.appendChild
+      doc.createElement = () => ({ setAttribute() {}, remove() {} })
+      doc.body.appendChild = () => {}
+      const primeira = expect(abrir(JOANA)).rejects.toThrow('demorou demais'); await vi.advanceTimersByTimeAsync(31000); await primeira
+      doc.body.appendChild = chega
+      const segunda = abrir(JOANA); await vi.advanceTimersByTimeAsync(200); await segunda
+      expect(comandos.at(-1)).toEqual(['show'])
+    } finally { vi.useRealTimers() }
+  })
+  it('sair depois de usar a Memed abre o login do zero; sem ela, navega normal', async () => {
+    const navegar = vi.fn(), assign = vi.fn(); (window as any).location = { assign }
+    await m.irDepoisDeSair('/login', navegar)
+    expect(navegar).toHaveBeenCalledWith('/login')
+    await abrir(JOANA); m.sairDaMemed(); await m.irDepoisDeSair('/login', navegar)
+    expect([navegar.mock.calls.length, assign.mock.calls]).toEqual([1, [['/login']]])
+  })
   it('não abre no nome de outro médico sem recarregar a página', async () => {
     await abrir(JOANA)
     await expect(abrir(JOANA, { medicoId: 'm2' })).rejects.toThrow('outro médico')
