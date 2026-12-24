@@ -26,7 +26,8 @@ export type Fila = { dia: string; atendimentos: Atendimento[]; esperados: Espera
 export const EVENTO_AVISO = 'c360:aviso'
 export type AvisoTela = { id: string; tipo?: string | null; titulo: string; descricao?: string | null; link?: string | null }
 export const avisarNaTela = (a: AvisoTela) => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENTO_AVISO, { detail: a })) }
-export type Config = { setores: Setor[]; consultorios: Consultorio[]; pecas: Pecas }
+/** pecas_da_sala: médico sem clínica, que escolhe TV, totem, triagem e avisos em cada sala de espera. */
+export type Config = { setores: Setor[]; consultorios: Consultorio[]; pecas: Pecas; pecas_da_sala?: boolean }
 export type Chamada = { id: string; senha: string; nome_exibicao: string | null; local: string; criado_em: string }
 export type DadosPainel = { avisos?: string[]; setor: { nome: string; voz: boolean; mensagem: string | null }; clinica: { nome: string | null; logo_url: string | null }; chamadas: Chamada[] }
 export type AcaoMudar = 'iniciar' | 'finalizar' | 'ausente' | 'voltar_fila' | 'cancelar' | 'prioridade'

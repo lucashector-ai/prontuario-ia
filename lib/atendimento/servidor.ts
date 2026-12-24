@@ -122,7 +122,8 @@ export async function setoresDaClinica(ctx: Contexto) {
     db.from('consultorios').select('*').eq('clinica_id', ctx.clinica).order('ordem').order('criado_em'),
     pecasDaClinica(ctx.clinica),
   ])
-  return { setores: setores || [], consultorios: consultorios || [], pecas }
+  // Médico sem clínica não tem onde guardar as escolhas: elas seguem a sala de espera (ver pecasDaClinica)
+  return { setores: setores || [], consultorios: consultorios || [], pecas, pecas_da_sala: ctx.clinica === ctx.medicoId }
 }
 
 /** Setor para onde vai o paciente do médico: o do consultório padrão dele, senão o primeiro ativo. */

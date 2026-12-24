@@ -103,7 +103,7 @@ export async function balcaoDoDia(ctx: Contexto) {
   return [...ordenarFila(lista.filter((s: any) => s.status === 'aguardando')), ...lista.filter((s: any) => s.status === 'chamado')]
 }
 
-/** Recepção chama a próxima senha de balcão (ou uma específica) — vai para a TV. */
+/** Recepção chama a próxima senha de balcão (ou uma específica). Só vai para a TV se a clínica usa TV. */
 export async function chamarBalcao(ctx: Contexto, p: { id?: string | null; guiche?: string | null }) {
   const guiche = String(p.guiche || 'Recepção').slice(0, 40)
   for (let t = 0; t < 5; t++) {

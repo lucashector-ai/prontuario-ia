@@ -64,6 +64,7 @@ export default function TriagemPage() {
   }, [fila, perfil, router])
 
   const chamar = async (atendimentoId?: string, rechamar = false) => {
+    if (!config) return   // ainda não sabemos se a clínica tem salas de triagem
     if (faltaSala) { notificar('Escolha a sala de triagem para o paciente saber aonde ir', 'erro'); return }
     setChamando(true)
     try {
@@ -84,7 +85,7 @@ export default function TriagemPage() {
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       {!atual && (
         <AcoesDoCabecalho>
-          <Button icon={Megaphone} onClick={() => chamar()} disabled={chamando || !espera.length || faltaSala}>
+          <Button icon={Megaphone} onClick={() => chamar()} disabled={!config || chamando || !espera.length || faltaSala}>
             {chamando ? 'Chamando' : espera[0]?.senha ? `Chamar próximo, ${espera[0].senha}` : 'Chamar próximo'}
           </Button>
         </AcoesDoCabecalho>
@@ -139,7 +140,7 @@ export default function TriagemPage() {
                     <div className="atd-apoio">há {esperaTexto(minutosDesde(a.chegada_em, agora)).replace('agora', 'menos de 1 min')}</div>
                     <SeloPrioridade prioridade={a.prioridade} />
                   </div>
-                  <button type="button" className="atd-acao" onClick={() => chamar(a.id)} disabled={chamando || !!atual || faltaSala} aria-label={`Chamar ${a.paciente?.nome || a.senha}`}>Chamar</button>
+                  <button type="button" className="atd-acao" onClick={() => chamar(a.id)} disabled={!config || chamando || !!atual || faltaSala} aria-label={`Chamar ${a.paciente?.nome || a.senha}`}>Chamar</button>
                 </div>
               ))}
           </Card>

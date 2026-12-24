@@ -8,7 +8,8 @@ vi.mock('@supabase/supabase-js', async () => ({ createClient: await import('./ba
 
 import { assinarToken } from '../token'
 import { SEM_PECAS, comPeca, fraseChamada, hojeSP } from '../atendimento/comum'
-import { chamar, dadosDoPainel, fazerCheckin, filaDoDia, mudarAtendimento, pecasDaClinica, registrarTriagem } from '../atendimento/servidor'
+import { chamar, dadosDoPainel, fazerCheckin, filaDoDia, mudarAtendimento, pecasDaClinica, registrarTriagem, setoresDaClinica } from '../atendimento/servidor'
+import { chamadaResolvida } from '../notificacoes'
 import * as config from '@/app/api/atendimento/config/route'
 import * as agendaConfig from '@/app/api/agenda-publica/config/route'
 
@@ -66,6 +67,17 @@ describe('sem TV e sem senha', () => {
     h.banco.notificacoes_medico = [{ id: 'n1', paciente_id: 'p1', ...aviso }, { id: 'n2', paciente_id: 'p2', ...aviso }]
     await registrarTriagem(ctx, 'a1', { risco: 'verde' })
     expect(h.banco.notificacoes_medico.map(n => n.lida)).toEqual([true, false])   // o de outro paciente fica
+  })
+  it('o cartão na tela sai quando o aviso foi resolvido, e fica quando não dá para saber', () => {
+    const pg = (ids: string[], temMais = false) => ({ itens: ids.map(id => ({ id }) as any), naoLidas: ids.length, temMais, cursor: ids.length ? '2026-12-24T10:00:00Z' : null })
+    expect(chamadaResolvida('n1', '2026-12-24T11:00:00Z', pg(['n1']))).toBe(false)
+    expect(chamadaResolvida('n1', '2026-12-24T11:00:00Z', pg([]))).toBe(true)
+    expect(chamadaResolvida('n1', '2026-12-24T11:00:00Z', pg(['n2'], true))).toBe(true)
+    expect(chamadaResolvida('n1', '2026-12-24T09:00:00Z', pg(['n2'], true))).toBe(false)
+  })
+  it('médico sem clínica escolhe na sala de espera, não nos interruptores da clínica', async () => {
+    expect((await setoresDaClinica(ctx)).pecas_da_sala).toBe(false)
+    expect((await setoresDaClinica({ clinica: 'm9', usuario: 'm9', medicoId: 'm9', tipo: 'medico' })).pecas_da_sala).toBe(true)
   })
   it('a senha não aparece na fila, e o link da TV não abre', async () => {
     expect((await filaDoDia(ctx, {})).atendimentos[0].senha).toBe('')

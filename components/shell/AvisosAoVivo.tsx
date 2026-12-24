@@ -10,18 +10,20 @@ import { useRouter } from 'next/navigation'
 import { X } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase'
-import { listarNotificacoes, marcarNotificacao, estiloDaNotificacao, avisarMudanca, EVENTO_NOTIFICACOES } from '@/lib/notificacoes'
+import { listarNotificacoes, marcarNotificacao, estiloDaNotificacao, avisarMudanca, chamadaResolvida, EVENTO_NOTIFICACOES } from '@/lib/notificacoes'
 import { EVENTO_AVISO, type AvisoTela } from '@/lib/atendimento/cliente'
 
 const TIPOS_COM_AVISO = new Set(['saida_recepcao', 'triagem_urgente', 'paciente_chamado', 'atraso_medico', 'formulario_preenchido', 'confirmacao_recusada', 'reagendamento_solicitado', 'lista_espera_agendado', 'consulta_iniciando'])
 const FIXOS = new Set(['saida_recepcao', 'triagem_urgente', 'paciente_chamado'])
 const CHAVE_VISTOS = 'c360-avisos-vistos'
+const CHAMADA_VALE = 2 * 3600_000   // chamada de mais de 2 h atrás não aparece ao abrir a tela
 
 export function AvisosAoVivo() {
   const router = useRouter()
   const [avisos, setAvisos] = useState<AvisoTela[]>([])
   const vistos = useRef<Set<string>>(new Set())
   const primeira = useRef(true)
+  const chamadas = useRef<Map<string, string>>(new Map())   // id do aviso "Chamar Fulano" na tela → quando foi criado
 
   const mostrar = useCallback((a: AvisoTela) => {
     if (vistos.current.has(a.id)) return
@@ -35,16 +37,25 @@ export function AvisosAoVivo() {
   const verificar = useCallback(async () => {
     try {
       const pg = await listarNotificacoes({ filtro: 'nao_lidas', limite: 8 })
+      const resolvidas = Array.from(chamadas.current).filter(([id, em]) => chamadaResolvida(id, em, pg)).map(([id]) => id)
+      if (resolvidas.length) {
+        resolvidas.forEach(id => chamadas.current.delete(id))
+        setAvisos(l => l.filter(x => !resolvidas.includes(x.id)))
+      }
       const novos = pg.itens.filter(n => !vistos.current.has(n.id))
       if (primeira.current) {
-        // Na abertura não "dispara" o que já estava lá — só os de saída ainda pendentes
-        novos.forEach(n => { if (n.tipo !== 'saida_recepcao') vistos.current.add(n.id) })
+        // Na abertura não "dispara" o que já estava lá — só saída e chamada ainda pendentes
+        const pendente = (n: typeof novos[number]) => n.tipo === 'saida_recepcao' || (n.tipo === 'paciente_chamado' && Date.now() - new Date(n.criada_em).getTime() < CHAMADA_VALE)
+        novos.forEach(n => { if (!pendente(n)) vistos.current.add(n.id) })
         primeira.current = false
       }
       // "Chamar Fulano" é para a recepção: quem chamou (médico que também administra) não precisa ver o próprio aviso
       const eu = (() => { try { return JSON.parse(localStorage.getItem('medico') || 'null')?.id } catch { return null } })()
       novos.filter(n => !vistos.current.has(n.id) && TIPOS_COM_AVISO.has(n.tipo || '') && !(n.tipo === 'paciente_chamado' && n.medico_id === eu)).reverse()
-        .forEach(n => mostrar({ id: n.id, tipo: n.tipo, titulo: n.titulo, descricao: n.descricao, link: n.link }))
+        .forEach(n => {
+          if (n.tipo === 'paciente_chamado') chamadas.current.set(n.id, n.criada_em)
+          mostrar({ id: n.id, tipo: n.tipo, titulo: n.titulo, descricao: n.descricao, link: n.link })
+        })
     } catch {}
   }, [mostrar])
 

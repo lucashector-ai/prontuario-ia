@@ -64,7 +64,7 @@ export function VisaoClinica({ topo }: { topo?: React.ReactNode }) {
 
   const carregando = !dados
   const atendidos = linhas.filter(l => l.atendido).length, faltas = linhas.filter(l => l.faltou).length
-  const abertas = linhas.filter(l => l.grupo === 'por_atender'), naClinica = abertas.filter(l => l.atendimento).length, vaoChegar = abertas.length - naClinica
+  const abertas = linhas.filter(l => l.grupo === 'por_atender'), naClinica = abertas.filter(l => l.atendimento).length, vaoChegar = abertas.filter(l => !l.atendimento && l.situacao.texto !== 'Avisou que não vem').length
   const semResposta = linhas.filter(l => l.situacao.texto === 'Não chegou').length
   const p = dados?.pendencias, m = dados?.mes
   const amanha = new Date(new Date(hojeSP() + 'T12:00:00Z').getTime() + 864e5).toISOString().slice(0, 10)

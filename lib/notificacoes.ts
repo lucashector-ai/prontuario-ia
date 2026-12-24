@@ -106,6 +106,15 @@ export async function marcarTodasLidas() {
   await fetch('/api/notificacoes-sofia', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ todas: true }) })
 }
 
+/**
+ * "Chamar Fulano" já resolvido (alguém leu ou o paciente entrou) não pode continuar na tela da recepção.
+ * `criadaEm` é a data do aviso; se ele é mais antigo que a página lida, não dá para saber: fica.
+ */
+export function chamadaResolvida(id: string, criadaEm: string | undefined, pg: PaginaNotificacoes): boolean {
+  if (!criadaEm || pg.itens.some(n => n.id === id)) return false
+  return !pg.temMais || (!!pg.cursor && criadaEm > pg.cursor)
+}
+
 /** Avisa outras partes da tela (sino ↔ central) que o estado mudou. */
 export const EVENTO_NOTIFICACOES = 'c360:notificacoes'
 export const avisarMudanca = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_NOTIFICACOES)) }

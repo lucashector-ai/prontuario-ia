@@ -26,6 +26,8 @@ const RECURSOS: { peca: keyof Pecas; label: string; descricao: string; ligou: st
   { peca: 'avisos', label: 'Avisar a vez pelo WhatsApp', descricao: 'O paciente recebe “você é o próximo” e “é a sua vez”. Precisa do WhatsApp conectado.', ligou: 'Avisos ligados', desligou: 'Avisos desligados' },
 ]
 
+const TODAS: Pecas = { senha: true, tv: true, totem: true, triagem: true, avisos: true }
+
 export default function ConfigAtendimento() {
   const [config, setConfig] = useState<Config | null>(null)
   const [erro, setErro] = useState<{ msg: string; migration: boolean } | null>(null)
@@ -56,14 +58,14 @@ export default function ConfigAtendimento() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 920 }}>
-      <Painel titulo="Recepção" descricao="Do jeito mais simples, a recepção confirma a chegada, o médico vê a fila e avisa quem é o próximo. O resto é opcional: ligue só o que a clínica usa.">
+      {!config.pecas_da_sala && <Painel titulo="Recepção" descricao="Do jeito mais simples, a recepção confirma a chegada, o médico vê a fila e avisa quem é o próximo. O resto é opcional: ligue só o que a clínica usa.">
         <div style={{ display: 'grid', gap: 18 }}>
           {RECURSOS.map(r => <Switch key={r.peca} checked={config.pecas[r.peca]} disabled={mudando} onChange={v => mudarPeca(r, v)} label={r.label} descricao={r.descricao} />)}
         </div>
-      </Painel>
+      </Painel>}
 
-      {config.setores.length === 0 ? <ConfigInicial telas={config.pecas.tv || config.pecas.totem} onCriar={recarregar} /> : config.setores.map(s => (
-        <CartaoSetor key={s.id} setor={s} pecas={config.pecas} varias={config.setores.length > 1} consultorios={config.consultorios.filter(c => c.setor_id === s.id)} salvar={salvar} recarregar={recarregar} />
+      {config.setores.length === 0 ? <ConfigInicial telas={config.pecas_da_sala || config.pecas.tv || config.pecas.totem} onCriar={recarregar} /> : config.setores.map(s => (
+        <CartaoSetor key={s.id} setor={s} pecas={config.pecas_da_sala ? TODAS : config.pecas} varias={config.pecas_da_sala || config.setores.length > 1} consultorios={config.consultorios.filter(c => c.setor_id === s.id)} salvar={salvar} recarregar={recarregar} />
       ))}
 
       {config.setores.length > 0 && (
