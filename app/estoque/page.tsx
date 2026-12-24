@@ -11,6 +11,7 @@ import { usePageHeader } from '@/components/shell/header-context'
 import { AcoesDoCabecalho, Badge, Button, Card, Chip, Drawer, EmptyState, Field, Icon, IconButton, Input, Modal, SearchInput, Select, Tabs, type BadgeTone } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { ehDemo, avisoDemo } from '@/lib/demo'
+import { copiarTexto } from '@/lib/copiar'
 import { alertasDoItem, sugestaoReposicao, type Alerta } from '@/lib/estoque/calculos'
 
 type Lote = { id: string; lote: string | null; validade: string | null; saldo: number }
@@ -254,7 +255,7 @@ function AbaReposicao({ itens, demo }: { itens: Item[]; demo: boolean }) {
   const texto = useMemo(() => (lista || []).map(r => `${r.nome}: ${q(r.sugerido)} ${r.unidade}`).join('\n'), [lista])
   if (!lista) return <Card padding={0}><div style={{ paddingTop: 16 }}><Esqueleto linhas={4} /></div></Card>
   if (!lista.length) return <Card><EmptyState icon={ClipboardCheck} titulo="Nada para comprar agora" descricao="O estoque cobre o uso dos próximos 30 dias e a agenda dos próximos 14." /></Card>
-  const copiar = () => navigator.clipboard?.writeText('Pedido de compra\n' + texto).then(() => notificar('Lista copiada. Cole na conversa com o fornecedor'), () => notificar('O navegador não deixou copiar. Baixe a planilha.', 'erro'))
+  const copiar = () => copiarTexto('Pedido de compra\n' + texto, 'Lista copiada. Cole na conversa com o fornecedor', 'O navegador não deixou copiar. Baixe a planilha.')
   return (
     <Card padding={0}>
       <div className="gc-barra">

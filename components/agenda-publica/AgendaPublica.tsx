@@ -134,6 +134,10 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
 
   useEffect(() => { carregarPerfil() }, [carregarPerfil])
 
+  // Buscar de novo não tira a pessoa do dia que ela escolheu
+  const manterDia = useRef<string | null>(null)
+  const tentarDeNovo = () => { manterDia.current = data; setTentativa(t => t + 1) }
+
   // Dias com vaga no mês; já deixa escolhido o primeiro, para o paciente ver horários de cara
   useEffect(() => {
     if (!medico) return
@@ -144,8 +148,9 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
     const receber = (d: Record<string, number>) => {
       if (!vivo) return
       const hoje = dataLocal(new Date())
+      const escolhido = manterDia.current; manterDia.current = null
       setDisponibilidade(d)
-      setData(Object.keys(d).filter(k => k >= hoje && d[k] > 0).sort()[0] || null)
+      setData(escolhido && d[escolhido] > 0 ? escolhido : Object.keys(d).filter(k => k >= hoje && d[k] > 0).sort()[0] || null)
     }
     if (ehDemo()) { receber(mesDemo(mes.ano, mes.mes)); return }
     fetch(`/api/agenda-publica/slots?medico=${encodeURIComponent(medicoSlug)}&mes=${mes.ano}-${String(mes.mes).padStart(2, '0')}`)
@@ -194,7 +199,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
       } else if (res.status === 409) {
         notificar('Esse horário acabou de ser ocupado. Escolha outro.', 'erro')
         setHorario(null)
-        setTentativa(t => t + 1)
+        tentarDeNovo()
       } else {
         notificar('Não foi possível marcar. Tente de novo ou fale com a clínica.', 'erro')
       }
@@ -293,7 +298,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
             <div style={{ marginTop: 16 }}>
               {falhaMes || falhaSlots ? (
                 <EmptyState icon={CircleAlert} titulo="Os horários não carregaram" descricao="Confira a internet e tente de novo."
-                  acao={<Button variant="secondary" onClick={() => setTentativa(t => t + 1)}>Tentar de novo</Button>} />
+                  acao={<Button variant="secondary" onClick={tentarDeNovo}>Tentar de novo</Button>} />
               ) : vazio ? (
                 <EmptyState icon={CalendarDays} titulo={`Nenhum horário livre em ${MESES[mes.mes - 1].toLowerCase()}`} descricao="Veja se há vaga no mês seguinte."
                   acao={<Button variant="secondary" onClick={() => mudarMes(1)}>Ver próximo mês</Button>} />

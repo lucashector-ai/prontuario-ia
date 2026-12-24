@@ -298,7 +298,7 @@ export default function ChatAssistente({
             </div>
           ) : vazio ? (
             <div className="iac-vazio">
-              <h2>O que você quer saber, {primeiroNome(nomeMedico)}?</h2>
+              <h2>O que você quer saber{nomeMedico.trim() ? `, ${primeiroNome(nomeMedico)}` : ''}?</h2>
               <p>Pergunte sobre remédios, condutas, exames ou diagnóstico diferencial. Você também pode anexar um exame.</p>
               {SUGESTOES.map(s => <button key={s} type="button" onClick={() => enviar(s)}>{s}</button>)}
             </div>

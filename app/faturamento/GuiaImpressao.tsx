@@ -85,7 +85,7 @@ export function GuiaImpressao({ guia: g, operadora: op }: { guia: Guia; operador
       <div className="tg-sec">Dados do atendimento / procedimento realizado</div>
       <div className="tg-linha">
         <Campo n={17} rotulo="Indicação de acidente" valor={`${g.indicacao_acidente || '9'} - ${INDICACAO_ACIDENTE[g.indicacao_acidente || '9']}`} flex={1.4} />
-        <Campo n={18} rotulo="Data do atendimento" valor={dataBR(g.data_atendimento)} />
+        <Campo n={18} rotulo="Data do atendimento" valor={dataBR(g.data_atendimento, '')} />
         {consulta
           ? <Campo n={19} rotulo="Tipo de consulta" valor={`${g.tipo_consulta || '1'} - ${TIPOS_CONSULTA[g.tipo_consulta || '1']}`} flex={1.4} />
           : <Campo n={19} rotulo="Tipo de atendimento" valor={`${g.tipo_atendimento || '05'} - ${TIPOS_ATENDIMENTO[g.tipo_atendimento || '05'] || ''}`} flex={1.4} />}
@@ -104,7 +104,7 @@ export function GuiaImpressao({ guia: g, operadora: op }: { guia: Guia; operador
           <tbody>
             {g.procedimentos.map((x, i) => (
               <tr key={i}>
-                <td>{i + 1}</td><td>{dataBR(g.data_atendimento)}</td><td>22</td><td>{x.codigo_tuss}</td><td>{x.descricao}</td>
+                <td>{i + 1}</td><td>{dataBR(g.data_atendimento, '')}</td><td>22</td><td>{x.codigo_tuss}</td><td>{x.descricao}</td>
                 <td>{x.quantidade}</td><td>{brl(x.valor_unitario)}</td><td>{brl(x.quantidade * x.valor_unitario)}</td>
               </tr>
             ))}

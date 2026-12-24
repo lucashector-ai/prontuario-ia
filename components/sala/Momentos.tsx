@@ -2,7 +2,7 @@
 /** Telas azuis curtas da sala: abrindo, sem acesso e fim da consulta para o paciente. */
 import { AcaoAzul, ColunaAzul, OpcaoAzul, TelaAzul, TituloAzul } from '@/components/azul'
 import { FileText, RotateCw, Video } from '@/components/icones'
-import { primeiroNome } from './regras'
+import { anexoSeguro, primeiroNome } from './regras'
 import type { Anexo } from './tipos'
 
 export const CarregandoSala = () => (
@@ -19,6 +19,7 @@ export function ErroSala({ titulo, texto, onTentar }: { titulo: string; texto: s
 }
 
 export function baixarAnexo(a: Pick<Anexo, 'url' | 'nome'>) {
+  if (!anexoSeguro(a.url)) return
   const link = document.createElement('a')
   link.href = a.url; link.download = a.nome || 'arquivo'
   document.body.appendChild(link); link.click(); document.body.removeChild(link)

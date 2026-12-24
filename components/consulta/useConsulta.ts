@@ -35,15 +35,16 @@ const VAZIO = /^\s*(n[ãa]o (foi )?(mencionad|citad|informad|relatad)[oa]s?.*)?$
 /** A IA escreveu algo nesta parte? ("Não mencionado na consulta" não conta.) */
 export const temConteudo = (t?: string | null) => !VAZIO.test(t || '')
 
-type Guardado = { transcricao?: string; prontuario?: Prontuario | null; consultaId?: string | null; assinatura?: Assinatura; assinadoEm?: string | null }
+type Guardado = { transcricao?: string; prontuario?: Prontuario | null; consultaId?: string | null; assinatura?: Assinatura; assinadoEm?: string | null; editado?: boolean }
 const CHAVE = (id: string) => 'c360-consulta-' + id
 export function lerGuardado(id: string): Guardado | null {
   try { return JSON.parse(sessionStorage.getItem(CHAVE(id)) || 'null') } catch { return null }
 }
 const lerInicial = (chave?: string) => (chave && typeof window !== 'undefined' ? lerGuardado(chave) : null)
 
-export function useConsulta({ medicoId, pacienteId, chave, modelo, salvar: guarda = true }: {
+export function useConsulta({ medicoId, pacienteId, especialidade, chave, modelo, salvar: guarda = true }: {
   medicoId?: string | null; pacienteId?: string | null
+  especialidade?: string | null        // a IA usa os termos da área de quem atende
   chave?: string                       // guarda o andamento neste navegador (consultório)
   modelo?: ModeloProntuario | null
   salvar?: boolean                     // false: não grava em consultas
@@ -61,7 +62,7 @@ export function useConsulta({ medicoId, pacienteId, chave, modelo, salvar: guard
   const [gravada, setGravada] = useState(false)
   const [erroMsg, setErroMsg] = useState('A consulta parou antes de o prontuário ficar pronto.')   // só aparece se voltou no meio
   const [autorizou, setAutorizou] = useState(false)              // consentimento para gravar (LGPD)
-  const [editado, setEditado] = useState(false)
+  const [editado, setEditado] = useState(!!inicial?.editado)
   const [salvando, setSalvando] = useState(false)
   const [falhou, setFalhou] = useState('')                       // última gravação não entrou
   const [assinando, setAssinando] = useState(false)
@@ -84,7 +85,11 @@ export function useConsulta({ medicoId, pacienteId, chave, modelo, salvar: guard
   const nivelAtual = useRef(0); nivelAtual.current = g.nivel
   const nivel = useCallback(() => nivelAtual.current, [])
 
+  // Rascunho sendo criado agora: salvar e assinar esperam por ele em vez de criar outro.
+  // `rodada` muda quando a tela troca de consulta; o que chegar da anterior não entra na nova.
+  const criando = useRef<Promise<string | null> | null>(null), rodada = useRef(0)
   const zerar = () => {
+    rodada.current++; criando.current = null; setSalvando(false)
     g.limpar(); pararDemo.current?.(); pararDemo.current = null; setOuvindoDemo(false); setPausaDemo(false)
     setTranscricao(''); setProntuario(null); setConsultaId(null); setAssinatura(null); setAssinadoEm(null); setDono(null)
     setSegundos(0); setGravada(false); setErroMsg(''); setEditado(false); setFalhou(''); setProntas(null); auditada.current = false
@@ -128,7 +133,7 @@ export function useConsulta({ medicoId, pacienteId, chave, modelo, salvar: guard
       else {
         const r = await fetch('/api/estruturar', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ transcricao: texto, origem: daGravacao ? 'gravado' : 'digitado', ao_vivo: daGravacao && lerAoVivo(), ...(modelo ? { modelo: modeloParaRequisicao(modelo) } : {}) }),
+          body: JSON.stringify({ transcricao: texto, origem: daGravacao ? 'gravado' : 'digitado', ao_vivo: daGravacao && lerAoVivo(), especialidade: especialidade || '', ...(modelo ? { modelo: modeloParaRequisicao(modelo) } : {}) }),
         })
         const d = await r.json().catch(() => null)
         if (!d?.prontuario) throw new Error(d?.error || 'A IA não respondeu. Tente de novo em instantes.')
@@ -153,9 +158,16 @@ export function useConsulta({ medicoId, pacienteId, chave, modelo, salvar: guard
 
   // ── Rascunho ──
   const auditada = useRef(false)
-  const criar = async (p: Prontuario, texto: string, daGravacao: boolean): Promise<string | null> => {
+  const criar = (p: Prontuario, texto: string, daGravacao: boolean): Promise<string | null> => {
+    if (criando.current) return criando.current
+    const pedido = gravarNovo(p, texto, daGravacao).finally(() => { if (criando.current === pedido) criando.current = null })
+    criando.current = pedido
+    return pedido
+  }
+  const gravarNovo = async (p: Prontuario, texto: string, daGravacao: boolean): Promise<string | null> => {
     if (demo) { setConsultaId('demo-consulta'); setAssinatura('rascunho'); avisoDemo('Prontuário de exemplo. Na demonstração, nada é gravado.'); return 'demo-consulta' }
     if (!medicoId) return null
+    const minha = rodada.current
     setSalvando(true)
     try {
       const r = await fetch('/api/consultas', {
@@ -164,13 +176,14 @@ export function useConsulta({ medicoId, pacienteId, chave, modelo, salvar: guard
       })
       const d = await r.json().catch(() => null)
       if (!d?.id) throw new Error(d?.error)
-      setConsultaId(d.id); setAssinatura('rascunho'); setFalhou('')
+      if (rodada.current === minha) { setConsultaId(d.id); setAssinatura('rascunho'); setFalhou('') }
       registrarAcesso({ acao: 'editou', recurso: 'consulta', recursoId: d.id, pacienteId: pacienteId || null, detalhes: { criada: true } })
       return d.id
     } catch (e: any) {
       const m = e?.message && !/fetch/i.test(e.message) ? e.message : 'Confira a conexão.'
-      setFalhou(`O rascunho não foi salvo. ${m}`); return null
-    } finally { setSalvando(false) }
+      if (rodada.current === minha) setFalhou(`O rascunho não foi salvo. ${m}`)
+      return null
+    } finally { if (rodada.current === minha) setSalvando(false) }
   }
 
   // Uma gravação de cada vez, na ordem: um salvamento atrasado não passa por cima do mais novo
@@ -188,16 +201,23 @@ export function useConsulta({ medicoId, pacienteId, chave, modelo, salvar: guard
   /** Salva o que está na tela. Devolve o id da consulta, ou null se não deu. */
   const salvar = async (): Promise<string | null> => {
     if (!prontuario || !guarda) return null
-    if (!consultaId) { const id = await criar(prontuario, transcricao, gravada); if (id) setEditado(false); return id }
-    if (!editado) return consultaId
     const versao = edicao.current
+    let id = consultaId
+    if (!id) {
+      const emCurso = criando.current
+      id = await (emCurso || criar(prontuario, transcricao, gravada))
+      if (!id) return null
+      // Quem acabou de criar já mandou o texto desta tela; quem esperou ainda manda as edições
+      if (!emCurso) { if (edicao.current === versao) setEditado(false); return id }
+    }
+    if (!editado) return id
     setSalvando(true)
     try {
-      await enviar(consultaId, textoParaSalvar(prontuario))
+      await enviar(id, textoParaSalvar(prontuario))
       if (edicao.current === versao) setEditado(false)
       setFalhou('')
-      if (!auditada.current) { auditada.current = true; registrarAcesso({ acao: 'editou', recurso: 'consulta', recursoId: consultaId, pacienteId: pacienteId || null }) }
-      return consultaId
+      if (!auditada.current) { auditada.current = true; registrarAcesso({ acao: 'editou', recurso: 'consulta', recursoId: id, pacienteId: pacienteId || null }) }
+      return id
     } catch (e: any) { setFalhou(e.message); return null }
     finally { setSalvando(false) }
   }
@@ -209,8 +229,12 @@ export function useConsulta({ medicoId, pacienteId, chave, modelo, salvar: guard
     const t = setTimeout(() => { salvarAgora.current() }, 1200)
     return () => clearTimeout(t)
   }, [pendente, prontuario])
-  const pendenteAgora = useRef(false); pendenteAgora.current = pendente
-  useEffect(() => () => { if (pendenteAgora.current) salvarAgora.current() }, [])
+  const sair = useRef<() => void>(() => {})
+  sair.current = () => {
+    if (!pendente && !(editado && criando.current)) return
+    salvarAgora.current().then(id => { if (!id) notificar('As últimas mudanças do prontuário não foram salvas. Abra a consulta e confira.', 'erro') })
+  }
+  useEffect(() => () => sair.current(), [])
 
   const assinar = async (): Promise<boolean> => {
     if (!prontuario || assinando) return false
@@ -231,6 +255,7 @@ export function useConsulta({ medicoId, pacienteId, chave, modelo, salvar: guard
     const data = typeof alvo !== 'string' ? alvo : demo ? consultasDoDemo().find(c => c.id === alvo) || null
       : (await supabase.from('consultas').select('*').eq('id', alvo).maybeSingle()).data as any
     if (!data) return null
+    rodada.current++; criando.current = null
     setProntuario(data); setTranscricao(data.transcricao || ''); setConsultaId(data.id); setDono(data.medico_id)
     setAssinatura(data.assinatura ?? null); setAssinadoEm(data.assinado_em || null); setEditado(false); setEstado('pronto')
     return data
@@ -241,9 +266,9 @@ export function useConsulta({ medicoId, pacienteId, chave, modelo, salvar: guard
     if (!chave) return
     try {
       if (!transcricao && !prontuario) sessionStorage.removeItem(CHAVE(chave))
-      else sessionStorage.setItem(CHAVE(chave), JSON.stringify({ transcricao, prontuario, consultaId, assinatura, assinadoEm } satisfies Guardado))
+      else sessionStorage.setItem(CHAVE(chave), JSON.stringify({ transcricao, prontuario, consultaId, assinatura, assinadoEm, editado } satisfies Guardado))
     } catch {}
-  }, [chave, transcricao, prontuario, consultaId, assinatura, assinadoEm])
+  }, [chave, transcricao, prontuario, consultaId, assinatura, assinadoEm, editado])
   const arriscado = !demo && (estado === 'ouvindo' || estado === 'escrevendo' || (guarda && estado === 'pronto' && !consultaId) || pendente)
   useEffect(() => {
     if (!arriscado) return

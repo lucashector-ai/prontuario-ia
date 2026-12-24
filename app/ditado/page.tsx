@@ -5,15 +5,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Copy, Mic, RotateCcw } from '@/components/icones'
 import { AcoesDoCabecalho, Button, Card, IconButton, Tabs, Textarea } from '@/components/ui'
-import { confirmar, notificar } from '@/components/ui/dialogos'
+import { confirmar } from '@/components/ui/dialogos'
 import { usePageHeader } from '@/components/shell/header-context'
 import { ProntuarioCard } from '@/components/ProntuarioCard'
 import { ConsultaAzul } from '@/components/consulta/TelasAzuis'
 import { PARTES, temConteudo, useConsulta } from '@/components/consulta/useConsulta'
+import { copiarTexto as copiar } from '@/lib/copiar'
 import { comDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 
-const copiar = (texto: string, aviso: string) => navigator.clipboard.writeText(texto).then(() => notificar(aviso))
-  .catch(() => notificar('O navegador não deixou copiar. Selecione o texto e copie.', 'erro'))
 
 export default function Ditado() {
   usePageHeader('Ditado', 'Fale à vontade, a IA organiza o texto')
@@ -21,7 +20,7 @@ export default function Ditado() {
   const [medico, setMedico] = useState<any>(null)
   const [aba, setAba] = useState('organizado')
   const [texto, setTexto] = useState('')
-  const c = useConsulta({ medicoId: medico?.id, salvar: false })
+  const c = useConsulta({ medicoId: medico?.id, especialidade: medico?.especialidade, salvar: false })
 
   useEffect(() => {
     if (ehDemo()) { setMedico(MEDICO_DEMO); return }
@@ -78,7 +77,7 @@ export default function Ditado() {
             </>}
           </Card>
         )}
-        {c.estado === 'inicio' && (
+        {(c.estado === 'inicio' || c.estado === 'erro') && (
           <Card padding={24}>
             <h2>Ou escreva</h2>
             <Textarea aria-label="Relato da consulta" value={texto} onChange={e => setTexto(e.target.value)} rows={8} placeholder="Escreva ou cole o relato. A IA separa a queixa, o exame, a avaliação e a conduta." style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6 }} />

@@ -1,13 +1,15 @@
 'use client'
+import { COLUNAS_MEDICO } from '@/lib/medico-colunas'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import type { LucideIcon } from '@/components/icones'
 import { CalendarPlus, Check, ChevronDown, Copy, FileText, Link2, MessageCircle, PhoneOff, Video, VideoOff, Zap } from '@/components/icones'
 import { supabase } from '@/lib/supabase'
 import { usePageHeader } from '@/components/shell/header-context'
-import { AcoesDoCabecalho, Badge, Button, Card, EmptyState, Icon, IconButton, Input } from '@/components/ui'
+import { AcoesDoCabecalho, Badge, Button, Card, EmptyState, Icon, IconButton, Input, type BadgeTone } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { textoConvite } from '@/components/sala/regras'
+import { copiarTexto } from '@/lib/copiar'
 import { avisoDemo, comDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { PACIENTES_DEMO } from '@/lib/demo-dados'
 
@@ -54,6 +56,12 @@ function quandoEntra(iso: string) {
   return `Entra ${/^(Hoje|Amanhã)/.test(dia) ? dia.toLowerCase() : `em ${dia.toLowerCase()},`} às ${hora(iso)}`
 }
 
+const SELOS: Record<string, [string, BadgeTone]> = { confirmado: ['Confirmada', 'success'], realizado: ['Realizada', 'neutral'], faltou: ['Faltou', 'danger'] }
+function SeloDaAgenda({ status }: { status: string }) {
+  const [texto, tom] = SELOS[status] || ['A confirmar', 'warning']
+  return <Badge tone={tom} dot>{texto}</Badge>
+}
+
 export default function Teleconsulta() {
   const router = useRouter()
   const [medico, setMedico] = useState<any>(null)
@@ -88,7 +96,7 @@ export default function Teleconsulta() {
         if (!admin.clinica_id) { router.push('/admin'); return }
         // Busca primeiro medico ativo da clinica
         const { data: primeiroMedico } = await supabase
-          .from('medicos').select('*')
+          .from('medicos').select(COLUNAS_MEDICO)
           .eq('clinica_id', admin.clinica_id).eq('cargo', 'medico').eq('ativo', true)
           .order('criado_em', { ascending: true }).limit(1).maybeSingle()
         if (!primeiroMedico) { setSemMedico(true); return }
@@ -133,10 +141,9 @@ export default function Teleconsulta() {
       body: JSON.stringify({ medico_id: medico.id, titulo: 'Consulta - ' + cod })
     }).then(r => r.json()).catch(() => ({}))
     if (d.teleconsulta) {
-      navigator.clipboard.writeText(linkSala(d.teleconsulta.sala_id)).catch(() => {})
       await carregar(medico.id)
       if (abrir) window.open('/sala/' + d.teleconsulta.sala_id, '_blank')
-      notificar(abrir ? 'Sala criada e link copiado' : 'Link copiado. Agora é só enviar ao paciente')
+      await copiarTexto(linkSala(d.teleconsulta.sala_id), abrir ? 'Sala criada e link copiado' : 'Link copiado. Agora é só enviar ao paciente', 'A sala foi criada, mas o link não foi copiado. Copie pela lista de salas.')
     } else {
       notificar('A sala não foi criada. Confira a internet e tente de novo.', 'erro')
     }
@@ -155,8 +162,7 @@ export default function Teleconsulta() {
 
   const copiar = (link: string) => {
     const completo = link.startsWith('/') ? window.location.origin + link : link
-    navigator.clipboard.writeText(completo).then(() => { setCopiado(link); setTimeout(() => setCopiado(null), 2000) })
-      .catch(() => notificar('Não foi possível copiar o link neste navegador.', 'erro'))
+    copiarTexto(completo, 'Link copiado', 'Não foi possível copiar o link neste navegador.').then(ok => { if (ok) { setCopiado(link); setTimeout(() => setCopiado(null), 2000) } })
   }
 
   const enviarWpp = async (pac: { telefone?: string } | undefined, link: string) => {
@@ -171,8 +177,7 @@ export default function Teleconsulta() {
       if (r?.ok && !d.error) notificar('Convite enviado no WhatsApp')
       else notificar('O WhatsApp não enviou. Copie o link e mande para o paciente.', 'erro')
     } else {
-      navigator.clipboard.writeText(msgTxt).catch(() => {})
-      notificar('Paciente sem telefone. A mensagem foi copiada para você enviar.', 'info')
+      await copiarTexto(msgTxt, 'Paciente sem telefone. A mensagem foi copiada para você enviar.', 'Paciente sem telefone, e o navegador não deixou copiar a mensagem.')
     }
   }
 
@@ -303,7 +308,7 @@ export default function Teleconsulta() {
             : !agendadas.length ? <p className="tele-vazio">Nenhuma teleconsulta nos próximos dias.</p>
             : <ul className="tele-lista">{agendadas.map(a => (
               <li key={a.id}>
-                <span className="nome"><b>{a.pacientes?.nome || 'Paciente'}</b><span className="quando"><small>{rotuloDia(a.data_hora)}, {hora(a.data_hora)}</small>{a.status === 'confirmado' ? <Badge tone="success" dot>Confirmada</Badge> : <Badge tone="warning" dot>A confirmar</Badge>}</span></span>
+                <span className="nome"><b>{a.pacientes?.nome || 'Paciente'}</b><span className="quando"><small>{rotuloDia(a.data_hora)}, {hora(a.data_hora)}</small><SeloDaAgenda status={a.status} /></span></span>
                 <IconButton icon={copiado === a.meet_link ? Check : Copy} title="Copiar link" aria-label={copiado === a.meet_link ? 'Link copiado' : `Copiar link de ${a.pacientes?.nome || 'paciente'}`} onClick={() => copiar(a.meet_link)} />
                 <IconButton icon={Video} title="Abrir a sala" aria-label={`Abrir a sala de ${a.pacientes?.nome || 'paciente'}`} onClick={() => abrirSala(a.meet_link)} />
               </li>
@@ -318,7 +323,6 @@ export default function Teleconsulta() {
           <p className="tele-vazio" style={{ marginTop: 12 }}>O paciente entra pelo link, no celular ou no computador, sem instalar nada.</p>
         </Card>
       </div>
-      <span className="sr-only" role="status">{copiado ? 'Link copiado' : ''}</span>
     </div>
   )
 }

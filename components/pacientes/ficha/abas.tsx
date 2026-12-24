@@ -130,8 +130,8 @@ export function Prescricoes({ lista }: { lista: any[] }) {
 
 const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export function AbaFinanceiro({ comandas, carregando, onNova, onAbrir }: { comandas: any[]; carregando: boolean; onNova: () => void; onAbrir: (id: string) => void }) {
-  const soma = (l: any[]) => l.reduce((t, c) => t + Number(c.total_liquido || c.total || 0), 0)
-  const fechadas = comandas.filter(c => c.status === 'fechada'), pago = soma(fechadas)
+  const soma = (l: any[]) => l.reduce((t, c) => t + Number(c.valor_final || c.valor_total || 0), 0)
+  const fechadas = comandas.filter(c => c.status === 'fechada' || c.status === 'paga'), pago = soma(fechadas)
   return (
     <div className="gc-coluna">
       <Numeros itens={[{ rotulo: 'Total pago', valor: reais(pago) }, { rotulo: 'Em aberto', valor: reais(soma(comandas.filter(c => c.status === 'aberta'))) }, { rotulo: 'Comandas', valor: comandas.length }, { rotulo: 'Valor médio', valor: reais(fechadas.length ? pago / fechadas.length : 0) }]} />

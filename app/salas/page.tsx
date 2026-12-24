@@ -3,7 +3,7 @@
  * Salas do dia: uma coluna para cada sala e equipamento (agendamentos e manutenções).
  * Para a recepção encaixar e a enfermagem preparar salas e equipamentos.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, DoorOpen, Settings2 } from '@/components/icones'
 import { usePageHeader } from '@/components/shell/header-context'
@@ -46,19 +46,21 @@ export default function SalasDoDia() {
   const [dia, setDia] = useState(diaSP())
   const [d, setD] = useState<Dados | null>(null)
   const [erro, setErro] = useState(false)
+  const diaAtual = useRef(dia); diaAtual.current = dia
 
   const carregar = useCallback(async () => {
     if (ehDemo()) { setD(demoDados(dia)); return }
     try {
       const r = await fetch('/api/salas?dia=' + dia)
       if (!r.ok) throw new Error()
-      setD(await r.json()); setErro(false)
-    } catch { setErro(true) }
+      const dados = await r.json()
+      if (diaAtual.current === dia) { setD(dados); setErro(false) }   // a resposta de outro dia chegou tarde
+    } catch { if (diaAtual.current === dia) setErro(true) }
   }, [dia])
   useEffect(() => { carregar() }, [carregar])
   useEffect(() => { const t = setInterval(carregar, 60000); return () => clearInterval(t) }, [carregar])
 
-  const andar = (n: number) => { setD(null); const x = new Date(dia + 'T12:00:00'); x.setDate(x.getDate() + n); setDia(x.toLocaleDateString('en-CA')) }
+  const andar = (n: number) => { setD(null); setErro(false); const x = new Date(dia + 'T12:00:00'); x.setDate(x.getDate() + n); setDia(x.toLocaleDateString('en-CA')) }
   const linhas = useMemo(() => d ? [
     ...d.salas.filter(s => s.ativo).map(s => ({ id: s.id, nome: s.nome, sub: s.descricao_local, reservas: d.reservas.filter(r => r.consultorio_id === s.id) })),
     ...d.equipamentos.filter(e => e.ativo).map(e => ({ id: e.id, nome: e.nome, sub: e.consultorio_id ? d.salas.find(s => s.id === e.consultorio_id)?.nome || null : 'Muda de sala', reservas: d.reservas.filter(r => r.equipamento_id === e.id) })),
@@ -79,7 +81,7 @@ export default function SalasDoDia() {
         <IconButton icon={ChevronLeft} variant="outline" onClick={() => andar(-1)} title="Dia anterior" />
         <IconButton icon={ChevronRight} variant="outline" onClick={() => andar(1)} title="Próximo dia" />
         <h2 aria-live="polite">{new Date(dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
-        {!ehHoje && <Button variant="ghost" size="sm" onClick={() => { setD(null); setDia(diaSP()) }}>Voltar para hoje</Button>}
+        {!ehHoje && <Button variant="ghost" size="sm" onClick={() => { setD(null); setErro(false); setDia(diaSP()) }}>Voltar para hoje</Button>}
         <span className="salas-legenda"><span><i />Consulta</span><span><i data-manutencao />Manutenção</span></span>
       </div>
 

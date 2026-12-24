@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { Avatar, Button, Field, Input, Textarea } from '@/components/ui'
+import { CircleAlert } from '@/components/icones'
+import { Avatar, Button, EmptyState, Field, Input, Textarea } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { Bloco, EsqueletoConfig, Painel } from '@/components/configuracoes/base'
 import { avisoDemo, comDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
@@ -28,6 +29,7 @@ export function VisaoGeral() {
   const [form, setForm] = useState<Record<CampoKey, string>>({
     nome: '', endereco: '', telefone: '', site: '', horarios: '', descricao: '',
   })
+  const [erro, setErro] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [uploadandoLogo, setUploadandoLogo] = useState(false)
   const [stats, setStats] = useState({ medicos: 0, pacientes: 0 })
@@ -54,8 +56,10 @@ export function VisaoGeral() {
   }, [router])
 
   const carregar = async (clinicaId: string) => {
+    setErro(false)
     const { data } = await supabase.from('clinicas').select('*').eq('id', clinicaId).single()
-    if (data) {
+    if (!data) { setErro(true); return }
+    {
       setClinica(data)
       setForm({
         nome: data.nome || '',
@@ -66,7 +70,7 @@ export function VisaoGeral() {
         descricao: data.descricao || '',
       })
       const [{ count: nMedicos }, { count: nPacientes }, { data: pros }] = await Promise.all([
-        supabase.from('medicos').select('*', { count: 'exact', head: true }).eq('clinica_id', clinicaId).eq('cargo', 'medico').eq('ativo', true),
+        supabase.from('medicos').select('id', { count: 'exact', head: true }).eq('clinica_id', clinicaId).eq('cargo', 'medico').eq('ativo', true),
         supabase.from('pacientes').select('*', { count: 'exact', head: true }).eq('clinica_id', clinicaId).then(r => r.error ? { count: 0 } : r),
         supabase.from('medicos').select('id, nome, especialidade, crm, foto_url, cargo').eq('clinica_id', clinicaId).eq('ativo', true).neq('cargo', 'recepcionista').order('criado_em'),
       ])
@@ -120,6 +124,12 @@ export function VisaoGeral() {
     setForm(p => ({ ...p, [key]: key === 'telefone' ? formatarTelefone(valor) : valor }))
   }
 
+  if (erro) return (
+    <Painel titulo="Dados da clínica">
+      <EmptyState icon={CircleAlert} titulo="Os dados da clínica não carregaram" descricao="Confira a conexão com a internet e tente de novo."
+        acao={<Button variant="secondary" onClick={() => carregar(medico.clinica_id || medico.id)}>Tentar de novo</Button>} />
+    </Painel>
+  )
   if (!medico || !clinica) return <Painel titulo="Dados da clínica"><EsqueletoConfig /></Painel>
 
   const desde = clinica.criado_em ? new Date(clinica.criado_em).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : ''

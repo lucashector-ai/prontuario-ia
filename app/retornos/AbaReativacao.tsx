@@ -86,7 +86,7 @@ export default function AbaReativacao({ medico, demo, onCampanhaCriada, irParaCa
           </table></div>
         )}
         {!carregando && lista.length > 0 && (
-          <div className="gc-rodape"><span aria-live="polite">{n ? `${n} de ${visiveis.length} ${n === 1 ? 'marcado' : 'marcados'}` : `${visiveis.length} ${visiveis.length === 1 ? 'paciente' : 'pacientes'}`}{visiveis.length !== comTel.length ? `, ${visiveis.length - comTel.length} sem telefone` : ''}</span>{n > 0 && <button type="button" className="gc-link" onClick={() => setSel(new Set())}>Limpar</button>}<span style={{ marginLeft: 'auto' }}>Fica de fora quem já tem consulta marcada.</span></div>
+          <div className="gc-rodape"><span aria-live="polite">{n ? `${n} de ${lista.length} ${n === 1 ? 'marcado' : 'marcados'}` : `${visiveis.length} ${visiveis.length === 1 ? 'paciente' : 'pacientes'}`}{visiveis.length !== comTel.length ? `, ${visiveis.length - comTel.length} sem telefone` : ''}</span>{n > 0 && <button type="button" className="gc-link" onClick={() => setSel(new Set())}>Limpar</button>}<span style={{ marginLeft: 'auto' }}>Fica de fora quem já tem consulta marcada.</span></div>
         )}
       </Card>
 

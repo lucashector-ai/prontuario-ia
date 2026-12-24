@@ -26,10 +26,10 @@ export function BuscaEFiltros({ f, soCanal }: { f: EstadoFiltros; soCanal?: bool
   const [aberto, setAberto] = useState(false)
   const extra = EXTRAS.find(x => x.id === f.filtro)
   const ativos = [
-    !soCanal && extra && { t: extra.label, x: () => f.setFiltro('todas') },
-    f.canal !== 'todos' && { t: CANAIS.find(k => k.id === f.canal)!.label, x: () => f.setCanal('todos') },
-    f.atendente !== 'todos' && { t: f.atendente === SEM_ATENDENTE ? 'Sem atendente' : f.atendente, x: () => f.setAtendente('todos') },
-  ].filter(Boolean) as { t: string; x: () => void }[]
+    !soCanal && extra && { k: 'situacao', t: extra.label, x: () => f.setFiltro('todas') },
+    f.canal !== 'todos' && { k: 'canal', t: CANAIS.find(k => k.id === f.canal)!.label, x: () => f.setCanal('todos') },
+    f.atendente !== 'todos' && { k: 'atendente', t: f.atendente === SEM_ATENDENTE ? 'Sem atendente' : f.atendente, x: () => f.setAtendente('todos') },
+  ].filter(Boolean) as { k: string; t: string; x: () => void }[]
   return (
     <div className="msg-busca">
       <div className="linha">
@@ -62,7 +62,7 @@ export function BuscaEFiltros({ f, soCanal }: { f: EstadoFiltros; soCanal?: bool
           </Popover>
         </span>
       </div>
-      {ativos.length > 0 && <div className="ativos">{ativos.map(a => <Chip key={a.t} ativo onClick={a.x}>{a.t}<span aria-label="Tirar filtro">×</span></Chip>)}</div>}
+      {ativos.length > 0 && <div className="ativos">{ativos.map(a => <Chip key={a.k} ativo onClick={a.x}>{a.t}<span aria-label="Tirar filtro">×</span></Chip>)}</div>}
     </div>
   )
 }

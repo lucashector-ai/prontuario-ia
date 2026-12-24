@@ -145,7 +145,7 @@ function TopoTelaCheia() {
 // Classes `atd-*`: usadas pelas abas desta área e por components/atendimento/blocos.tsx
 const CSS = `
 .atd { min-height: 100%; }
-.atd[data-cheia] { position: fixed; inset: 0; z-index: 90; overflow-y: auto; background: var(--fundo-solido); }
+.atd[data-cheia] { position: fixed; inset: 0; z-index: 70; overflow-y: auto; background: var(--fundo-solido); }
 .atd-cheia-topo { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 20px 0 24px; background: #fff; border-bottom: 1px solid var(--linha); }
 .atd-cheia-topo h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.022em; white-space: nowrap; }
 .atd-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 0 24px; }

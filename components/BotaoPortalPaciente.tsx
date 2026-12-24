@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Copy, ExternalLink, MessageCircle, Smartphone } from '@/components/icones'
 import { Button, Modal } from '@/components/ui'
+import { copiarTexto } from '@/lib/copiar'
 import { notificar } from '@/components/ui/dialogos'
 
 export function BotaoPortalPaciente({ paciente, demo }: { paciente: { id: string; nome?: string | null; telefone?: string | null }; demo?: boolean }) {
@@ -31,7 +32,7 @@ export function BotaoPortalPaciente({ paciente, demo }: { paciente: { id: string
       <Button variant="secondary" icon={Smartphone} onClick={abrir} disabled={gerando}>{gerando ? 'Gerando…' : 'Portal do paciente'}</Button>
       {link && (
         <Modal titulo="Portal do paciente" onClose={() => setLink(null)} largura={480}
-          rodape={<><Button variant="secondary" icon={Copy} onClick={() => navigator.clipboard?.writeText(link).then(() => notificar('Link copiado'), () => notificar('O navegador não deixou copiar. Selecione o link e copie.', 'erro'))}>Copiar link</Button>
+          rodape={<><Button variant="secondary" icon={Copy} onClick={() => copiarTexto(link, 'Link copiado', 'O navegador não deixou copiar. Selecione o link e copie.')}>Copiar link</Button>
             <Button icon={MessageCircle} onClick={() => window.open(whats, '_blank')}>Enviar no WhatsApp</Button></>}>
           <p style={{ fontSize: 13.5, color: 'var(--texto-2)', margin: '0 0 12px', lineHeight: 1.5 }}>
             Pelo link, {primeiro || 'o paciente'} confirma a consulta, pede para remarcar, avisa que chegou e responde os formulários, sem instalar nada. Vale por 30 dias, e cada envio renova o prazo.

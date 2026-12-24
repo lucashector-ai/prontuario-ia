@@ -5,6 +5,7 @@ import { Button, SegmentedControl } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { Bloco, Painel } from '@/components/configuracoes/base'
 import { ConfiguracaoConfirmacoes } from '@/components/confirmacoes/ConfiguracaoConfirmacoes'
+import { abrirDocumentoHtml } from '@/lib/abrir-html'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 
 type Tab = "confirmacao" | "followup" | "nps" | "relatorio" | "pdf"
@@ -45,7 +46,7 @@ export function Automacoes() {
       })
       const data = await res.json()
       if (data.error) { notificar(data.error, "erro"); return }
-      setResultado({ ...data, chave })
+      setResultado({ ...(data.relatorio ?? data), chave })
       const total = data.enviados ?? data.total ?? null
       notificar(total === null ? "Pronto" : total === 1 ? "1 mensagem enviada" : `${total} mensagens enviadas`)
     } catch {
@@ -74,19 +75,9 @@ export function Automacoes() {
     if (!medico) return
     if (ehDemo()) { avisoDemo("Demonstração: o relatório em PDF usa os dados reais da clínica."); return }
     setCarregando("pdf")
-    try {
-      const res = await fetch("/api/pdf-relatorio-mensal", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ medico_id: medico.id }),
-      })
-      if (!res.ok) { notificar((await res.json()).error || "Não foi possível gerar o relatório. Tente de novo.", "erro"); return }
-      const html = await res.text()
-      const win = window.open("", "_blank")
-      if (!win) { notificar("O navegador bloqueou a janela do relatório. Libere as janelas deste site e tente de novo.", "erro"); return }
-      win.document.write(html); win.document.close(); setTimeout(() => win.print(), 800)
+    if (await abrirDocumentoHtml("/api/pdf-relatorio-mensal", { medico_id: medico.id }, { falha: "Não foi possível gerar o relatório. Tente de novo." }))
       notificar("Relatório gerado. Na janela de impressão, escolha salvar como PDF.")
-    } catch { notificar(SEM_CONEXAO, "erro") }
-    finally { setCarregando("") }
+    setCarregando("")
   }
 
   return (

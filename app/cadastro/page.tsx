@@ -7,9 +7,10 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Network, Stethoscope, UsersTwo, Building2, Hospital } from '@/components/icones'
 import { senhaEhForte } from '@/components/SenhaStrength'
+import { notificar } from '@/components/ui/dialogos'
 import { guardarToken } from '@/lib/sessao'
 import { supabase } from '@/lib/supabase'
-import { CHAVE_PERFIL_CADASTRO } from '@/lib/onboarding'
+import { CHAVE_CONTA_NOVA, CHAVE_PERFIL_CADASTRO } from '@/lib/onboarding'
 import { TelaAzul, TituloAzul, ColunaAzul, CampoAzul, AcaoAzul, LinkAzul, AvisoAzul, OpcaoAzul, ProgressoAzul, RegrasDaSenha } from '@/components/azul'
 
 type Perfil = 'autonomo' | 'clinica' | 'rede'
@@ -79,10 +80,15 @@ export default function CadastroPage() {
       if (v.clinica) localStorage.setItem('clinica', JSON.stringify(v.clinica))
       try {
         localStorage.setItem(CHAVE_PERFIL_CADASTRO, autonomo ? 'autonomo' : 'clinica')
+        localStorage.setItem(CHAVE_CONTA_NOVA, String((daClinica ? v.admin : v.medico)?.id || ''))
         localStorage.setItem('c360-tipo-conta', perfil === 'rede' ? 'rede' : '')
       } catch {}
       const clinicaId = v.clinica?.id || v.admin?.clinica_id || v.medico?.clinica_id
-      if (form.cidade.trim() && clinicaId) await supabase.from('clinicas').update({ endereco: form.cidade.trim() }).eq('id', clinicaId)
+      if (form.cidade.trim() && clinicaId) {
+        // A conta já existe: sem a cidade dá para seguir, mas a pessoa fica sabendo
+        const { error } = await supabase.from('clinicas').update({ endereco: form.cidade.trim() }).eq('id', clinicaId)
+        if (error) notificar('A conta foi criada, mas a cidade não foi salva. Complete depois em Minha clínica.', 'erro')
+      }
       router.push('/onboarding')
     } catch (e: any) {
       setErro(e.message === 'Failed to fetch' ? 'Sem conexão com a internet. Confira e tente de novo.' : e.message)

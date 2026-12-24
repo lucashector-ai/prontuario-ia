@@ -1,10 +1,12 @@
 'use client'
+import { COLUNAS_MEDICO } from '@/lib/medico-colunas'
 import { log } from '@/lib/logger'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase as sb } from '@/lib/supabase'
 import { useTranscricao } from '@/lib/transcricao/useTranscricao'
 import { lerAoVivo } from '@/lib/transcricao/aoVivo'
 import { registrarAcesso } from '@/lib/auditoria'
+import { copiarTexto } from '@/lib/copiar'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { pacienteDemo } from '@/lib/demo-dados'
 import { FALAS_DEMO, prontuarioDemo } from '@/components/atendimento/prontuarioDemo'
@@ -16,7 +18,7 @@ import { Chamada } from '@/components/sala/Chamada'
 import { EncerradaMedico } from '@/components/sala/EncerradaMedico'
 import { CarregandoSala, EncerradaPaciente, ErroSala } from '@/components/sala/Momentos'
 import type { AbaPainel, Anexo, ConexaoSala, Insight, Mensagem } from '@/components/sala/tipos'
-import { TEXTO_AUTORIZOU, textoSalaAberta } from '@/components/sala/regras'
+import { anexoSeguro, TEXTO_AUTORIZOU, textoSalaAberta } from '@/components/sala/regras'
 
 const ICE = { iceServers: [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -98,6 +100,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
   const autorizadoRef = useRef(false)
   const demoRef = useRef(false)
   const esperaStreamRef = useRef<MediaStream | null>(null)
+  const pedidoEspera = useRef(0)
   const channelRef = useRef<any>(null)
   const timerRef = useRef<any>(null)
   const ctxEsperaRef = useRef<AudioContext | null>(null)
@@ -124,7 +127,7 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
       try {
         const a = JSON.parse(adm)
         if (a.clinica_id) {
-          sb.from('medicos').select('*').eq('clinica_id', a.clinica_id).eq('cargo', 'medico').eq('ativo', true).limit(1).single().then(({ data }) => {
+          sb.from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', a.clinica_id).eq('cargo', 'medico').eq('ativo', true).limit(1).single().then(({ data }) => {
             if (data) setMedicoSala(data)
           })
         }
@@ -188,9 +191,12 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
 
   const iniciarEspera = async (audio?: string, video?: string) => {
     setTela('precall')
+    const pedido = ++pedidoEspera.current
     if (demoRef.current) { setMicOkEspera(true); setMicVol(46); return }
     try {
       const stream = await navigator.mediaDevices.getUserMedia(midia(audio, video))
+      // Trocou de aparelho ou entrou na chamada enquanto este abria: desliga o que chegou atrasado
+      if (pedido !== pedidoEspera.current) { stream.getTracks().forEach(t => t.stop()); return }
       esperaStreamRef.current = stream
       stream.getAudioTracks().forEach(t => { t.enabled = micOn })
       stream.getVideoTracks().forEach(t => { t.enabled = camOn })
@@ -214,10 +220,11 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
         volFrameRef.current = requestAnimationFrame(loop)
       }
       loop()
-    } catch { semCamera() }
+    } catch { if (pedido === pedidoEspera.current) semCamera() }
   }
 
   const pararEspera = () => {
+    pedidoEspera.current++
     esperaStreamRef.current?.getTracks().forEach(t => t.stop())
     esperaStreamRef.current = null
     cancelAnimationFrame(volFrameRef.current)
@@ -336,10 +343,10 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
         if (papel === 'paciente' && !pcRef.current) entrarNaChamada()
       })
       .on('broadcast', { event: 'anexo' }, ({ payload }) => {
-        if (payload.de === papelRef.current) return
+        if (payload.de === papelRef.current || !anexoSeguro(payload.dados?.url)) return
         const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
         const papel = papelRef.current
-        setAnexos(p => [...p, { ...payload.dados, de: papel === 'medico' ? 'Paciente' : 'Medico', hora }])
+        setAnexos(p => [...p, { nome: String(payload.dados.nome || 'arquivo'), url: payload.dados.url, tipo: String(payload.dados.tipo || ''), de: papel === 'medico' ? 'Paciente' : 'Medico', hora }])
         setNaoLidas(n => n + 1)
         tocarSom('mensagem')
       })
@@ -639,7 +646,8 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
       // Mesmo padrão da Nova Consulta: spread do prontuario inteiro vindo da IA,
       // mas sobrescrevendo S/O/A/P + receita com edições do médico (camposRef).
       const body = {
-        medico_id: med.id || medicoSala?.id,
+        // O prontuário é de quem é a sala, mesmo com um colega ou a conta da clínica aberta aqui
+        medico_id: sala?.medico_id || med.id || medicoSala?.id,
         paciente_id: sala?.paciente_id || null,
         transcricao: transcricao || '',
         ...pd,
@@ -830,10 +838,9 @@ export default function Sala({ params }: { params: { sala_id: string } }) {
 
   const linkDaSala = () => window.location.origin + window.location.pathname
   const copiarLink = () => {
-    navigator.clipboard?.writeText(linkDaSala()).then(() => {
-      setLinkCopiado(true)
-      setTimeout(() => setLinkCopiado(false), 2000)
-    }).catch(() => notificar('Não foi possível copiar. Copie o endereço desta página.', 'erro'))
+    copiarTexto(linkDaSala(), 'Link copiado', 'Não foi possível copiar. Copie o endereço desta página.').then(ok => {
+      if (ok) { setLinkCopiado(true); setTimeout(() => setLinkCopiado(false), 2000) }
+    })
   }
 
   // Mesmo envio de WhatsApp da tela Teleconsulta, só quando o médico toca no botão

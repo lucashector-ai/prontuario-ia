@@ -31,7 +31,7 @@ export function GravadorConsulta({ chave, medico, paciente, pessoa, abrirLogo, o
   onFinalizar: () => void
 }) {
   const pacienteId: string | null = paciente?.id || null
-  const c = useConsulta({ medicoId: medico?.id, pacienteId, chave })
+  const c = useConsulta({ medicoId: medico?.id, pacienteId, especialidade: medico?.especialidade, chave })
   const receita = useReceita({ medico, paciente: pacienteId ? paciente : null })
   const [tela, setTela] = useState<'pronta' | 'encerrada' | null>(null)
   const [minimizada, setMinimizada] = useState(false)

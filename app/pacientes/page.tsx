@@ -28,7 +28,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 /** Lê tudo de mil em mil (o banco devolve no máximo mil linhas por vez). */
 async function tudo(montar: (de: number, ate: number) => PromiseLike<{ data: any[] | null; error: any }>) {
   const out: any[] = []
-  for (let de = 0; de < 50000; de += 1000) {
+  for (let de = 0; ; de += 1000) {
     const { data, error } = await montar(de, de + 999)
     if (error) throw error
     out.push(...(data || []))
@@ -265,7 +265,7 @@ export default function Pacientes() {
       </Card>
 
       {pPrevia && <PreviaPaciente p={pPrevia} podeAtender={!ehApoio(conta.cargo)} onFechar={() => setPrevia(null)} onAbrir={() => abrir(pPrevia.id)} onConsulta={() => router.push(comDemo(urlNovaConsulta(pPrevia)))} onExcluir={() => excluir([pPrevia.id], pPrevia.nome)} />}
-      {novo && <NovoPaciente medicoId={conta.id} medicos={equipe ? medicos : []} demo={demo} onFechar={() => setNovo(false)} onCriado={id => router.push(`/pacientes/${id}`)} />}
+      {novo && <NovoPaciente medicoId={equipe ? '' : conta.id} medicos={equipe ? medicos : []} demo={demo} onFechar={() => setNovo(false)} onCriado={id => router.push(`/pacientes/${id}`)} />}
       <ImportarPacientes aberto={importar} onFechar={() => setImportar(false)} onImportado={() => { carregar(); carregarMarcos(conta) }} medicoId={conta.id || ''} clinicaId={conta.clinica_id || ''} />
     </div>
   )

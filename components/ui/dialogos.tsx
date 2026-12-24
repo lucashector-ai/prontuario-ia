@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { TriangleAlert, CircleCheck, CircleAlert, Info } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
+import { useJanela } from './janela'
 
 const T = tokens
 
@@ -99,17 +100,10 @@ function Camada() {
 function DialogoConfirmar({ pedido, onFim }: { pedido: Pedido; onFim: () => void }) {
   const btnRef = useRef<HTMLButtonElement>(null)
   const responder = (ok: boolean) => { pedido.resolver(ok); onFim() }
-
-  useEffect(() => {
-    btnRef.current?.focus()
-    const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); responder(false) }
-      if (e.key === 'Enter') { e.preventDefault(); responder(true) }
-    }
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  // Na mesma pilha dos modais: Esc cancela a pergunta e deixa a janela de baixo aberta
+  const ref = useJanela(() => responder(false))
+  // Enter vale para o botão em foco, que começa no de confirmar
+  useEffect(() => { btnRef.current?.focus() }, [])
 
   const cor = pedido.perigo ? T.status.danger : T.brand.primary
   return (
@@ -117,7 +111,8 @@ function DialogoConfirmar({ pedido, onFim }: { pedido: Pedido; onFim: () => void
       position: 'fixed', inset: 0, zIndex: 999, background: T.bg.overlay, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
       animation: 'c360-fade .15s ease-out',
     }}>
-      <div role="alertdialog" aria-modal="true" aria-labelledby="c360-confirmar-titulo" onClick={e => e.stopPropagation()} style={{
+      <div ref={ref} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="c360-confirmar-titulo" onClick={e => e.stopPropagation()} style={{
+        outline: 'none',
         width: 'min(420px, 100%)', background: '#fff', borderRadius: 20, boxShadow: T.shadow.modal, padding: 22, display: 'flex', flexDirection: 'column', gap: 14,
         animation: 'c360-sobe .18s ease-out',
       }}>
@@ -137,7 +132,7 @@ function DialogoConfirmar({ pedido, onFim }: { pedido: Pedido; onFim: () => void
           }}>{pedido.cancelar || 'Cancelar'}</button>
           <button ref={btnRef} onClick={() => responder(true)} style={{
             height: 38, padding: '0 16px', borderRadius: 10, border: `1px solid ${cor}`, background: cor, color: '#fff',
-            fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', outline: 'none', boxShadow: `0 0 0 0 ${cor}`,
+            fontSize: 13.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
           }}>{pedido.confirmar || 'Confirmar'}</button>
         </div>
       </div>

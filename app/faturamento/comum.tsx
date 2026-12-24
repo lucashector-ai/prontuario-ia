@@ -10,8 +10,8 @@ import { buscarTuss } from '@/lib/tiss/tuss'
 export const brl = (n: number | null | undefined) =>
   (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-export const dataBR = (s?: string | null) => {
-  if (!s) return 'Sem data'
+export const dataBR = (s?: string | null, vazio = 'Sem data') => {
+  if (!s) return vazio
   const [a, m, d] = s.slice(0, 10).split('-')
   return `${d}/${m}/${a}`
 }

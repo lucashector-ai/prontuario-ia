@@ -5,6 +5,7 @@ import { Copy, Mail, MessageCircle } from '@/components/icones'
 import { Modal, ModalAcoes, Button } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { ehDemo } from '@/lib/demo'
+import { copiarTexto } from '@/lib/copiar'
 import { listarTemplatesClinica } from '@/lib/formularios/templates'
 import type { Template } from '@/lib/formularios/types'
 
@@ -80,7 +81,7 @@ export default function ModalEnviarFormulario({ clinicaId, medicoId, paciente, a
   const mensagem = `Olá, ${primeiro}. Antes da sua consulta, responda este formulário. Ele ajuda no seu atendimento e leva uns 3 minutos:\n\n${urlGerada}\n\nSe tiver dúvida, é só responder esta mensagem.`
 
   function copiar() {
-    navigator.clipboard?.writeText(urlGerada!).then(() => notificar('Link copiado'), () => notificar('O navegador não deixou copiar. Selecione o link e copie.', 'erro'))
+    copiarTexto(urlGerada!, 'Link copiado', 'O navegador não deixou copiar. Selecione o link e copie.')
   }
   function enviarWhatsApp() {
     if (ehDemo()) { notificar('Demonstração: nenhuma mensagem foi enviada.', 'info'); return }

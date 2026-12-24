@@ -73,16 +73,24 @@ export function Sofia() {
   const salvar = async () => {
     if (!medico || !config) return
     if (ehDemo()) { avisoDemo(); return }
-    setSalvando(true)
-    const res = await fetch('/api/sofia/config', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ medico_id: medico.id, ...config }),
-    })
-    const data = await res.json()
-    setSalvando(false)
-    if (data.error) toast(data.error, 'error')
-    else toast('Configurações salvas')
+    // O formulário tem abas: um campo inválido escondido travaria o envio sem aviso. Os limites valem aqui.
+    const ajustado = {
+      ...config,
+      lembrete_teleconsulta_min: Math.min(60, Math.max(5, Number(config.lembrete_teleconsulta_min) || 10)),
+      duracao_consulta_padrao: Math.max(5, Number(config.duracao_consulta_padrao) || 30),
+    }
+    setConfig(ajustado); setSalvando(true)
+    try {
+      const res = await fetch('/api/sofia/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ medico_id: medico.id, ...ajustado }),
+      })
+      const data = await res.json()
+      if (data.error) toast(data.error, 'error')
+      else toast('Configurações salvas')
+    } catch { toast('Sem conexão com a internet. Confira e tente de novo.', 'error') }
+    finally { setSalvando(false) }
   }
 
   const addPreco = () => {
@@ -128,7 +136,7 @@ export function Sofia() {
   return (
     <Painel {...cabecalho} acao={<Badge tone={config.ativa ? 'success' : 'neutral'} dot>{config.ativa ? (config.autonomia === 'auto' ? 'Ativa, responde sozinha' : 'Ativa, com a sua confirmação') : 'Desligada'}</Badge>}>
       <SegmentedControl value={secaoAtiva} onChange={setSecaoAtiva} options={SECOES} />
-      <form style={{ display: 'flex', flexDirection: 'column', gap: 20 }} onSubmit={e => { e.preventDefault(); salvar() }}>
+      <form style={{ display: 'flex', flexDirection: 'column', gap: 20 }} noValidate onSubmit={e => { e.preventDefault(); salvar() }}>
         <Secao aberta={secaoAtiva === 'comportamento'} titulo="Comportamento" descricao="Se a Sofia responde e quanto ela decide sozinha.">
           <Linha>
             <Switch label="Sofia ativa" descricao="Quando desligada, a Sofia não responde no WhatsApp"

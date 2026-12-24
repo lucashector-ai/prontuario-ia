@@ -9,8 +9,9 @@ import {
   Check, Plus, ChartColumn, PieChart, RotateCw,
 } from '@/components/icones'
 import { supabase } from '@/lib/supabase'
+import { abrirDocumentoHtml } from '@/lib/abrir-html'
 import { tokens } from '@/lib/design-tokens'
-import { AcoesDoCabecalho, Button, Card, EmptyState, Icon, IconButton, SegmentedControl } from '@/components/ui'
+import { AcoesDoCabecalho, Button, Card, EmptyState, Icon, IconButton, Modal, SegmentedControl } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { normalizarConvenio } from '@/lib/convenios'
 import { avisoDemo, comDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
@@ -104,6 +105,7 @@ export function Evolucao({ abas }: { abas: React.ReactNode }) {
   const [gerandoRelatorio, setGerandoRelatorio] = useState(false)
 
   const [kpis, setKpis] = useState({ consultas: [0, 0], novos: [0, 0], tele: [0, 0], comparecimento: [null, null] as (number | null)[] })
+  const [escolhendo, setEscolhendo] = useState(false)   // de qual médico é o PDF do mês
   const [porMes, setPorMes] = useState<Record<SerieId, number>[]>([])
   const [cids, setCids] = useState<{ codigo: string; descricao: string; n: number; antes: number }[]>([])
   const [convenios, setConvenios] = useState<{ label: string; n: number }[]>([])
@@ -172,7 +174,7 @@ export function Evolucao({ abas }: { abas: React.ReactNode }) {
     const comparecimento = (rows: any[] | null) => {
       const validos = (rows || []).filter(a => a.status !== 'cancelado')
       if (!validos.length) return null
-      const faltas = validos.filter(a => a.status === 'agendado').length
+      const faltas = validos.filter(a => a.status === 'faltou' || a.status === 'agendado').length
       return Math.round((1 - faltas / validos.length) * 100)
     }
     setKpis({
@@ -218,20 +220,12 @@ export function Evolucao({ abas }: { abas: React.ReactNode }) {
     setCarregando(false)
   }
 
-  const gerarRelatorio = async () => {
-    if (!medico) return
+  const gerarRelatorio = async (medicoId: string) => {
+    setEscolhendo(false)
     if (ehDemo()) { avisoDemo('Demonstração: o relatório mensal em PDF é gerado com os dados reais da clínica.'); return }
     setGerandoRelatorio(true)
-    try {
-      const res = await fetch('/api/relatorio-mensal?medico_id=' + (medicoIds[0] || medico.id))
-      if (res.ok) {
-        const blob = await res.blob()
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a'); a.href = url; a.download = 'relatorio-mensal.pdf'; a.click()
-      } else notificar('O PDF não foi gerado. Tente de novo em instantes.', 'erro')
-    } catch {
-      notificar('O PDF não foi gerado. Confira a internet e tente de novo.', 'erro')
-    } finally { setGerandoRelatorio(false) }
+    await abrirDocumentoHtml('/api/pdf-relatorio-mensal', { medico_id: medicoId }, { falha: 'O relatório não foi gerado. Tente de novo em instantes.' })
+    setGerandoRelatorio(false)
   }
 
   if (!medico) return null
@@ -249,8 +243,13 @@ export function Evolucao({ abas }: { abas: React.ReactNode }) {
     <>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <AcoesDoCabecalho>
-        <Button variant="secondary" icon={Download} onClick={gerarRelatorio} disabled={gerandoRelatorio}>{gerandoRelatorio ? 'Gerando PDF' : 'Baixar PDF do mês'}</Button>
+        <Button variant="secondary" icon={Download} onClick={() => medicos.length > 1 ? setEscolhendo(true) : gerarRelatorio(medicoIds[0] || medico.id)} disabled={gerandoRelatorio}>{gerandoRelatorio ? 'Gerando PDF' : 'PDF do mês'}</Button>
       </AcoesDoCabecalho>
+      {escolhendo && (
+        <Modal titulo="PDF do mês de quem?" largura={420} onClose={() => setEscolhendo(false)}>
+          <div style={{ display: 'grid', gap: 8 }}>{medicos.map(m => <Button key={m.id} variant="secondary" block onClick={() => gerarRelatorio(m.id)}>{m.nome}</Button>)}</div>
+        </Modal>
+      )}
 
       <div className="rel-filtros">
         {abas}

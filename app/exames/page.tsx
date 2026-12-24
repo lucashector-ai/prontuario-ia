@@ -9,6 +9,7 @@ import { EstiloGestao } from '@/components/pacientes/base'
 import { usePageHeader } from '@/components/shell/header-context'
 import { AcoesDoCabecalho, Badge, Button, Card, EmptyState, Field, Icon, IconButton, Modal, Select, Textarea, type BadgeTone } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
+import { abrirDocumentoHtml } from '@/lib/abrir-html'
 import { registrarAcesso } from '@/lib/auditoria'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { PACIENTES_DEMO } from '@/lib/demo-dados'
@@ -121,19 +122,7 @@ export default function Exames() {
     if (!analise) return
     if (demo) { avisoDemo('Demonstração: o PDF não é gerado.'); return }
     registrarAcesso({ acao: 'exportou', recurso: 'exame', detalhes: { tipo: analise.tipo || analise.tipo_exame || null } })
-    try {
-    const res = await fetch('/api/pdf-exame', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ medico, analise, contexto }),
-    })
-    const html = await res.text()
-    const win = window.open('', '_blank')
-    if (win) {
-      win.document.write(html)
-      win.document.close()
-    } else notificar('O navegador bloqueou a janela do PDF. Libere pop-ups e tente de novo.', 'erro')
-    } catch { notificar('O PDF não foi gerado. Tente de novo.', 'erro') }
+    await abrirDocumentoHtml('/api/pdf-exame', { medico, analise, contexto }, { imprimir: false, falha: 'O PDF não foi gerado. Tente de novo.' })
   }
 
   const abrirModalPaciente = () => {

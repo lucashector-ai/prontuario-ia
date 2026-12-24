@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { tokens as T } from '@/lib/design-tokens'
 import { Avatar } from '@/components/ui'
+import { notificar } from '@/components/ui/dialogos'
 import { Building2, Check, Compass, Coins, Lock, LogOut, UserRound, Settings2 } from '@/components/icones'
 import { listarUnidades, trocarDeUnidade, type UnidadeResumo } from '@/lib/unidades-cliente'
 import { bloquearTela, sairDaConta } from '@/lib/sessao'
@@ -75,7 +76,7 @@ export function MenuConta({ perfil, rail, onPersonalizar }: { perfil: Perfil; ra
               {unidades.unidades.map(u => {
                 const atual = u.clinica_id === unidades.atual
                 return (
-                  <button key={u.clinica_id + u.papel} role="menuitem" type="button" disabled={atual} className="c360-nav" style={{ ...item, cursor: atual ? 'default' : 'pointer' }} onClick={() => { setAberto(false); trocarDeUnidade(u.clinica_id, u.papel).catch(() => {}) }}>
+                  <button key={u.clinica_id + u.papel} role="menuitem" type="button" disabled={atual} className="c360-nav" style={{ ...item, cursor: atual ? 'default' : 'pointer' }} onClick={() => { setAberto(false); trocarDeUnidade(u.clinica_id, u.papel).catch(e => notificar(e?.message && !/fetch/i.test(e.message) ? e.message : 'Não foi possível trocar de unidade. Confira a internet e tente de novo.', 'erro')) }}>
                     <Building2 size={18} color={atual ? T.brand.primary : '#5B6472'} />
                     <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.apelido || u.nome}</span>
                     {atual && <Check size={15} color={T.brand.primary} aria-label="Unidade atual" />}

@@ -6,6 +6,7 @@ import { Numero, Numeros } from '@/components/relatorios/comuns'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { ConvenioBadge } from '@/components/ConvenioBadge'
 import type { Guia } from '@/lib/tiss/tipos'
+import { copiarTexto } from '@/lib/copiar'
 import { statusRetorno } from '@/lib/tiss/lotes'
 import type { Faturamento } from './useFaturamento'
 import { brl, dataBR, StatusGuiaBadge, PassosFluxo, CartaoLista, EsqueletoLista, AcaoLinha, RodapeLista } from './comum'
@@ -203,7 +204,7 @@ export function AbaRecebimentos({ fat, abas, abrirGuia, recorrer }: {
                 <Textarea rows={5} value={recTexto} onChange={(e) => setRecTexto(e.target.value)} />
               </Field>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard?.writeText(recTexto); notificar('Justificativa copiada') }}>Copiar justificativa</Button>
+                <Button size="sm" variant="ghost" onClick={() => copiarTexto(recTexto, 'Justificativa copiada')}>Copiar justificativa</Button>
               </div>
             </div>
           ) : null}

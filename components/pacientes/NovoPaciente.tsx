@@ -25,7 +25,7 @@ export function NovoPaciente({ medicoId, medicos, demo, onFechar, onCriado }: {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           nome: f.nome, data_nascimento: f.data_nascimento || null, sexo: f.sexo || null, telefone: f.telefone || null, email: f.email || null, cpf: f.cpf || null,
-          convenio: (f.convenio === 'Outro' ? normalizarConvenio(f.convenio_outro) : f.convenio) || null, medico_id: f.medico_id || medicoId,
+          convenio: (f.convenio === 'Outro' ? normalizarConvenio(f.convenio_outro) : f.convenio) || null, medico_id: f.medico_id || medicoId || null,
         }),
       })
       const d = await r.json().catch(() => ({}))

@@ -27,6 +27,7 @@ import { riscosDaAgenda } from '@/lib/agenda/riscoFalta'
 import type { Atendimento } from '@/lib/atendimento/comum'
 import { useFila } from '@/lib/atendimento/useFila'
 import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
+import { copiarTexto } from '@/lib/copiar'
 import { avisoDemo, comDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { tokens } from '@/lib/design-tokens'
 import { log } from '@/lib/logger'
@@ -108,7 +109,8 @@ function AgendaContent() {
   const abrirForm = useCallback((date?: Date, campos: Partial<FormAgenda> = {}, tele = false) => {
     const d = date ? new Date(date) : new Date()
     if (!date) d.setMinutes(Math.ceil((d.getMinutes() + 1) / 15) * 15, 0, 0)
-    if (d.getHours() < 7) d.setHours(8, 0, 0, 0)
+    // Sem hora escolhida, abre às 8h. Quem clicou num horário da grade fica com ele, mesmo antes das 7h.
+    if (!date && d.getHours() < 7) d.setHours(8, 0, 0, 0)
     setSala({ id: '', link: '' }); setEncaixeId(null); setPlano(null)
     setForm({ ...FORM_VAZIO, data_hora: paraCampoLocal(d), ...campos })
     setAberto({ tele })
@@ -180,7 +182,7 @@ function AgendaContent() {
       if (ags.error) throw ags.error
       setPacientes(pacs.data || []); setAgendamentos(ags.data || []); setMedicosClinica(meds.data || [])
       carregarListaEspera(ids)
-      fetch('/api/bloqueios?' + (clinicaId ? 'clinica_id=' + clinicaId : 'medico_id=' + med.id)).then(r => r.json()).then(j => setBloqueios(j.bloqueios || []))
+      fetch('/api/bloqueios?' + (clinicaId ? 'clinica_id=' + clinicaId : 'medico_id=' + med.id)).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(j => setBloqueios(j.bloqueios || []))
         .catch(() => notificar('Os horários bloqueados não carregaram. Atualize a página antes de marcar.', 'erro'))
       fetch('/api/agenda-publica/pedidos').then(r => r.ok ? r.json() : { pedidos: [] }).then(j => setPedidos(j.pedidos || [])).catch(() => {})
       if (clinicaId) fetch('/api/procedimentos?clinica_id=' + clinicaId).then(r => r.json()).then(j => setProcedimentos(j.procedimentos || [])).catch(() => {})
@@ -317,7 +319,7 @@ function AgendaContent() {
     setSala({ id: '', link: '' })
   }
 
-  const copiar = (texto: string, aviso: string) => navigator.clipboard.writeText(texto).then(() => notificar(aviso)).catch(() => notificar('Não foi possível copiar. Selecione o link e copie.', 'erro'))
+  const copiar = (texto: string, aviso: string) => copiarTexto(texto, aviso, 'Não foi possível copiar. Selecione o link e copie.')
 
   const enviarSala = async () => {
     const pac = pacientes.find(p => p.id === form.paciente_id)

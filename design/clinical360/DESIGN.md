@@ -64,7 +64,7 @@ import { CalendarMinimalisticIcon } from '@solar-icons/react/linear';
 import { CalendarMinimalisticIcon as CalendarAtivo } from '@solar-icons/react/bold-duotone';
 ```
 
-- O microfone foi simplificado e o avião de envio não tem o mesmo nome na biblioteca. Para esses dois, use `icones/linha/microphone.svg` e `icones/linha/plain.svg`.
+- O microfone foi simplificado e o avião de envio não tem o mesmo nome na biblioteca. Para esses dois, use `Microfone` e `Aviao` de `components/icones` (desenhados em `components/icones/base.tsx`).
 - Tamanhos: 17 em botão, 19 no menu, 24 na tela azul. Traço 1.6.
 - Setas simples, X, mais, menos e o check solto vêm do Lucide.
 - Ícone nunca fica dentro de quadradinho colorido.

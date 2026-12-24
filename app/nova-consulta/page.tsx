@@ -6,6 +6,7 @@
  *   ?documentos=1             só receita, atestado e exames: não abre a tela de gravação
  *   ?medico_id=…              dono da clínica: em nome de qual médico
  */
+import { COLUNAS_MEDICO } from '@/lib/medico-colunas'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { CalendarPlus, FileText, LayoutDashboard, MessageCircle, Mic, Pause, Play, Plus, RotateCcw, Type, UserPlus } from '@/components/icones'
@@ -53,7 +54,7 @@ function NovaConsulta() {
   const [escolhendo, setEscolhendo] = useState(false), [escrevendo, setEscrevendo] = useState(false)
   const [naoAbriu, setNaoAbriu] = useState(false)
 
-  const c = useConsulta({ medicoId: medico?.id, pacienteId: paciente?.id, modelo })
+  const c = useConsulta({ medicoId: medico?.id, pacienteId: paciente?.id, especialidade: medico?.especialidade, modelo })
   const { pessoa: daFicha, bruto, anteriores, carregando } = usePessoa(paciente?.id || null)
   // Sem a ficha completa, a tela nunca diz que não há alergia
   const pessoa = useMemo(() => daFicha || (paciente?.nome ? { ...montarPessoa(paciente), ficha: carregando ? 'carregando' as const : 'falhou' as const } : null), [daFicha, paciente, carregando])
@@ -80,7 +81,7 @@ function NovaConsulta() {
         // Dono da clínica: a consulta fica no nome do médico indicado no link (agenda/consultório)
         // ou do primeiro profissional que atende, nunca de recepção/enfermagem
         const pedido = new URLSearchParams(window.location.search).get('medico_id')
-        const base = () => supabase.from('medicos').select('*').eq('clinica_id', conta.clinica_id).eq('ativo', true).not('cargo', 'in', FILTRO_APOIO)
+        const base = () => supabase.from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', conta.clinica_id).eq('ativo', true).not('cargo', 'in', FILTRO_APOIO)
         let { data } = await (pedido ? base().eq('id', pedido) : base()).order('criado_em', { ascending: true }).limit(1)
         if (pedido && !data?.length) ({ data } = await base().order('criado_em', { ascending: true }).limit(1))
         med = data?.[0] || conta
@@ -127,7 +128,7 @@ function NovaConsulta() {
   useEffect(() => {
     const id = c.medicoDaConsulta
     if (!id || !medico || medico.id === id || ehDemo() || !localStorage.getItem('clinica_admin')) return
-    supabase.from('medicos').select('*').eq('id', id).maybeSingle().then(({ data }) => { if (data) setMedico(data) })
+    supabase.from('medicos').select(COLUNAS_MEDICO).eq('id', id).maybeSingle().then(({ data }) => { if (data) setMedico(data) })
   }, [c.medicoDaConsulta, medico])
 
   // ── Passos ──
@@ -141,6 +142,8 @@ function NovaConsulta() {
   }
   const gravarDeNovo = async () => {
     if (c.assinatura === 'rascunho' && !(await confirmar({ titulo: 'Gravar de novo?', mensagem: 'Uma nova consulta começa do zero. Este rascunho continua em Prontuários para assinar.', confirmar: 'Gravar de novo', cancelar: 'Voltar' }))) return
+    // O link deixa de apontar para o rascunho antigo: atualizar a página não volta para ele
+    window.history.replaceState(null, '', comDemo('/nova-consulta' + (paciente?.id ? '?paciente_id=' + paciente.id : '')))
     c.recomecar(); setTela('pronta')
   }
   const novaConsulta = async () => {

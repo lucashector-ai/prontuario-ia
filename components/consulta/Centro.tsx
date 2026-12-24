@@ -8,6 +8,7 @@ import { ProntuarioCard } from '@/components/ProntuarioCard'
 import { notificar } from '@/components/ui/dialogos'
 import ConversaConsulta from '@/components/ia/ConversaConsulta'
 import { registrarAcesso } from '@/lib/auditoria'
+import { copiarTexto } from '@/lib/copiar'
 import { avisoDemo, ehDemo } from '@/lib/demo'
 import { SeloAssinatura, seguirComRascunho } from './assinatura'
 import { ExamesEAtestado, Orientacoes } from './Documentos'
@@ -70,10 +71,10 @@ export function CartaoRevisao({ c, aba, onAba, medico, pessoa, pacienteId, avuls
 
   const copiar = () => {
     const partes = p.secoes?.length ? p.secoes.map(s => [s.titulo, s.conteudo]) : PARTES.map(x => [x.titulo, p[x.campo] || ''])
-    navigator.clipboard.writeText([
+    copiarTexto([
       `Prontuário de ${new Date(p.criado_em || Date.now()).toLocaleDateString('pt-BR')}`, medico ? [medico.nome, medico.crm].filter(Boolean).join(', ') : '', '',
       ...partes.flatMap(([t, v]) => [t, v, '']), ...(p.cids?.length ? ['CID', ...p.cids.map(x => `${x.codigo} ${x.descricao}`)] : []),
-    ].join('\n')).then(() => notificar('Prontuário copiado')).catch(() => notificar('O navegador não deixou copiar. Selecione o texto e copie.', 'erro'))
+    ].join('\n'), 'Prontuário copiado')
   }
   const pdf = async () => {
     if (!(await seguirComRascunho(c.assinatura, 'abrir o PDF'))) return

@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { ehApoio, NOME_CARGO } from '@/lib/cargos'
+import { senhaEhForte } from '@/components/SenhaStrength'
 import { EspecialidadeSelect } from '@/components/EspecialidadeSelect'
 import { Input, Textarea, Button, Field, Avatar } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
@@ -80,7 +81,7 @@ export default function PerfilPage() {
   const fecharSenha = () => { setSenhaForm(SENHA_VAZIA); setSenhaAberta(false) }
 
   async function salvarSenha() {
-    if (!senhaForm.nova || senhaForm.nova.length < 8) return notificar('A nova senha precisa ter 8 caracteres ou mais.', 'erro')
+    if (!senhaEhForte(senhaForm.nova)) return notificar('A nova senha precisa ter 8 ou mais caracteres, com letra maiúscula, minúscula e número.', 'erro')
     if (senhaForm.nova !== senhaForm.confirma) return notificar('As duas senhas novas estão diferentes. Digite de novo.', 'erro')
     if (ehDemo()) { fecharSenha(); avisoDemo(); return }
     setSalvandoSenha(true)

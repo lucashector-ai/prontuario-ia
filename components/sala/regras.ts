@@ -11,6 +11,9 @@ export function medicoCurto(nome?: string | null): string {
   return `${dra ? 'a Dra.' : 'o Dr.'} ${t[2]}`
 }
 
+/** O arquivo chega do outro lado da chamada: só imagem ou PDF embutidos, nunca um endereço ou script. */
+export const anexoSeguro = (url: unknown): url is string => typeof url === 'string' && /^(data:image\/|data:application\/pdf[;,]|blob:)/i.test(url)
+
 const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** Título da espera do paciente. Nunca fala de demora. */

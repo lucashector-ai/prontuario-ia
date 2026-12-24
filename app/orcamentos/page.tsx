@@ -12,7 +12,8 @@ import { usePageHeader } from '@/components/shell/header-context'
 import { AcoesDoCabecalho, Badge, Button, Card, Chip, Drawer, EmptyState, Field, IconButton, Input, Tabs, Textarea, type BadgeTone } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { ehDemo, avisoDemo, comDemo } from '@/lib/demo'
-import { PACIENTES_DEMO } from '@/lib/demo-dados'
+import { copiarTexto } from '@/lib/copiar'
+import { pacienteDemo, PACIENTES_DEMO } from '@/lib/demo-dados'
 import { CONDICOES_PADRAO, hojeSP, totalDe, type ItemOrcamento, type StatusOrcamento } from '@/lib/orcamentos/calculos'
 
 type Orc = {
@@ -35,13 +36,13 @@ const NOVO: Partial<Orc> = { itens: [], condicoes: CONDICOES_PADRAO }
 
 function demoOrcamentos(): Orc[] {
   const d = (dias: number) => new Date(Date.now() + dias * 864e5).toLocaleDateString('en-CA')
-  const base = (o: Partial<Orc>): Orc => ({ id: 'demo-' + o.numero, numero: 1, status: 'rascunho', status_visivel: 'rascunho', validade: d(15), total: 0, desconto: 0, condicoes: CONDICOES_PADRAO, condicao_escolhida: null, observacoes: null, agendado: false, criado_em: new Date().toISOString(), respondido_em: null, motivo_recusa: null, paciente_id: 'demo-pac-1', medico_id: null, paciente: { nome: 'Paciente', telefone: '11999990000' }, itens: [], ...o } as Orc)
+  const base = (o: Partial<Orc>): Orc => ({ id: 'demo-' + o.numero, numero: 1, status: 'rascunho', status_visivel: 'rascunho', validade: d(15), total: 0, desconto: 0, condicoes: CONDICOES_PADRAO, condicao_escolhida: null, observacoes: null, agendado: false, criado_em: new Date().toISOString(), respondido_em: null, motivo_recusa: null, paciente_id: 'demo-pac-1', medico_id: null, itens: [], ...o, paciente: pacienteDemo(o.paciente_id || 'demo-pac-1') } as Orc)
   return [
-    base({ numero: 6, status: 'aprovado', status_visivel: 'aprovado', total: 1180, paciente: { nome: 'Mariana Costa Ribeiro', telefone: '11988887777' }, condicao_escolhida: 'Cartão de crédito em até 3x', respondido_em: new Date().toISOString(), itens: [{ descricao: 'Toxina botulínica (3 regiões)', quantidade: 1, valor_unitario: 980 }, { descricao: 'Retorno de avaliação', quantidade: 1, valor_unitario: 200 }] }),
-    base({ numero: 5, status: 'visto', status_visivel: 'visto', total: 450, validade: d(3), paciente: { nome: 'Roberto Nogueira', telefone: '11977776666' }, itens: [{ descricao: 'Ultrassom de abdome total', quantidade: 1, valor_unitario: 450 }] }),
-    base({ numero: 4, status: 'enviado', status_visivel: 'enviado', total: 720, paciente: { nome: 'Juliana Ferreira Costa', telefone: '11966665555' }, itens: [{ descricao: 'Infiltração articular', quantidade: 2, valor_unitario: 360 }] }),
-    base({ numero: 3, status: 'rascunho', status_visivel: 'rascunho', total: 300, paciente: { nome: 'Ana Beatriz Moura', telefone: null }, itens: [{ descricao: 'Eletrocardiograma com laudo', quantidade: 1, valor_unitario: 300 }] }),
-    base({ numero: 2, status: 'recusado', status_visivel: 'recusado', total: 2400, motivo_recusa: 'Vou fazer pelo convênio', paciente: { nome: 'Marcos Vinícius Andrade', telefone: '11955554444' }, itens: [{ descricao: 'Pacote fisioterapia (10 sessões)', quantidade: 1, valor_unitario: 2400 }] }),
+    base({ numero: 6, status: 'aprovado', status_visivel: 'aprovado', total: 1180, paciente_id: 'demo-pac-0', condicao_escolhida: 'Cartão de crédito em até 3x', respondido_em: new Date().toISOString(), itens: [{ descricao: 'Toxina botulínica (3 regiões)', quantidade: 1, valor_unitario: 980 }, { descricao: 'Retorno de avaliação', quantidade: 1, valor_unitario: 200 }] }),
+    base({ numero: 5, status: 'visto', status_visivel: 'visto', total: 450, validade: d(3), paciente_id: 'demo-pac-6', itens: [{ descricao: 'Ultrassom de abdome total', quantidade: 1, valor_unitario: 450 }] }),
+    base({ numero: 4, status: 'enviado', status_visivel: 'enviado', total: 720, paciente_id: 'demo-pac-7', itens: [{ descricao: 'Infiltração articular', quantidade: 2, valor_unitario: 360 }] }),
+    base({ numero: 3, status: 'rascunho', status_visivel: 'rascunho', total: 300, paciente_id: 'demo-pac-2', itens: [{ descricao: 'Eletrocardiograma com laudo', quantidade: 1, valor_unitario: 300 }] }),
+    base({ numero: 2, status: 'recusado', status_visivel: 'recusado', total: 2400, motivo_recusa: 'Vou fazer pelo convênio', paciente_id: 'demo-pac-8', itens: [{ descricao: 'Pacote fisioterapia (10 sessões)', quantidade: 1, valor_unitario: 2400 }] }),
   ]
 }
 
@@ -108,7 +109,7 @@ export default function OrcamentosPage() {
     if (!j) return
     const tel = String(j.telefone || '').replace(/\D/g, '')
     if (tel) window.open(`https://wa.me/${tel.length <= 11 ? '55' + tel : tel}?text=${encodeURIComponent(j.texto)}`, '_blank')
-    else { navigator.clipboard?.writeText(j.texto); notificar('Paciente sem telefone: a mensagem com o link foi copiada.') }
+    else await copiarTexto(j.texto, 'Paciente sem telefone: a mensagem com o link foi copiada.', 'Paciente sem telefone, e o navegador não deixou copiar a mensagem.')
     carregar()
   }
 
@@ -119,7 +120,7 @@ export default function OrcamentosPage() {
   }
 
   async function cancelar(o: Orc) {
-    if (!(await confirmar({ titulo: `Cancelar o orçamento ${num(o.numero)}?`, mensagem: 'Ele some do portal do paciente.', confirmar: 'Cancelar orçamento', perigo: true }))) return
+    if (!(await confirmar({ titulo: `Cancelar o orçamento ${num(o.numero)}?`, mensagem: 'Ele some do portal do paciente.', confirmar: 'Cancelar orçamento', cancelar: 'Voltar', perigo: true }))) return
     if (await acao('cancelar', o)) carregar()
   }
 
@@ -199,7 +200,7 @@ function EditorOrcamento({ inicial, demo, onClose, onSalvo }: { inicial: Partial
       setProcedimentos([{ id: 'p1', nome: 'Consulta clínica', valor: 300 }, { id: 'p2', nome: 'Eletrocardiograma com laudo', valor: 180 }, { id: 'p3', nome: 'Infiltração articular', valor: 360 }])
       return
     }
-    fetch('/api/pacientes').then(r => r.json()).then(j => setPacientes(j.pacientes || [])).catch(() => { setPacientes([]); notificar('A lista de pacientes não carregou. Feche e abra de novo.', 'erro') })
+    fetch('/api/pacientes').then(r => { if (!r.ok) throw new Error(); return r.json() }).then(j => setPacientes(j.pacientes || [])).catch(() => { setPacientes([]); notificar('A lista de pacientes não carregou. Feche e abra de novo.', 'erro') })
     const eu = JSON.parse(localStorage.getItem('clinica_admin') || localStorage.getItem('medico') || 'null')
     const cid = eu?.clinica_id
     if (cid) fetch('/api/procedimentos?clinica_id=' + cid).then(r => r.json()).then(j => setProcedimentos(j.procedimentos || [])).catch(() => {})

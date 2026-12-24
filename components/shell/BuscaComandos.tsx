@@ -55,7 +55,9 @@ function Janela({ fechar }: { fechar: () => void }) {
       // Médico vê os dele; clínica e recepção, os da clínica (o RLS já limita à clínica da sessão)
       const dig = termo.replace(/\D/g, '')
       let qp = supabase.from('pacientes').select('id, nome, telefone').limit(6)
-      qp = dig.length >= 3 ? qp.or(`cpf.ilike.%${dig}%,telefone.ilike.%${dig}%`) : qp.ilike('nome', `%${termo}%`)
+      // CPF e telefone podem estar guardados com ou sem ponto, traço e parênteses
+      const numero = dig.split('').join('[^0-9]*')
+      qp = dig.length >= 3 ? qp.or(`cpf.match."${numero}",telefone.match."${numero}"`) : qp.ilike('nome', `%${termo}%`)
       let qa = supabase.from('agendamentos').select('id, data_hora, motivo, pacientes(nome)').ilike('motivo', `%${termo}%`).order('data_hora', { ascending: false }).limit(4)
       if (!daClinica) { qp = qp.eq('medico_id', usuario.id); qa = qa.eq('medico_id', usuario.id) }
       const [p, a] = await Promise.all([qp, qa])

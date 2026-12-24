@@ -344,8 +344,8 @@ textarea[style*="border:none"], textarea[style*="border: none"] {
 .az input.az-campo::placeholder { color: rgba(255,255,255,.92) !important; }
 .az input.az-campo.az-claro, .az input.az-campo.az-claro:hover { background: #fff; color: var(--tinta); }
 .az input.az-campo.az-claro::placeholder { color: #5E6880 !important; }
-.az input.az-campo:focus { outline: 2px solid #fff; outline-offset: 3px; box-shadow: none; }
-.az input.az-campo[aria-invalid] { outline: 2px solid #FFD0CB; outline-offset: 3px; }
+.az input.az-campo:focus { outline: 2px solid #fff !important; outline-offset: 3px; box-shadow: none !important; }
+.az input.az-campo[aria-invalid] { outline: 2px solid #FFD0CB !important; outline-offset: 3px; }
 .az input.az-campo:-webkit-autofill { -webkit-text-fill-color: #fff; caret-color: #fff; transition: background-color 9999s; }
 .az input.az-campo.az-claro:-webkit-autofill { -webkit-text-fill-color: #1D2A44; box-shadow: 0 0 0 99px #fff inset; }
 .az-ver { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 12px; color: #fff; cursor: pointer; }

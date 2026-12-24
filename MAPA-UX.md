@@ -71,7 +71,7 @@ Regras: `lib/cargos.ts` (o helper `ehApoio` junta recepção e enfermagem), `lib
 - **Ações principais:**
   - Chamar o próximo (TV com voz).
   - Iniciar a consulta e gravar; a IA escreve o prontuário.
-  - "Receita, atestado e exames" (abre `/nova-consulta` em outra aba).
+  - "Receita, atestado e exames" (abre dentro da própria consulta).
   - Finalizar com "retorno em X" e itens para a recepção.
   - Ver os próprios números.
 
@@ -177,7 +177,7 @@ Regras: `lib/cargos.ts` (o helper `ehApoio` junta recepção e enfermagem), `lib
 5. **Consulta com IA:** `/atendimento/consultorio`.
    1. Chamar o próximo (só o médico chama).
    2. Iniciar a consulta: grava e a IA escreve o prontuário.
-   3. Clicar em "Receita, atestado e exames", que abre `/nova-consulta?paciente_id=…` em **outra aba** para usar a Memed e os documentos.
+   3. Clicar em "Receita, atestado e exames", que abre a Memed e os documentos **dentro da própria consulta**.
    4. Paciente sem senha (encaixe ou telefone): botão "Consulta sem senha" → `/nova-consulta`.
 6. **Saída e retorno:**
    - O médico clica em "Finalizar atendimento" e escolhe o retorno (chips de prazo), os itens para a recepção e um recado.
@@ -234,7 +234,7 @@ flowchart LR
   INI --> Central
   AGD -->|Confirmar primeiro| AGD
   REC --> TRI --> CON --> SAI --> AGD
-  CON -->|Receita, atestado, exames - nova aba| NC["/nova-consulta"]
+  CON -->|Consulta sem senha| NC["/nova-consulta"]
   SAI --> RET["/retornos"]
   CH["/chat"]
   PAC["/pacientes"] --> FICHA["/pacientes/id"]
@@ -312,7 +312,7 @@ Prioridade: **P0** atrapalha o uso diário, **P1** melhora clara, **P2** polimen
 | A6 | **No onboarding e no tour, a enfermagem é tratada como recepção.** Ela recebe a jornada e o formulário da recepção, e ao concluir vai para a **Recepção** em vez da Triagem. O tour sugere "check-in e senhas". | `app/onboarding/page.tsx:110`, `128`, `136`, `197`; `components/shell/TourGuiado.tsx:66-70`, `96` | P |
 | A7 | **O plano Grátis parece uma parede de cadeados.** São 6 itens bloqueados no menu, o 1º botão do celular está bloqueado e **Relatórios fica sem caminho**, porque só abre como aba de Indicadores (`/gestao` está bloqueado). | `lib/planos.ts:21,50-55`; `components/Sidebar.tsx:89,275`; `components/BottomNav.tsx:56-57` | P |
 | A8 | **A guia TISS não nasce no Consultório**, que é o caminho principal da clínica. O botão "Gerar guia" só existe em `/historico` e `/nova-consulta`. Hoje isso é amenizado pela lista "Consultas de convênio sem guia" (`app/faturamento/AbaGuias.tsx:94`). | `app/historico/page.tsx:304`; `app/nova-consulta/page.tsx:892`; modal Finalizar em `app/atendimento/consultorio/page.tsx` (~440-500) | P |
-| A9 | **"Receita, atestado e exames" abre uma segunda tela de consulta em outra aba.** O médico alterna entre abas e pode duplicar o prontuário. | `app/atendimento/consultorio/page.tsx:327-331,370` | M |
+| A9 | **Resolvido:** "Receita, atestado e exames" abre dentro da própria consulta. Antes abria uma segunda tela em outra aba. | `app/atendimento/consultorio/page.tsx:327-331,370` | M |
 | A10 | **O portal do paciente só sai à mão**, pela ficha completa e pelo `wa.me` do celular. Não está na ficha rápida, no agendamento, nas confirmações automáticas nem no Chat oficial. | `components/BotaoPortalPaciente.tsx:27-28`; `app/pacientes/[id]/page.tsx:352`; `components/paciente/FichaRapida.tsx:131-133` | M |
 | A11 | **O prazo do recurso de glosa não gera nenhum aviso.** O prazo fica gravado, mas nenhum cron ou notificação o vigia (`app/api/cron` só tem canais, confirmações, financeiro-diário, relatório-diário e retornos). | `app/faturamento/AbaRecebimentos.tsx:91-101` | P |
 | A12 | **A ficha completa não muda por perfil.** A recepção vê Memed e Nova consulta (dois botões primários disputando atenção) e a aba Prontuário. Na ficha rápida, o botão se chama "Prontuário completo" até para quem não pode ler o prontuário. | `app/pacientes/[id]/page.tsx:347-353,363-367`; `components/paciente/FichaRapida.tsx:133` | P |

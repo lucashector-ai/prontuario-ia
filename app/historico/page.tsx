@@ -4,7 +4,7 @@
  *   ?assinar=1   abre só os prontuários que faltam revisar e assinar (o Início aponta para cá)
  *   rascunho: edita e assina aqui mesmo · assinado: só leitura · registros antigos: como sempre foram
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, CircleAlert, ClipboardList, Download, FileText, LockKeyhole, Pencil, Plus, SearchX, Trash2, Users } from '@/components/icones'
 import { AcoesDoCabecalho, Badge, Button, Card, EmptyState, IconButton, SearchInput, Tabs } from '@/components/ui'
@@ -160,6 +160,10 @@ function Detalhe({ linha, medico, nomeMedico, onMudou, onAssinou, onExcluir, onV
     if (!p || c.editado || c.salvando) return
     onMudou(original.id, { subjetivo: p.subjetivo, objetivo: p.objetivo, avaliacao: p.avaliacao, plano: p.plano, secoes: p.secoes, assinatura: c.assinatura, assinado_em: c.assinadoEm })
   }, [p, c.editado, c.salvando, c.assinatura, c.assinadoEm, original.id, onMudou])
+  // Saiu com mudanças por salvar: o rascunho se grava sozinho, e a lista já fica com o texto novo
+  const aoSair = useRef<() => void>(() => {})
+  aoSair.current = () => { if (p && rascunho && c.editado) onMudou(original.id, { subjetivo: p.subjetivo, objetivo: p.objetivo, avaliacao: p.avaliacao, plano: p.plano, secoes: p.secoes }) }
+  useEffect(() => () => aoSair.current(), [])
 
   const compartilhar = async () => {
     const v = !linha.compartilhada

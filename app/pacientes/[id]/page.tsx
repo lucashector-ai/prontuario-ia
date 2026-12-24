@@ -1,5 +1,6 @@
 'use client'
 /** Ficha do paciente: resumo, consultas, agenda, prontuário e linha do tempo, com alergias e medicamentos sempre à vista. */
+import { COLUNAS_MEDICO } from '@/lib/medico-colunas'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -61,7 +62,7 @@ export default function PacienteDetalhe() {
         // Administrador: a Memed usa o primeiro médico ativo da clínica
         const admin = JSON.parse(ca)
         if (admin.clinica_id) {
-          const { data } = await supabase.from('medicos').select('*').eq('clinica_id', admin.clinica_id).eq('cargo', 'medico').eq('ativo', true).order('criado_em').limit(1).maybeSingle()
+          const { data } = await supabase.from('medicos').select(COLUNAS_MEDICO).eq('clinica_id', admin.clinica_id).eq('cargo', 'medico').eq('ativo', true).order('criado_em').limit(1).maybeSingle()
           if (data) { setMedicoLogado(data); return }
         }
       }

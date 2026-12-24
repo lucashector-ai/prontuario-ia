@@ -158,7 +158,7 @@ export default function PortalPaciente() {
             : clinica.endereco ? <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clinica.endereco)}`} target="_blank" rel="noreferrer" style={{ ...LINHA, color: '#fff' }}><Icon icon={MapPin} size={18} style={{ flexShrink: 0, marginTop: 2 }} /><span>{clinica.endereco}. Abrir no mapa</span></a> : null)}
 
           {!semData && <div aria-live="polite" style={{ display: 'grid', gap: 10 }}>
-            {aviso && <div role="alert" className="az-aviso">{aviso}</div>}
+            {aviso && !remarcar && <div role="alert" className="az-aviso">{aviso}</div>}
             {checkin ? (
               <div>
                 <div style={LINHA}><Icon icon={CircleCheck} size={18} style={{ flexShrink: 0 }} />Pronto, avisamos a recepção. Sua senha é</div>

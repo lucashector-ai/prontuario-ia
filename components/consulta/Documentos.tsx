@@ -5,20 +5,20 @@ import { log } from '@/lib/logger'
 import { Copy, FileText, MessageCircle, Printer, RefreshCw } from '@/components/icones'
 import { Badge, Button, IconButton, Input, Textarea } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
+import { abrirDocumentoHtml } from '@/lib/abrir-html'
+import { copiarTexto } from '@/lib/copiar'
 import { avisoDemo, ehDemo } from '@/lib/demo'
 import { seguirComRascunho, type Assinatura } from './assinatura'
 import type { Prontuario } from './useConsulta'
 
 type Base = { medico: any; pacienteId: string | null; avulso?: any; prontuario: Prontuario | null }
 
+/** Com o 55 do Brasil. O DDD 55 (Santa Maria, RS) não é o código do país: aí são só 10 ou 11 números. */
+const comDdi = (n: string) => n.length >= 12 && n.startsWith('55') ? n : '55' + n
+
 async function abrirDocumento(rota: string, corpo: any) {
   if (ehDemo()) { avisoDemo('Demonstração: o documento não é gerado nem gravado.'); return }
-  const res = await fetch(rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).catch(() => null)
-  if (!res?.ok) { const j = await res?.json().catch(() => ({})); notificar(j?.error || 'Não foi possível gerar o documento. Tente de novo.', 'erro'); return }
-  const html = await res.text()
-  const win = window.open('', '_blank')
-  if (win) { win.document.write(html); win.document.close(); setTimeout(() => win.print(), 500) }
-  else notificar('O navegador bloqueou a nova janela. Libere pop-ups para este site.', 'erro')
+  await abrirDocumentoHtml(rota, corpo)
 }
 
 export function ExamesEAtestado({ medico, pacienteId, avulso, prontuario }: Base) {
@@ -105,7 +105,7 @@ export function Orientacoes({ medico, prontuario, telefone, assinatura, texto, o
     const n = telefone.replace(/\D/g, '')
     setEnviando(true)
     try {
-      const r = await fetch('/api/whatsapp/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ telefone: n.startsWith('55') ? n : '55' + n, texto, medico_id: medico?.id }) })
+      const r = await fetch('/api/whatsapp/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ telefone: comDdi(n), texto, medico_id: medico?.id }) })
       const d = await r.json().catch(() => ({}))
       if (!r.ok || d.error) throw new Error()
       notificar('Orientações enviadas pelo WhatsApp')
@@ -118,7 +118,7 @@ export function Orientacoes({ medico, prontuario, telefone, assinatura, texto, o
       <section>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <h3 style={{ flex: 1 }}>Orientações para o paciente</h3>
-          {texto && <><IconButton icon={Copy} aria-label="Copiar" title="Copiar" onClick={() => { navigator.clipboard.writeText(texto); notificar('Orientações copiadas') }} /><IconButton icon={RefreshCw} aria-label="Escrever de novo" title="Escrever de novo" onClick={gerar} disabled={gerando} /></>}
+          {texto && <><IconButton icon={Copy} aria-label="Copiar" title="Copiar" onClick={() => copiarTexto(texto, 'Orientações copiadas')} /><IconButton icon={RefreshCw} aria-label="Escrever de novo" title="Escrever de novo" onClick={gerar} disabled={gerando} /></>}
         </div>
         {texto ? <>
           <Textarea aria-label="Orientações para o paciente" value={texto} onChange={e => onTexto(e.target.value)} rows={9} style={{ lineHeight: 1.6 }} />

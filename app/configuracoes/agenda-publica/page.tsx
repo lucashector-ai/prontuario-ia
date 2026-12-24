@@ -12,6 +12,7 @@ import { listarTemplatesClinica } from '@/lib/formularios/templates'
 import type { Template } from '@/lib/formularios/types'
 import Conteudo, { ENDERECO_AGENDA } from './Conteudo'
 import { confirmar, notificar } from '@/components/ui/dialogos'
+import { copiarTexto } from '@/lib/copiar'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { TEMPLATES_DEMO } from '@/app/formularios/demo'
 
@@ -220,9 +221,8 @@ export default function AgendaPublicaPage() {
   }
 
   function copiarLink() {
-    navigator.clipboard.writeText(ENDERECO_AGENDA + slug)
-      .then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000) })
-      .catch(() => notificar('Não foi possível copiar. Selecione o endereço e copie à mão.', 'erro'))
+    copiarTexto(ENDERECO_AGENDA + slug, 'Endereço copiado', 'Não foi possível copiar. Selecione o endereço e copie à mão.')
+      .then(ok => { if (ok) { setCopiado(true); setTimeout(() => setCopiado(false), 2000) } })
   }
 
   function aplicarSugestao() {

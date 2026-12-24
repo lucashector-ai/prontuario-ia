@@ -81,7 +81,7 @@ export function Detalhe({ ag, situacao, profissional, procedimento, local, risco
           <div className="ag-rotulo">Mudar situação</div>
           <div>
             {ag.status !== 'confirmado' && <Button variant="secondary" size="sm" icon={Check} onClick={() => onStatus('confirmado')}>Confirmada</Button>}
-            {!encerrada && <Button variant="secondary" size="sm" icon={CheckCircle2} onClick={onRealizada}>Concluída</Button>}
+            {!encerrada && ag.status !== 'cancelado' && <Button variant="secondary" size="sm" icon={CheckCircle2} onClick={onRealizada}>Concluída</Button>}
             {!encerrada && ag.status !== 'cancelado' && <Button variant="secondary" size="sm" icon={X} onClick={() => onStatus('faltou')}>Faltou</Button>}
           </div>
         </div>

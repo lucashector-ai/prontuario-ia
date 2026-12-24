@@ -10,6 +10,7 @@ import { tokens } from '@/lib/design-tokens'
 import { UserPlus, Ellipsis, Pencil, Power, RotateCcw, Trash2, Check } from '@/components/icones'
 import type { LucideIcon } from '@/components/icones'
 import { ehApoio, NOME_CARGO } from '@/lib/cargos'
+import { copiarTexto } from '@/lib/copiar'
 import { AtendentesChat } from '@/components/equipe/AtendentesChat'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { EQUIPE_DEMO } from '@/components/minha-clinica/demo'
@@ -234,8 +235,8 @@ function Admin() {
 
   const toggleAtivo = async (id: string, ativo: boolean) => {
     if (ehDemo()) { setMedicos(prev => prev.map(m => m.id === id ? { ...m, ativo: !ativo } : m)); avisoDemo(); return }
-    const { error } = await supabase.from('medicos').update({ ativo: !ativo }).eq('id', id)
-    if (error) { toast('Não foi possível mudar o acesso. Confira a conexão e tente de novo.', 'error'); return }
+    const r = await fetch(`/api/medicos/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ativo: !ativo }) }).catch(() => null)
+    if (!r?.ok) { toast('Não foi possível mudar o acesso. Confira a conexão e tente de novo.', 'error'); return }
     setMedicos(prev => prev.map(m => m.id === id ? { ...m, ativo: !ativo } : m))
     const nomeMembro = medicos.find(m => m.id === id)?.nome || 'membro'
     toast(ativo ? `Acesso de ${nomeMembro} desativado` : `Acesso de ${nomeMembro} reativado`)
@@ -255,20 +256,17 @@ function Admin() {
     setModalEditar(m)
   }
 
+  const marcarCopiada = (ok: boolean) => { if (ok) { setSenhaCopiada(true); setTimeout(() => setSenhaCopiada(false), 2000) } }
   const copiarSenha = () => {
     if (!senhaGerada) return
-    navigator.clipboard.writeText(senhaGerada.senha)
-    setSenhaCopiada(true)
-    setTimeout(() => setSenhaCopiada(false), 2000)
+    copiarTexto(senhaGerada.senha, 'Senha copiada').then(marcarCopiada)
   }
 
   const copiarCredenciais = () => {
     if (!senhaGerada) return
     const label = NOME_CARGO[senhaGerada.tipo] || 'Médico'
     const texto = `Acesso ao Clinical 360 (${label}): ${senhaGerada.pessoa.nome}\nE-mail: ${senhaGerada.pessoa.email}\nSenha provisória: ${senhaGerada.senha}\n\nNo primeiro login você vai precisar trocar a senha.`
-    navigator.clipboard.writeText(texto)
-    setSenhaCopiada(true)
-    setTimeout(() => setSenhaCopiada(false), 2000)
+    copiarTexto(texto, 'Dados de acesso copiados').then(marcarCopiada)
   }
 
   if (!medico) return null
@@ -533,7 +531,7 @@ function Admin() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
               <Input readOnly aria-label="Link de convite" value={senhaGerada.convite} onFocus={e => e.currentTarget.select()} />
               <div className="cfg-acoes">
-                <Button variant="secondary" onClick={() => { navigator.clipboard.writeText(senhaGerada.convite!).then(() => { setLinkCopiado(true); setTimeout(() => setLinkCopiado(false), 2000) }).catch(() => toast('O navegador não deixou copiar. Selecione o link e copie.', 'error')) }}>{linkCopiado ? 'Copiado' : 'Copiar link'}</Button>
+                <Button variant="secondary" onClick={() => { copiarTexto(senhaGerada.convite!, 'Link copiado', 'O navegador não deixou copiar. Selecione o link e copie.').then(ok => { if (ok) { setLinkCopiado(true); setTimeout(() => setLinkCopiado(false), 2000) } }) }}>{linkCopiado ? 'Copiado' : 'Copiar link'}</Button>
                 <Button variant="secondary" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(`Olá, ${senhaGerada.pessoa.nome?.split(' ')[0] || ''}. Este é o seu convite para o Clinical 360. Crie sua senha por aqui: ${senhaGerada.convite}`), '_blank')}>Enviar pelo WhatsApp</Button>
               </div>
               <p className="cfg-apoio">Se preferir, passe o e-mail e a senha provisória. No primeiro acesso a pessoa troca a senha.</p>

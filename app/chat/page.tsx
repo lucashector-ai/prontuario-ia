@@ -53,6 +53,9 @@ export default function ChatPage() {
   }, [api.conversas])
   useEffect(() => () => { if (tituloRef.current !== null) document.title = tituloRef.current }, [])
 
+  // A gaveta de dados é da conversa que estava aberta
+  useEffect(() => { setDados(false) }, [api.ativaId, tresColunas])
+
   // Filtros comuns (canal, atendente, busca) + filtro da lista
   const base = useMemo(() => {
     const q = busca.trim().toLowerCase()

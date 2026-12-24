@@ -6,6 +6,7 @@
  *   gravação da consulta com prontuário pela IA · finalizar com retorno.
  * ?demo=1 roda com dados de exemplo, sem gravar nada.
  */
+import { COLUNAS_MEDICO } from '@/lib/medico-colunas'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlarmClock, BellRing, CirclePlus, DoorOpen, Megaphone, MonitorPlay, Play, Settings2, UserX } from '@/components/icones'
@@ -94,7 +95,7 @@ export default function ConsultorioPage() {
     if (demo) { setMedico({ ...MEDICO_DEMO, id: medicoId }); return }
     let vivo = true
     setMedico({ id: medicoId })
-    supabase.from('medicos').select('*').eq('id', medicoId).maybeSingle().then(({ data }) => { if (vivo && data) setMedico(data) })
+    supabase.from('medicos').select(COLUNAS_MEDICO).eq('id', medicoId).maybeSingle().then(({ data }) => { if (vivo && data) setMedico(data) })
     return () => { vivo = false }
   }, [medicoId, demo])
 

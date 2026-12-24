@@ -130,7 +130,7 @@ function QuemRecebe({ nome, onFechar, onEscolher }: { nome: string; onFechar: ()
   const [pacientes, setPacientes] = useState<PacienteLeve[] | null>(null)
   useEffect(() => {
     if (ehDemo()) { setPacientes(PACIENTES_DEMO); return }
-    fetch('/api/pacientes').then(r => r.json()).then(j => setPacientes(j.pacientes || [])).catch(() => { setPacientes([]); notificar('A lista de pacientes não carregou. Tente de novo.', 'erro') })
+    fetch('/api/pacientes').then(r => { if (!r.ok) throw new Error(); return r.json() }).then(j => setPacientes(j.pacientes || [])).catch(() => { setPacientes([]); notificar('A lista de pacientes não carregou. Tente de novo.', 'erro') })
   }, [])
   return (
     <Modal titulo="Para quem?" largura={480} onClose={onFechar}>

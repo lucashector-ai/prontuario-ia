@@ -10,7 +10,7 @@ import { supabase, tokenSessao } from '@/lib/supabase'
 import { usePlano } from '@/lib/usePlano'
 import { ehGratis } from '@/lib/planos'
 import { primeiroNome } from '@/lib/nome'
-import { CHAVE_PERFIL_CADASTRO, CHAVE_TOUR_PENDENTE } from '@/lib/onboarding'
+import { CHAVE_CONTA_NOVA, CHAVE_TOUR_PENDENTE } from '@/lib/onboarding'
 import { ehApoio } from '@/lib/cargos'
 import { destinoInicial } from '@/lib/destino'
 import { ESPECIALIDADES_CFM } from '@/lib/especialidades'
@@ -56,7 +56,7 @@ export default function OnboardingPage() {
     if (!dados) { router.replace('/login'); return }
     const tipo = ca ? 'clinica' as const : 'medico' as const
     if (dados.onboarding_concluido) { router.replace(destinoInicial(tipo, dados)); return }
-    try { setNovo(!!localStorage.getItem(CHAVE_PERFIL_CADASTRO)) } catch {}
+    try { setNovo(!!dados.id && localStorage.getItem(CHAVE_CONTA_NOVA) === String(dados.id)) } catch {}
     setConta({ tipo, dados })
     setVoce({ nome: dados.nome || '', crm: dados.crm || '', especialidade: dados.especialidade || '' })
     if (dados.clinica_id) {
@@ -177,7 +177,7 @@ export default function OnboardingPage() {
 
         {passo === 'especialidade' && <>
           <TituloAzul key="a" largura="7em" apoio="A IA usa os termos e o modelo de prontuário da sua área.">Qual é a sua especialidade?</TituloAzul>
-          <ColunaAzul key="b" larga onSubmit={e => { e.preventDefault(); const alvo = sugestoes[0] || busca.trim(); if (alvo) escolherEspecialidade(alvo) }}>{aviso}
+          <ColunaAzul key="b" larga onSubmit={e => { e.preventDefault(); const alvo = q ? sugestoes[0] || busca.trim() : ''; if (alvo) escolherEspecialidade(alvo) }}>{aviso}
             <CampoAzul claro rotulo="Buscar especialidade" autoFocus value={busca} onChange={e => setBusca(e.target.value)} />
             {sugestoes.map(s => <OpcaoAzul key={s} titulo={s} pressionado={voce.especialidade === s} disabled={salvando} onClick={() => escolherEspecialidade(s)} />)}
             {!!q && !sugestoes.length && <OpcaoAzul titulo={`Usar "${busca.trim()}"`} apoio="Não está na lista, mas você pode usar assim" disabled={salvando} onClick={() => escolherEspecialidade(busca.trim())} />}

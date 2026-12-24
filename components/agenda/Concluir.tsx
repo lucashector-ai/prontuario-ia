@@ -63,7 +63,7 @@ export function Concluir({ ag, demo, onClose, onSaved }: { ag: any; demo: boolea
           const base = ag.titulo || ag.tipo || 'Consulta', nome = ag.pacientes?.nome || ''
           const { error: errMov } = await supabase.from('financeiro_movimentacoes').insert({
             clinica_id: clinicaId, tipo: 'receita', valor: valorNum, descricao: nome ? `${base} - ${nome}` : base,
-            data_movimentacao: ag.data_hora ? ag.data_hora.substring(0, 10) : new Date().toISOString().substring(0, 10),
+            data_movimentacao: new Date(ag.data_hora || Date.now()).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }),
             categoria_id: categoria?.id || null, metodo_pagamento: metodoPag, status: statusPag,
             paciente_id: ag.paciente_id || null, medico_id: ag.medico_id || null, agendamento_id: ag.id,
           })

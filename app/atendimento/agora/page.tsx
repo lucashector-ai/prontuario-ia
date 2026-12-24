@@ -12,7 +12,7 @@ import { usePageHeader } from '@/components/shell/header-context'
 import { AcoesDoCabecalho, Avatar, Button, Card, EmptyState, Icon } from '@/components/ui'
 import { useFila } from '@/lib/atendimento/useFila'
 import { abrirFicha, carregarConfig, ehDemo, type Config } from '@/lib/atendimento/cliente'
-import { minutosDesde, nomeNoPainel, ordenarFila, type Esperado, type Prioridade } from '@/lib/atendimento/comum'
+import { minutosDesde, nomeNoPainel, ordenarFila, type Atendimento, type Esperado, type Prioridade } from '@/lib/atendimento/comum'
 import { perfilAtual } from '@/lib/atendimento/posto'
 import { SeloPrioridade, SeloRisco, SenhaChip, esperaTexto, horaCurta } from '@/components/atendimento/partes'
 import { MedicosAgora } from '@/components/atendimento/blocos'
@@ -23,6 +23,7 @@ type Cartao = { id: string; pacienteId: string | null; titulo: string; linha: st
 type Coluna = { id: string; titulo: string; icone: LucideIcon; cor: string; vazio: string; itens: Cartao[] }
 const LIMITE = 6
 const ha = (min: number) => min < 1 ? 'agora' : `há ${esperaTexto(min)}`
+const ondeChamou = (a: Atendimento) => a.consultorio?.nome || (['aguardando_triagem', 'em_triagem', 'aguardando'].includes(a.status) ? 'Triagem' : 'Consultório')
 const curto = (nome?: string | null) => nome?.split(' ').slice(0, 2).join(' ') || 'Paciente'
 
 export default function AgoraPage() {
@@ -103,7 +104,7 @@ export default function AgoraPage() {
       atendidos: fin.length, ausentes: at.filter(a => a.status === 'ausente').length,
       espera: media(fin.filter(a => a.inicio_em).map(a => (new Date(a.inicio_em!).getTime() - new Date(a.chegada_em).getTime()) / 60000)),
       aguardando: at.filter(a => a.status === 'aguardando').length,
-      chamadas: at.filter(a => a.chamado_em && a.consultorio).sort((a, b) => b.chamado_em!.localeCompare(a.chamado_em!)),
+      chamadas: at.filter(a => a.chamado_em).sort((a, b) => b.chamado_em!.localeCompare(a.chamado_em!)),
     }
   }, [fila])
 
@@ -112,7 +113,8 @@ export default function AgoraPage() {
 
   if (erro?.faltaMigration) return <div className="c360-pagina"><Card><EmptyState icon={CircleAlert} titulo="O módulo de atendimento ainda não está ativo" descricao="Recepção, fila e painel da TV precisam ser liberados na sua conta. Fale com o suporte do Clinical 360 para liberar." /></Card></div>
 
-  const naTV = dia.chamadas[0]
+  // Cada TV mostra só o próprio setor: o da sala que chamou ou, sem sala, o do atendimento
+  const naTV = dia.chamadas.find(a => (config?.consultorios.find(c => c.id === a.consultorio_id)?.setor_id || a.setor_id) === setor?.id)
   const abrirTV = () => window.open(`/painel/${setor!.painel_token}${demo}`, '_blank')
 
   return (
@@ -164,7 +166,7 @@ export default function AgoraPage() {
             <h2 className="tit">TV da recepção</h2>
             <div className="tv" aria-live="polite">
               <span className="topo"><span>{setor.nome}</span><span>{horaCurta(new Date(agora).toISOString())}</span></span>
-              {naTV ? <><span>{naTV.consultorio!.nome}</span><b>{nomeNoPainel(naTV.paciente?.nome, setor.painel_exibicao) || naTV.senha}</b><span>{naTV.medico?.nome}</span></>
+              {naTV ? <><span>{ondeChamou(naTV)}</span><b>{nomeNoPainel(naTV.paciente?.nome, setor.painel_exibicao) || naTV.senha}</b><span>{naTV.medico?.nome}</span></>
                 : <b className="menor">Ninguém foi chamado ainda</b>}
             </div>
             <Button block variant="secondary" icon={MonitorPlay} onClick={abrirTV}>Abrir a TV</Button>
@@ -179,7 +181,7 @@ export default function AgoraPage() {
         {dia.chamadas.length > 1 && (
           <Card>
             <h2 className="tit">Últimas chamadas</h2>
-            <ul className="chamadas">{dia.chamadas.slice(0, 5).map(a => <li key={a.id}><time dateTime={a.chamado_em!}>{horaCurta(a.chamado_em)}</time><span>{curto(a.paciente?.nome)}</span><span>{a.consultorio!.nome}</span></li>)}</ul>
+            <ul className="chamadas">{dia.chamadas.slice(0, 5).map(a => <li key={a.id}><time dateTime={a.chamado_em!}>{horaCurta(a.chamado_em)}</time><span>{curto(a.paciente?.nome)}</span><span>{ondeChamou(a)}</span></li>)}</ul>
           </Card>
         )}
         <Card>

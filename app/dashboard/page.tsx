@@ -24,7 +24,8 @@ type Filtro = 'todas' | 'por_atender' | 'encerradas'
 type Aviso = { id: string; titulo: string; descricao: string | null; hora: string; link?: string | null }
 type Pendencias = { assinar: number | null; guias: number | null; retornos: number | null }
 
-const HOJE = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }
+/** Meia-noite de hoje em São Paulo, seja qual for o fuso do computador. */
+const HOJE = () => new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) + 'T00:00:00-03:00')
 const CAMPOS = 'id, data_hora, tipo, status, motivo, meet_link, medico_id, confirmacao_24h_enviada, confirmacao_24h_status, pacientes:paciente_id(id, nome, telefone, convenio, alergias, medicamentos_uso, foto_url)'
 const AVISOS_DA_SOFIA = ['confirmacao_recusada', 'confirmacao_ignorada', 'reagendamento_solicitado', 'lista_espera_agendado']
 
@@ -34,6 +35,7 @@ export default function Inicio() {
   const [medicos, setMedicos] = useState<{ id: string; nome: string }[]>([])
   const [ags, setAgs] = useState<AgendamentoDia[] | null>(null)
   const [erro, setErro] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [pend, setPend] = useState<Pendencias>({ assinar: null, guias: null, retornos: null })
   const [avisos, setAvisos] = useState<Aviso[]>([])
@@ -62,7 +64,7 @@ export default function Inicio() {
     // O Início da recepção e da enfermagem é o próprio posto de trabalho
     if (ehApoio(med.cargo)) { router.replace(comDemo(med.cargo === 'enfermagem' ? '/atendimento/triagem' : '/atendimento/recepcao')); return }
     setMedicos([{ id: med.id, nome: med.nome }]); setConta({ gestor: false, id: med.id })
-  }, [router])
+  }, [router, tentativa])
 
   const ids = useMemo(() => medicos.map(m => m.id), [medicos])
   const carregar = useCallback(async () => {
@@ -134,7 +136,7 @@ export default function Inicio() {
           {ags === null ? (
             <div style={{ padding: '0 20px 20px', display: 'grid', gap: 10 }}>{[0, 1, 2, 3, 4].map(i => <div key={i} className="c360-skel" style={{ height: 34, borderRadius: 10 }} />)}</div>
           ) : erro ? (
-            <EmptyState icon={CalendarX} titulo="A agenda não carregou" descricao="Confira a conexão com a internet e tente de novo." acao={<Button variant="secondary" onClick={carregar}>Tentar de novo</Button>} />
+            <EmptyState icon={CalendarX} titulo="A agenda não carregou" descricao="Confira a conexão com a internet e tente de novo." acao={<Button variant="secondary" onClick={() => { setErro(false); setAgs(null); setTentativa(t => t + 1) }}>Tentar de novo</Button>} />
           ) : !visiveis.length ? (
             <EmptyState icon={CalendarX} titulo={linhas.length ? 'Ninguém nesta lista' : 'Nenhuma consulta hoje'} descricao={linhas.length ? 'Escolha outra aba para ver o resto do dia.' : 'Os horários marcados para hoje aparecem aqui.'}
               acao={!linhas.length ? <Button icon={CalendarPlus} onClick={() => ir('/agenda?novo=1')}>Agendar consulta</Button> : undefined} />
