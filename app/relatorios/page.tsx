@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Printer, Calendar, Users, RotateCw, Info, X, ChartColumnBig } from '@/components/icones'
 import { usePageHeader } from '@/components/shell/header-context'
-import { Button, Badge, EmptyState, Input, Select, SegmentedControl, Chip } from '@/components/ui'
+import { Button, Badge, EmptyState, Input, Select, SegmentedControl, Chip, Tabs } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { tokens } from '@/lib/design-tokens'
 import {
@@ -16,6 +16,7 @@ import {
 } from '@/lib/relatorios/periodo'
 import { baixarCsv, pctCsv } from '@/lib/relatorios/csv'
 import { useRelatorios } from './useRelatorios'
+import { Evolucao } from '@/components/relatorios/Evolucao'
 import { VisaoGeral } from '@/components/relatorios/VisaoGeral'
 import { PorMedico } from '@/components/relatorios/PorMedico'
 import { Faltas } from '@/components/relatorios/Faltas'
@@ -38,6 +39,7 @@ export default function RelatoriosPage() {
   const [custom, setCustom] = useState(() => ({
     ini: paraInputData(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), fim: paraInputData(hoje),
   }))
+  const [aba, setAba] = useState<'gestao' | 'evolucao'>('gestao')
   const [medicoSel, setMedicoSel] = useState<string | null>(null)
   const raiz = useRef<HTMLDivElement>(null)
 
@@ -163,6 +165,9 @@ export default function RelatoriosPage() {
     )
   }
 
+  const abas = <Tabs tabs={[{ id: 'gestao', label: 'Gestão' }, { id: 'evolucao', label: 'Evolução' }]} style={{ marginBottom: 0 }} ativa={aba} onChange={v => setAba(v as 'gestao' | 'evolucao')} />
+  if (aba === 'evolucao') return <div className="c360-pagina" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}><div>{abas}</div><Evolucao /></div>
+
   const textoCmp = rotuloComparacao(periodo)
   const semMovimento = !carregando && r && r.visao.atual.total === 0
 
@@ -175,6 +180,7 @@ export default function RelatoriosPage() {
       ` }} />
 
       {/* Barra de filtros */}
+      <div className="rel-noprint">{abas}</div>
       <div className="rel-noprint" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <div className="rel-periodo-seg" style={{ flexShrink: 0 }}>
           <SegmentedControl<PeriodoId> options={PERIODOS} value={periodo} onChange={setPeriodo} />

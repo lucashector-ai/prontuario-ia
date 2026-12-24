@@ -1,10 +1,9 @@
 /**
- * Números fictícios do Início no modo demonstração (lib/demo.ts). Nada vem do banco.
+ * Números fictícios da Evolução (Relatórios) no modo demonstração (lib/demo.ts). Nada vem do banco.
  * Os valores são estáveis para o mesmo período (semente pela data), então trocar de
  * período e voltar mostra os mesmos números.
  */
 import { MEDICO_DEMO } from '@/lib/demo'
-import { PACIENTES_DEMO } from '@/lib/demo-dados'
 
 export const MEDICOS_DEMO = [
   { id: MEDICO_DEMO.id, nome: MEDICO_DEMO.nome },
@@ -48,23 +47,6 @@ export function dadosDashboardDemo(r: { ini: Date; fim: Date }, p: { ini: Date; 
     return { presencial: Math.round(n * 0.52), retorno: Math.round(n * 0.26), tele: Math.round(n * 0.12), exame: Math.round(n * 0.1) }
   })
 
-  // Próximos atendimentos: a partir de agora, em horários redondos
-  const proximos: any[] = []
-  const base = new Date(); base.setMinutes(base.getMinutes() < 30 ? 30 : 60, 0, 0)
-  const nomes = PACIENTES_DEMO.slice(0, 5)
-  const tipos = ['consulta', 'retorno', 'consulta', 'exame', 'consulta']
-  const motivos = ['Check-up anual', 'Retorno com exames', 'Dor lombar', 'Eletrocardiograma', 'Controle da pressão']
-  nomes.forEach((pac, i) => {
-    const d = new Date(base.getTime() + i * 45 * 60000)
-    if (d.getHours() >= 19 || d.getHours() < 8) { d.setDate(d.getDate() + (d.getHours() >= 19 ? 1 : 0)); d.setHours(8 + i, 0, 0, 0) }
-    proximos.push({
-      id: 'demo-ag-dash-' + i, data_hora: d.toISOString(), tipo: tipos[i], status: i % 2 ? 'confirmado' : 'agendado',
-      meet_link: null, motivo: motivos[i],
-      medico_id: MEDICOS_DEMO[i % 2].id, pacientes: { nome: pac.nome },
-    })
-  })
-  proximos.sort((a, b) => a.data_hora.localeCompare(b.data_hora))
-
   const esc = (x: number) => Math.max(0, Math.round(x * Math.max(cR, 1) / 300))
   const escP = (x: number) => Math.max(0, Math.round(x * Math.max(cP, 1) / 300))
   const cids = cR ? [
@@ -83,5 +65,5 @@ export function dadosDashboardDemo(r: { ini: Date; fim: Date }, p: { ini: Date; 
     { label: 'Outros', n: Math.round(cR * 0.1) },
   ] : []
 
-  return { kpis, porMes, proximos, cids, convenios }
+  return { kpis, porMes, cids, convenios }
 }
