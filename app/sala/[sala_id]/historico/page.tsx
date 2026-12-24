@@ -1,13 +1,15 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { ArrowLeft, FileText, MessageSquare, Paperclip } from '@/components/icones'
+import { ArrowLeft, FileText, MessageSquare } from '@/components/icones'
 import { supabase } from '@/lib/supabase'
-import { tokens } from '@/lib/design-tokens'
-import { Badge, Button, EmptyState, Icon, Overline } from '@/components/ui'
-import { CascaPublica, Spinner, cartaoPublico } from '@/components/publico/CascaPublica'
+import { Badge, Button, Card, EmptyState, Icon } from '@/components/ui'
+import { CascaPublica } from '@/components/publico/CascaPublica'
 
-const T = tokens
+const SITUACAO: Record<string, { texto: string; tom: 'success' | 'warning' | 'neutral' }> = {
+  encerrada: { texto: 'Encerrada', tom: 'neutral' }, em_andamento: { texto: 'Em andamento', tom: 'success' }, aguardando: { texto: 'Esperando o paciente', tom: 'warning' },
+}
+const QUEM: Record<string, string> = { medico: 'Médico', paciente: 'Paciente' }
 
 export default function HistóricoSala() {
   const { sala_id } = useParams()
@@ -26,74 +28,39 @@ export default function HistóricoSala() {
     })
   }, [sala_id])
 
-  const fmt = (iso: string) => new Date(iso).toLocaleString('pt-BR')
+  const fmt = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  const situacao = sala && (SITUACAO[sala.status] || { texto: sala.status, tom: 'neutral' as const })
 
   return (
     <CascaPublica largura={720} rodape={false}>
-      <div style={{ maxWidth: 720, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div>
-          <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={() => router.back()} style={{ paddingLeft: 6 }}>Voltar</Button>
-        </div>
-
-        {loading ? (
-          <div style={{ ...cartaoPublico, display: 'flex', justifyContent: 'center', padding: '56px 0' }}>
-            <Spinner tamanho={26} />
-          </div>
-        ) : (
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <div className="registro">
+        <div><Button variant="ghost" size="sm" icon={ArrowLeft} onClick={() => router.back()}>Voltar</Button></div>
+        {loading ? <div role="status" aria-label="Carregando o registro" style={{ display: 'grid', gap: 16 }}><div className="c360-skel" style={{ height: 130, borderRadius: 16 }} /><div className="c360-skel" style={{ height: 220, borderRadius: 16 }} /></div>
+          : !sala && !msgs.length ? <Card><EmptyState icon={FileText} titulo="Registro não encontrado" descricao="Esta sala não existe mais ou é de outra clínica." /></Card> : (
           <>
-            <div style={{ ...cartaoPublico, padding: '20px 20px 18px' }}>
-              <h1 style={{ fontSize: 19, fontWeight: 600, color: T.text.primary, margin: 0, letterSpacing: '-.01em' }}>Registro da teleconsulta</h1>
-              {sala && (
-                <>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginTop: 16 }}>
-                    <Dado rotulo="Sala"><span className="mono" style={{ fontSize: 12.5, wordBreak: 'break-all' }}>{sala.sala_id}</span></Dado>
-                    <Dado rotulo="Status">
-                      <Badge tone={sala.status === 'encerrada' ? 'danger' : 'success'} dot>{sala.status}</Badge>
-                    </Dado>
-                    <Dado rotulo="Duração">
-                      <span className="mono">{sala.duracao_segundos ? Math.floor(sala.duracao_segundos / 60) + 'min' : '--'}</span>
-                    </Dado>
-                  </div>
-                  {sala.encerrada_em && (
-                    <p style={{ fontSize: 12.5, color: T.text.quaternary, margin: '14px 0 0' }}>
-                      Encerrada em <span className="mono">{fmt(sala.encerrada_em)}</span>
-                    </p>
-                  )}
-                </>
+            <Card>
+              <h1>Registro da teleconsulta</h1>
+              {sala && situacao && (
+                <dl>
+                  <div><dt>Situação</dt><dd><Badge tone={situacao.tom} dot>{situacao.texto}</Badge></dd></div>
+                  <div><dt>Duração</dt><dd>{sala.duracao_segundos ? `${Math.max(1, Math.round(sala.duracao_segundos / 60))} min` : 'Não registrada'}</dd></div>
+                  {sala.encerrada_em && <div><dt>Encerrada em</dt><dd>{fmt(sala.encerrada_em)}</dd></div>}
+                  <div><dt>Sala</dt><dd style={{ overflowWrap: 'anywhere' }}>{sala.sala_id}</dd></div>
+                </dl>
               )}
-            </div>
-
-            <div style={{ ...cartaoPublico, padding: '18px 20px 20px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <h2 style={{ fontSize: 15, fontWeight: 600, color: T.text.primary, margin: 0, flex: 1 }}>Mensagens</h2>
-                <Badge>{msgs.length}</Badge>
-              </div>
-              {msgs.length === 0 ? (
-                <EmptyState icon={MessageSquare} titulo="Nenhuma mensagem registrada" descricao="As mensagens trocadas no chat da sala aparecem aqui." />
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {msgs.map((m, i) => {
-                    const doMedico = m.de === 'medico'
-                    return (
-                      <div key={i} style={{ background: T.bg.cardSubtle, borderRadius: T.radius.input, border: `1px solid ${T.border.muted}`, padding: '10px 14px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5, flexWrap: 'wrap' }}>
-                          <Badge tone={doMedico ? 'accent' : 'success'}>{m.de}</Badge>
-                          <span className="mono" style={{ fontSize: 12, color: T.text.tertiary }}>{m.hora}</span>
-                          {m.url && <Badge tone="info" icon={Paperclip}>arquivo</Badge>}
-                        </div>
-                        <p style={{ fontSize: 13.5, color: T.text.strong, margin: 0, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.msg}</p>
-                        {m.url && m.tipo?.startsWith('image/') && <img src={m.url} style={{ marginTop: 8, maxWidth: 200, borderRadius: T.radius.md, display: 'block' }} alt={m.nome_arquivo || ''} />}
-                        {m.url && m.tipo === 'application/pdf' && (
-                          <a href={m.url} target='_blank' rel='noreferrer' style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, fontSize: 12.5, fontWeight: 600, color: T.brand.primary, textDecoration: 'none' }}>
-                            <Icon icon={FileText} size={14} /> Abrir PDF
-                          </a>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
+            </Card>
+            <Card titulo={msgs.length ? `Mensagens (${msgs.length})` : 'Mensagens'}>
+              {!msgs.length ? <EmptyState icon={MessageSquare} titulo="Nenhuma mensagem registrada" descricao="As mensagens guardadas do chat da sala aparecem aqui." />
+                : <ul>{msgs.map((m, i) => (
+                  <li key={i}>
+                    <p className="de"><b>{QUEM[m.de] || m.de}</b>{m.hora}</p>
+                    {m.msg && <p className="texto">{m.msg}</p>}
+                    {m.url && m.tipo?.startsWith('image/') && <img src={m.url} alt={m.nome_arquivo || 'Imagem enviada'} />}
+                    {m.url && m.tipo === 'application/pdf' && <a href={m.url} target="_blank" rel="noreferrer"><Icon icon={FileText} size={16} />Abrir PDF</a>}
+                  </li>
+                ))}</ul>}
+            </Card>
           </>
         )}
       </div>
@@ -101,11 +68,13 @@ export default function HistóricoSala() {
   )
 }
 
-function Dado({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
-  return (
-    <div style={{ padding: '10px 12px', borderRadius: T.radius.input, background: T.bg.cardSubtle, border: `1px solid ${T.border.muted}`, display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
-      <Overline>{rotulo}</Overline>
-      <div style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{children}</div>
-    </div>
-  )
-}
+const CSS = `
+.registro { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
+.registro h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+.registro dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin: 18px 0 0; }
+.registro dt { font-size: 12.5px; color: var(--texto-3); } .registro dd { margin: 4px 0 0; font-size: 13.5px; font-weight: 500; }
+.registro ul { list-style: none; margin: 0; padding: 0; } .registro li { padding: 12px 0; border-bottom: 1px solid var(--linha); } .registro li:first-child { padding-top: 0; } .registro li:last-child { border-bottom: 0; padding-bottom: 0; }
+.registro .de { margin: 0; font-size: 12.5px; color: var(--texto-3); } .registro .de b { margin-right: 8px; font-size: 13.5px; font-weight: 500; color: var(--texto); }
+.registro .texto { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.registro li img { display: block; margin-top: 8px; max-width: 200px; border-radius: 10px; } .registro li a { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--azul-texto); }
+`

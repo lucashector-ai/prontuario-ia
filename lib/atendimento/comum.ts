@@ -87,11 +87,11 @@ export function nomeNoPainel(nome: string | null | undefined, modo: ExibicaoPain
   return segundo ? `${primeiro} ${segundo}` : primeiro
 }
 
-/** Frase falada pela TV: "Senha A 23, Maria Silva. Consultório 3." (sem os zeros à esquerda). */
+/** Frase falada pela TV: "Senha A 23, Maria. Consultório 3." Sem os zeros à esquerda e sem o sobrenome, como na tela. */
 export function fraseChamada(c: { senha: string; nome_exibicao: string | null; local: string }) {
   const letra = c.senha.replace(/\d+/g, '')
   const numero = Number(c.senha.replace(/\D+/g, ''))
-  const nome = c.nome_exibicao?.replace(/\.+$/, '')
+  const nome = c.nome_exibicao?.trim().split(/\s+/)[0]
   return `Senha ${letra} ${numero}${nome ? `, ${nome}` : ''}. ${c.local}.`
 }
 

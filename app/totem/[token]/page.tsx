@@ -2,26 +2,34 @@
 /**
  * Totem de autoatendimento (tablet ou tela de toque na entrada), aberto pelo link do
  * totem da sala de espera. Sem login.
- *   Tenho consulta → CPF → "é você?" → prioridade → senha
+ *   Tenho consulta → CPF → "é você?" → (cedo demais) → prioridade → senha
  *   Não tenho horário → prioridade → senha de balcão (a recepção chama)
  * Volta sozinho ao início quando fica parado. ?imprimir=1 imprime a senha
  * automaticamente (Chrome em modo quiosque com impressora térmica).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CalendarCheck, Delete, HelpCircle, Ticket, UserRound } from '@/components/icones'
-import { totemBuscar, totemCheckin, totemDados, totemSenha, type AgendamentoTotem } from '@/lib/atendimento/cliente'
-import type { Prioridade } from '@/lib/atendimento/comum'
+import { AcaoAzul, AvisoAzul, LogoAzul, OpcaoAzul, TelaAzul, TituloAzul } from '@/components/azul'
+import { ArrowLeft, CalendarCheck, CircleCheck, Clock, Delete, HelpCircle, Keyboard, RotateCw, Ticket, UserRound, UserX } from '@/components/icones'
+import { chegouCedo, horaSP } from '@/components/sala/regras'
+import { ErroApi, totemBuscar, totemCheckin, totemDados, totemSenha, type AgendamentoTotem } from '@/lib/atendimento/cliente'
+import { cpfValido, type Prioridade } from '@/lib/atendimento/comum'
+import { ehDemo } from '@/lib/demo'
 
-const COR = '#3F6BDA'
-const FUNDO = 'linear-gradient(160deg, #F6F3FF 0%, #FFFFFF 55%)'
-type Tela = 'inicio' | 'cpf' | 'escolher' | 'prioridade' | 'senha' | 'erro'
+type Tela = 'inicio' | 'cpf' | 'escolher' | 'cedo' | 'prioridade' | 'senha' | 'erro' | 'offline'
 type Fluxo = 'consulta' | 'balcao'
 
-const OPCOES_PRIORIDADE: { valor: Prioridade; titulo: string; detalhe: string }[] = [
-  { valor: 'normal', titulo: 'Atendimento normal', detalhe: '' },
+const AVISO_MS = 20000   // parado: pergunta se a pessoa ainda está ali
+const VOLTA_MS = 30000   // e volta ao início
+const SENHA_MS = 15000   // a tela da senha dura menos, já não há o que fazer nela
+
+const OPCOES_PRIORIDADE: { valor: Prioridade; titulo: string; detalhe?: string }[] = [
+  { valor: 'normal', titulo: 'Atendimento normal' },
   { valor: 'prioritario', titulo: 'Prioritário', detalhe: '60 anos ou mais, gestante, lactante, pessoa com deficiência, autismo, criança de colo, mobilidade reduzida' },
   { valor: 'prioritario_80', titulo: '80 anos ou mais', detalhe: 'Prioridade especial' },
 ]
+
+const semRede = (e: any) => !(e instanceof ErroApi) && (e instanceof TypeError || !navigator.onLine)
+const quando = (hora: string, medico?: string | null) => `${hora}${medico ? `, ${medico}` : ''}`
 
 export default function TotemPage({ params }: { params: { token: string } }) {
   const [info, setInfo] = useState<{ setor: string; clinica: string | null; logo_url: string | null } | null>(null)
@@ -32,37 +40,72 @@ export default function TotemPage({ params }: { params: { token: string } }) {
   const [ags, setAgs] = useState<AgendamentoTotem[]>([])
   const [escolhido, setEscolhido] = useState<AgendamentoTotem | null>(null)
   const [resultado, setResultado] = useState<{ senha: string; titulo: string; detalhe: string; prioritario: boolean } | null>(null)
-  const [msg, setMsg] = useState('')
+  const [erro, setErro] = useState<{ titulo: string; apoio: string; digitar?: boolean } | null>(null)
+  const [cpfErrado, setCpfErrado] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  const [parado, setParado] = useState(false)
   const ultimoToque = useRef(Date.now())
 
-  useEffect(() => { totemDados(params.token).then(setInfo).catch(() => setIndisponivel(true)) }, [params.token])
-
   const reiniciar = useCallback(() => {
-    setTela('inicio'); setCpf(''); setAgs([]); setEscolhido(null); setResultado(null); setMsg(''); setOcupado(false)
+    setTela('inicio'); setCpf(''); setAgs([]); setEscolhido(null); setResultado(null); setErro(null); setCpfErrado(false); setOcupado(false); setParado(false)
   }, [])
 
-  // Volta ao início: 15s na tela da senha, 60s parado em qualquer outra
+  const carregar = useCallback(async () => {
+    try { setInfo(await totemDados(params.token)); setIndisponivel(false); setTela(t => t === 'offline' ? 'inicio' : t) }
+    catch (e) { if (semRede(e)) setTela('offline'); else setIndisponivel(true) }
+  }, [params.token])
+
+  useEffect(() => { carregar() }, [carregar])
+
+  // Sem internet nada funciona aqui: avisa na hora e volta sozinho quando a rede voltar
   useEffect(() => {
-    const toque = () => { ultimoToque.current = Date.now() }
-    window.addEventListener('pointerdown', toque)
+    const caiu = () => { reiniciar(); setTela('offline') }
+    window.addEventListener('offline', caiu); window.addEventListener('online', carregar)
+    return () => { window.removeEventListener('offline', caiu); window.removeEventListener('online', carregar) }
+  }, [carregar, reiniciar])
+  useEffect(() => {
+    if (tela !== 'offline') return
+    const t = setInterval(() => { if (navigator.onLine) carregar() }, 10000)
+    return () => clearInterval(t)
+  }, [tela, carregar])
+
+  // Parado: avisa aos 20 s e volta ao início aos 30 s. A senha fica 15 s na tela.
+  useEffect(() => {
+    ultimoToque.current = Date.now(); setParado(false)
+    if (tela === 'inicio' || tela === 'offline') return
+    const toque = () => { ultimoToque.current = Date.now(); setParado(false) }
+    window.addEventListener('pointerdown', toque); window.addEventListener('keydown', toque)
     const t = setInterval(() => {
-      const parado = Date.now() - ultimoToque.current
-      if ((tela === 'senha' && parado > 15000) || (tela !== 'inicio' && parado > 60000)) reiniciar()
+      if (ocupado) { ultimoToque.current = Date.now(); return }
+      const ms = Date.now() - ultimoToque.current
+      if (ms > (tela === 'senha' ? SENHA_MS : VOLTA_MS)) reiniciar()
+      else if (tela !== 'senha' && ms > AVISO_MS) setParado(true)
     }, 1000)
-    return () => { window.removeEventListener('pointerdown', toque); clearInterval(t) }
-  }, [tela, reiniciar])
+    return () => { window.removeEventListener('pointerdown', toque); window.removeEventListener('keydown', toque); clearInterval(t) }
+  }, [tela, ocupado, reiniciar])
+
+  const falhou = (e: any) => {
+    if (semRede(e)) { reiniciar(); setTela('offline'); return }
+    setErro({ titulo: 'Não foi possível agora', apoio: e?.message || 'Pegue uma senha e a recepção ajuda você.' }); setTela('erro')
+  }
 
   const buscar = async () => {
-    setOcupado(true); setMsg('')
+    const demo = params.token === 'demo' || ehDemo()
+    if (!demo && !cpfValido(cpf)) { setCpfErrado(true); return }
+    setOcupado(true)
     try {
-      const r = await totemBuscar(params.token, cpf)
-      const pendentes = r.agendamentos
-      if (!pendentes.length) { setMsg('Não encontramos consulta para hoje com este CPF.'); setTela('erro') }
-      else if (pendentes.length === 1 && pendentes[0].senha) mostrarSenha(pendentes[0].senha, 'Sua chegada já estava confirmada', `${pendentes[0].hora}${pendentes[0].medico ? ` · ${pendentes[0].medico}` : ''}`, false)
+      // Na demonstração, o CPF só de zeros mostra a tela de não encontrado
+      const pendentes = demo && /^0+$/.test(cpf) ? [] : (await totemBuscar(params.token, cpf)).agendamentos
+      if (!pendentes.length) { setErro({ titulo: 'Não encontramos sua consulta', apoio: 'Não há consulta para hoje com este CPF. Confira os números ou pegue uma senha para falar com a recepção.', digitar: true }); setTela('erro') }
+      else if (pendentes.length === 1 && pendentes[0].senha) mostrarSenha(pendentes[0].senha, 'Sua chegada já estava confirmada', quando(pendentes[0].hora, pendentes[0].medico), false)
       else { setAgs(pendentes); setTela('escolher') }
-    } catch (e: any) { setMsg(e.message || 'Não foi possível agora. Procure a recepção, por favor.'); setTela('erro') }
+    } catch (e: any) { falhou(e) }
     finally { setOcupado(false) }
+  }
+
+  const escolher = (a: AgendamentoTotem) => {
+    if (a.senha) { mostrarSenha(a.senha, 'Sua chegada já estava confirmada', quando(a.hora, a.medico), false); return }
+    setEscolhido(a); setTela(chegouCedo(a.hora, horaSP()) ? 'cedo' : 'prioridade')
   }
 
   const confirmar = async (prioridade: Prioridade) => {
@@ -70,160 +113,126 @@ export default function TotemPage({ params }: { params: { token: string } }) {
     try {
       if (fluxo === 'consulta' && escolhido) {
         const r = await totemCheckin(params.token, cpf, escolhido.id, prioridade)
-        mostrarSenha(r.senha, r.ja_existia ? 'Sua chegada já estava confirmada' : `Chegada confirmada${r.nome ? `, ${r.nome.split(' ')[0]}` : ''}!`, `${escolhido.hora}${r.medico ? ` · ${r.medico}` : ''}`, r.prioridade !== 'normal')
+        mostrarSenha(r.senha, r.ja_existia ? 'Sua chegada já estava confirmada' : `Chegada confirmada${r.nome ? `, ${r.nome.split(' ')[0]}` : ''}`, quando(escolhido.hora, r.medico), r.prioridade !== 'normal')
       } else {
         const r = await totemSenha(params.token, prioridade, cpf ? 'sem_cpf' : 'sem_horario')
-        mostrarSenha(r.senha, 'Aguarde a chamada na recepção', r.na_frente ? `${r.na_frente} ${r.na_frente === 1 ? 'pessoa' : 'pessoas'} na sua frente` : 'Você é o próximo', prioridade !== 'normal')
+        mostrarSenha(r.senha, 'Pronto. A recepção vai chamar você', 'Atendimento sem hora marcada', prioridade !== 'normal')
       }
-    } catch (e: any) { setMsg(e.message || 'Não foi possível agora. Procure a recepção, por favor.'); setTela('erro') }
+    } catch (e: any) { falhou(e) }
     finally { setOcupado(false) }
   }
 
   const mostrarSenha = (senha: string, titulo: string, detalhe: string, prioritario: boolean) => {
-    setResultado({ senha, titulo, detalhe, prioritario }); setTela('senha'); ultimoToque.current = Date.now()
+    setResultado({ senha, titulo, detalhe, prioritario }); setTela('senha')
     if (new URLSearchParams(window.location.search).get('imprimir') === '1') setTimeout(() => window.print(), 300)
   }
 
-  if (indisponivel) return <Moldura><div style={{ margin: 'auto', textAlign: 'center', fontSize: 28, fontWeight: 600, padding: 24 }}>Totem indisponível.<div style={{ fontSize: 20, fontWeight: 500, marginTop: 10, opacity: .7 }}>Procure a recepção.</div></div></Moldura>
+  const pegarSenha = () => { setFluxo('balcao'); setTela('prioridade') }
+  const digitarDeNovo = () => { setCpf(''); setErro(null); setTela('cpf') }
 
-  return (
-    <Moldura>
-      <style dangerouslySetInnerHTML={{ __html: `
-        .t-btn { border: none; cursor: pointer; font-family: inherit; transition: transform .08s, box-shadow .15s; -webkit-tap-highlight-color: transparent; user-select: none }
-        .t-btn:active { transform: scale(.97) }
-        @media print { body * { visibility: hidden } .t-ticket, .t-ticket * { visibility: visible } .t-ticket { position: fixed; inset: 0; display: block !important; text-align: center; font-family: system-ui; color: #000 } }
-      ` }} />
-      <header style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '3vh 4vw 0' }}>
-        {info?.logo_url ? <img src={info.logo_url} alt="" style={{ height: 56, maxWidth: 200, objectFit: 'contain' }} /> : <span style={{ width: 52, height: 52, borderRadius: 16, background: COR, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 24, fontWeight: 600 }}>{(info?.clinica || 'C')[0]}</span>}
-        <div><div style={{ fontSize: 24, fontWeight: 600 }}>{info?.clinica || ' '}</div><div style={{ fontSize: 16, opacity: .6 }}>{info?.setor || ' '}</div></div>
-        <span style={{ flex: 1 }} />
-        {tela !== 'inicio' && tela !== 'senha' && <button className="t-btn" onClick={reiniciar} style={{ ...btnSec, padding: '14px 22px' }}><ArrowLeft size={22} /> Início</button>}
-      </header>
-
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2vh 5vw 4vh', gap: 24 }}>
-        {tela === 'inicio' && (
-          <>
-            <div style={{ fontSize: 'clamp(32px, 5vw, 56px)', fontWeight: 600, textAlign: 'center', letterSpacing: '-.02em' }}>Boas-vindas! 👋</div>
-            <div style={{ fontSize: 'clamp(18px, 2.4vw, 26px)', opacity: .65, textAlign: 'center', marginTop: -10 }}>Toque numa opção para fazer seu check-in</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20, width: '100%', maxWidth: 920 }}>
-              <BotaoGrande icon={CalendarCheck} titulo="Tenho consulta marcada" detalhe="Confirme sua chegada com o CPF" principal onClick={() => { setFluxo('consulta'); setTela('cpf') }} />
-              <BotaoGrande icon={Ticket} titulo="Não tenho horário" detalhe="Pegue uma senha para a recepção" onClick={() => { setFluxo('balcao'); setTela('prioridade') }} />
-            </div>
-          </>
-        )}
-
-        {tela === 'cpf' && (
-          <>
-            <div style={{ fontSize: 'clamp(26px, 3.6vw, 40px)', fontWeight: 600, textAlign: 'center' }}>Digite seu CPF</div>
-            <div style={{ fontSize: 'clamp(34px, 5vw, 56px)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minHeight: 70, color: COR }}>
-              {formatarCpf(cpf) || <span style={{ opacity: .25 }}>000.000.000-00</span>}
-            </div>
-            <Teclado valor={cpf} onChange={setCpf} max={11} />
-            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button className="t-btn" onClick={() => { setFluxo('balcao'); setTela('prioridade') }} style={{ ...btnSec, padding: '18px 26px' }}><HelpCircle size={22} /> Não sei meu CPF</button>
-              <button className="t-btn" disabled={cpf.length !== 11 || ocupado} onClick={buscar} style={{ ...btnPri, opacity: cpf.length === 11 && !ocupado ? 1 : .4 }}>{ocupado ? 'Buscando…' : 'Continuar'}</button>
-            </div>
-          </>
-        )}
-
-        {tela === 'escolher' && (
-          <>
-            <div style={{ fontSize: 'clamp(26px, 3.6vw, 40px)', fontWeight: 600, textAlign: 'center' }}>{ags.length === 1 ? 'É você?' : 'Qual é a sua consulta?'}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%', maxWidth: 640 }}>
-              {ags.map(a => (
-                <button key={a.id} className="t-btn" onClick={() => { if (a.senha) mostrarSenha(a.senha, 'Sua chegada já estava confirmada', `${a.hora}${a.medico ? ` · ${a.medico}` : ''}`, false); else { setEscolhido(a); setTela('prioridade') } }}
-                  style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '24px 26px', borderRadius: 20, background: '#fff', border: '2px solid #E7E9EC', textAlign: 'left', boxShadow: '0 10px 30px -18px rgba(60,40,140,.4)' }}>
-                  <span style={{ width: 64, height: 64, borderRadius: 20, background: '#F0F3FA', color: COR, display: 'grid', placeItems: 'center' }}><UserRound size={32} /></span>
-                  <span style={{ flex: 1 }}>
-                    <span style={{ display: 'block', fontSize: 28, fontWeight: 600, color: '#1D1D1F' }}>{a.paciente}</span>
-                    <span style={{ display: 'block', fontSize: 20, opacity: .65, color: '#1D1D1F', marginTop: 4 }}>Hoje às {a.hora}{a.medico ? ` · ${a.medico}` : ''}</span>
-                  </span>
-                  <span style={{ fontSize: 22, fontWeight: 600, color: COR }}>Sou eu</span>
-                </button>
-              ))}
-            </div>
-            <button className="t-btn" onClick={() => { setMsg('Não é você? Procure a recepção, por favor.'); setTela('erro') }} style={{ ...btnSec, padding: '16px 24px' }}>Não sou eu</button>
-          </>
-        )}
-
-        {tela === 'prioridade' && (
-          <>
-            <div style={{ fontSize: 'clamp(26px, 3.6vw, 40px)', fontWeight: 600, textAlign: 'center' }}>Você tem atendimento prioritário?</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, width: '100%', maxWidth: 720 }}>
-              {OPCOES_PRIORIDADE.map(o => (
-                <button key={o.valor} className="t-btn" disabled={ocupado} onClick={() => confirmar(o.valor)} style={{
-                  padding: '22px 26px', borderRadius: 20, textAlign: 'left', background: o.valor === 'normal' ? COR : '#fff', color: o.valor === 'normal' ? '#fff' : '#1D1D1F',
-                  border: o.valor === 'normal' ? 'none' : '2px solid #E7E9EC', opacity: ocupado ? .6 : 1,
-                }}>
-                  <span style={{ display: 'block', fontSize: 26, fontWeight: 600 }}>{o.titulo}</span>
-                  {o.detalhe && <span style={{ display: 'block', fontSize: 17, opacity: .7, marginTop: 4 }}>{o.detalhe}</span>}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
-        {tela === 'senha' && resultado && (
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 'clamp(24px, 3.2vw, 36px)', fontWeight: 600 }}>{resultado.titulo}</div>
-            <div style={{ fontSize: 22, opacity: .6, marginTop: 6 }}>{resultado.detalhe}</div>
-            <div style={{ margin: '26px auto 0', padding: '26px 60px', borderRadius: 20, background: '#fff', border: `3px solid ${COR}`, display: 'inline-block', boxShadow: '0 20px 50px -24px rgba(60,40,140,.5)' }}>
-              <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: '.2em', opacity: .55 }}>SUA SENHA</div>
-              <div style={{ fontSize: 'clamp(80px, 12vw, 140px)', fontWeight: 900, color: COR, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{resultado.senha}</div>
-              {resultado.prioritario && <div style={{ fontSize: 20, fontWeight: 600, color: '#B54708' }}>ATENDIMENTO PRIORITÁRIO</div>}
-            </div>
-            <div style={{ fontSize: 22, marginTop: 26, opacity: .75 }}>Aguarde a chamada no painel. 🙂</div>
-            <button className="t-btn" onClick={reiniciar} style={{ ...btnPri, marginTop: 26 }}>Pronto</button>
-            {/* Comprovante para a impressora */}
-            <div className="t-ticket" style={{ display: 'none' }}>
-              <div style={{ fontSize: 14, fontWeight: 600 }}>{info?.clinica}</div>
-              <div style={{ fontSize: 12 }}>SENHA</div>
-              <div style={{ fontSize: 56, fontWeight: 600 }}>{resultado.senha}</div>
-              {resultado.prioritario && <div style={{ fontSize: 12, fontWeight: 600 }}>ATENDIMENTO PRIORITÁRIO</div>}
-              <div style={{ fontSize: 12 }}>{resultado.detalhe}</div>
-              <div style={{ fontSize: 12 }}>{new Date().toLocaleString('pt-BR')}</div>
-            </div>
-          </div>
-        )}
-
-        {tela === 'erro' && (
-          <div style={{ textAlign: 'center', maxWidth: 680 }}>
-            <div style={{ fontSize: 'clamp(26px, 3.6vw, 40px)', fontWeight: 600 }}>{msg || 'Não foi possível agora. Procure a recepção, por favor.'}</div>
-            <div style={{ fontSize: 22, opacity: .65, marginTop: 12 }}>Pegue uma senha e a recepção te ajuda.</div>
-            <div style={{ display: 'flex', gap: 14, justifyContent: 'center', marginTop: 28, flexWrap: 'wrap' }}>
-              <button className="t-btn" onClick={() => { setFluxo('balcao'); setTela('prioridade') }} style={btnPri}><Ticket size={24} /> Pegar senha</button>
-              <button className="t-btn" onClick={reiniciar} style={{ ...btnSec, padding: '20px 28px' }}>Voltar ao início</button>
-            </div>
-          </div>
-        )}
-      </main>
-      <footer style={{ textAlign: 'center', padding: '0 0 2vh', fontSize: 14, opacity: .4 }}>Seus dados ficam protegidos (LGPD) · Clinical 360</footer>
-    </Moldura>
+  const topo = info?.logo_url ? <img className="totem-logo" src={info.logo_url} alt={info.clinica || ''} /> : <LogoAzul altura={36} />
+  const moldura = (conteudo: React.ReactNode, voltar?: boolean) => (
+    <div className="totem">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <TelaAzul composicao="vertical" topo={topo} direita={voltar ? <AcaoAzul tom="translucida" icone={ArrowLeft} onClick={reiniciar}>Início</AcaoAzul> : undefined}
+        rodape={<><span>{[info?.clinica, info?.setor].filter(Boolean).join(', ')}</span><span>Seus dados ficam protegidos (LGPD)</span></>}>
+        {conteudo}
+      </TelaAzul>
+      {parado && (
+        <div className="totem-parado" role="alertdialog" aria-label="Você ainda está aí?">
+          <div><b>Você ainda está aí?</b><p>Esta tela volta ao início em alguns segundos.</p></div>
+          <AcaoAzul tom="escura" seta={false} larga={false} onClick={() => { ultimoToque.current = Date.now(); setParado(false) }}>Continuar</AcaoAzul>
+        </div>
+      )}
+    </div>
   )
-}
 
-const btnPri: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 10, padding: '22px 44px', borderRadius: 20, background: COR, color: '#fff', fontSize: 26, fontWeight: 600 }
-const btnSec: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 10, borderRadius: 16, background: '#fff', color: '#1D1D1F', fontSize: 20, fontWeight: 600, border: '2px solid #E7E9EC' }
+  if (indisponivel) return moldura(<TituloAzul apoio="Fale com a recepção para confirmar sua chegada.">Totem desligado no momento</TituloAzul>)
+
+  if (tela === 'offline') return moldura(
+    <>
+      <div role="alert"><TituloAzul apoio="Fale com a recepção para confirmar sua chegada. Esta tela volta sozinha quando a internet voltar.">Estamos sem internet</TituloAzul></div>
+      <div className="totem-opcoes"><OpcaoAzul principal icone={RotateCw} titulo="Tentar de novo" onClick={carregar} seta={false} /></div>
+    </>)
+
+  if (tela === 'inicio') return moldura(
+    <>
+      <TituloAzul largura="8em">Olá. Faça seu check-in.</TituloAzul>
+      <div className="totem-opcoes">
+        <OpcaoAzul principal icone={CalendarCheck} titulo="Tenho consulta" apoio="Confirme sua chegada com o CPF" onClick={() => { setFluxo('consulta'); setTela('cpf') }} />
+        <OpcaoAzul icone={Ticket} titulo="Não tenho horário" apoio="Pegue uma senha para a recepção" onClick={pegarSenha} />
+      </div>
+    </>)
+
+  if (tela === 'cpf') return moldura(
+    <>
+      <TituloAzul>Digite seu CPF</TituloAzul>
+      <div className="totem-cpf" role="status" aria-label={cpf ? `${cpf.length} de 11 números digitados` : 'Nenhum número digitado'}>{formatarCpf(cpf) || <span>000.000.000-00</span>}</div>
+      {cpfErrado && <AvisoAzul>Este CPF não existe. Confira os números e digite de novo.</AvisoAzul>}
+      <Teclado valor={cpf} onChange={v => { setCpf(v); setCpfErrado(false) }} max={11} />
+      <div className="totem-opcoes">
+        <AcaoAzul tom="branca" larga disabled={cpf.length !== 11} carregando={ocupado} onClick={buscar} style={{ justifyContent: 'center' }}>{ocupado ? 'Buscando' : 'Continuar'}</AcaoAzul>
+        <OpcaoAzul icone={HelpCircle} titulo="Não sei meu CPF" onClick={pegarSenha} />
+      </div>
+    </>, true)
+
+  if (tela === 'escolher') return moldura(
+    <>
+      <TituloAzul>{ags.length === 1 ? 'É você?' : 'Qual é a sua consulta?'}</TituloAzul>
+      <div className="totem-opcoes">
+        {ags.map((a, i) => <OpcaoAzul key={a.id} principal={i === 0} icone={UserRound} titulo={ags.length === 1 ? `Sim, sou ${a.paciente || 'eu'}` : `${a.paciente || 'Consulta'}, às ${a.hora}`} apoio={ags.length === 1 ? `Consulta às ${quando(a.hora, a.medico)}` : a.medico} onClick={() => escolher(a)} />)}
+        <OpcaoAzul icone={UserX} titulo="Não sou eu" onClick={() => { setErro({ titulo: 'Vamos resolver', apoio: 'Confira se o CPF está certo ou pegue uma senha para falar com a recepção.', digitar: true }); setTela('erro') }} />
+      </div>
+    </>, true)
+
+  if (tela === 'cedo' && escolhido) return moldura(
+    <>
+      <TituloAzul apoio="Você chegou bem antes. Pode voltar mais perto do horário ou confirmar a chegada agora.">Sua consulta é às {escolhido.hora}</TituloAzul>
+      <div className="totem-opcoes">
+        <OpcaoAzul principal icone={Clock} titulo="Volto mais tarde" onClick={reiniciar} />
+        <OpcaoAzul icone={CircleCheck} titulo="Confirmar chegada agora" onClick={() => setTela('prioridade')} />
+      </div>
+    </>, true)
+
+  if (tela === 'prioridade') return moldura(
+    <>
+      <TituloAzul largura="10em">Você tem atendimento prioritário?</TituloAzul>
+      <div className="totem-opcoes" aria-busy={ocupado}>
+        {OPCOES_PRIORIDADE.map(o => <OpcaoAzul key={o.valor} principal={o.valor === 'normal'} titulo={o.titulo} apoio={o.detalhe} disabled={ocupado} onClick={() => confirmar(o.valor)} />)}
+      </div>
+    </>, true)
+
+  if (tela === 'senha' && resultado) return moldura(
+    <>
+      <div role="status">
+        <TituloAzul apoio={resultado.detalhe}>{resultado.titulo}</TituloAzul>
+        <p className="totem-rotulo">Sua senha</p>
+        <div className="az-numero totem-senha">{resultado.senha}</div>
+        <p className="totem-frase">{resultado.prioritario ? 'Atendimento prioritário. ' : ''}Acompanhe a chamada no painel.</p>
+      </div>
+      <div className="totem-opcoes"><AcaoAzul tom="branca" larga onClick={reiniciar} style={{ justifyContent: 'center' }}>Pronto</AcaoAzul></div>
+      {/* Comprovante para a impressora */}
+      <div className="t-ticket" style={{ display: 'none' }}>
+        <div style={{ fontSize: 14, fontWeight: 600 }}>{info?.clinica}</div>
+        <div style={{ fontSize: 12 }}>Senha</div>
+        <div style={{ fontSize: 56, fontWeight: 600 }}>{resultado.senha}</div>
+        {resultado.prioritario && <div style={{ fontSize: 12, fontWeight: 600 }}>Atendimento prioritário</div>}
+        <div style={{ fontSize: 12 }}>{resultado.detalhe}</div>
+        <div style={{ fontSize: 12 }}>{new Date().toLocaleString('pt-BR')}</div>
+      </div>
+    </>)
+
+  return moldura(
+    <>
+      <div role="alert"><TituloAzul apoio={erro?.apoio || 'Pegue uma senha e a recepção ajuda você.'}>{erro?.titulo || 'Não foi possível agora'}</TituloAzul></div>
+      <div className="totem-opcoes">
+        <OpcaoAzul principal icone={Ticket} titulo="Pegar uma senha" onClick={pegarSenha} />
+        {erro?.digitar && <OpcaoAzul icone={Keyboard} titulo="Digitar o CPF de novo" onClick={digitarDeNovo} />}
+      </div>
+    </>, true)
+}
 
 const formatarCpf = (d: string) => d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2')
-
-function Moldura({ children }: { children: React.ReactNode }) {
-  return <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', background: FUNDO, color: '#1D1D1F', fontFamily: 'var(--font-sans), system-ui, sans-serif', overflow: 'auto' }}>{children}</div>
-}
-
-function BotaoGrande({ icon: I, titulo, detalhe, principal, onClick }: { icon: any; titulo: string; detalhe: string; principal?: boolean; onClick: () => void }) {
-  return (
-    <button className="t-btn" onClick={onClick} style={{
-      display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 14, padding: '34px 32px', borderRadius: 20, textAlign: 'left', minHeight: 230,
-      background: principal ? COR : '#fff', color: principal ? '#fff' : '#1D1D1F', border: principal ? 'none' : '2px solid #E7E9EC',
-      boxShadow: principal ? '0 24px 50px -24px rgba(63,107,218,.7)' : '0 10px 30px -18px rgba(60,40,140,.4)',
-    }}>
-      <span style={{ width: 72, height: 72, borderRadius: 20, display: 'grid', placeItems: 'center', background: principal ? 'rgba(255,255,255,.18)' : '#F0F3FA', color: principal ? '#fff' : COR }}><I size={38} /></span>
-      <span style={{ fontSize: 32, fontWeight: 600, lineHeight: 1.15 }}>{titulo}</span>
-      <span style={{ fontSize: 20, opacity: .75 }}>{detalhe}</span>
-    </button>
-  )
-}
 
 function Teclado({ valor, onChange, max }: { valor: string; onChange: (v: string) => void; max: number }) {
   const tecla = (k: string) => {
@@ -233,13 +242,40 @@ function Teclado({ valor, onChange, max }: { valor: string; onChange: (v: string
   }
   const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'limpar', '0', 'apagar']
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(90px, 130px))', gap: 14 }}>
+    <div className="totem-teclado">
       {teclas.map(k => (
-        <button key={k} className="t-btn" onClick={() => tecla(k)} aria-label={k === 'apagar' ? 'Apagar' : k === 'limpar' ? 'Limpar' : k} style={{
-          height: 'clamp(70px, 9vh, 96px)', borderRadius: 20, background: k.length > 1 ? '#F1EEFB' : '#fff', border: '2px solid #E7E9EC',
-          fontSize: k.length > 1 ? 18 : 36, fontWeight: 600, color: '#1D1D1F', display: 'grid', placeItems: 'center',
-        }}>{k === 'apagar' ? <Delete size={30} /> : k === 'limpar' ? 'Limpar' : k}</button>
+        <button key={k} type="button" className={k.length > 1 ? 'apoio' : undefined} onClick={() => tecla(k)} aria-label={k === 'apagar' ? 'Apagar o último número' : k === 'limpar' ? 'Limpar tudo' : k}>
+          {k === 'apagar' ? <Delete size={30} aria-hidden /> : k === 'limpar' ? 'Limpar' : k}
+        </button>
       ))}
     </div>
   )
 }
+
+const CSS = `
+.totem { user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.totem .az { padding: 56px clamp(24px, 5.2vw, 56px); }
+.totem .az-topo { min-height: 64px; }
+.totem .az-corpo { padding: clamp(24px, 4vh, 72px) 0 32px; gap: 36px; width: 100%; max-width: 968px; margin: 0 auto; }
+.totem .az-topo, .totem .az-rodape { width: 100%; max-width: 968px; margin: 0 auto; }
+.totem .az-rodape { font-size: 17px; }
+.totem .az-corpo .az-lado { flex: none; }
+.totem .az-titulo { font-size: clamp(42px, 7.1vw, 92px); }
+.totem .az-apoio { font-size: clamp(18px, 2.3vw, 26px); }
+.totem-logo { height: 60px; max-width: 220px; object-fit: contain; background: #fff; border-radius: 12px; padding: 6px; box-sizing: border-box; }
+.totem-opcoes { display: flex; flex-direction: column; gap: 12px; }
+.totem .az-opcao { min-height: 92px; padding: 16px 26px; border-radius: 20px; }
+.totem .az-opcao-titulo { font-size: 23px; } .totem .az-opcao-apoio { font-size: 17px; margin-top: 2px; }
+.totem .totem-opcoes .az-acao { min-height: 92px; height: auto; border-radius: 20px; font-size: 23px; }
+.totem-cpf { font-size: clamp(38px, 7vw, 76px); font-weight: 500; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; } .totem-cpf span { opacity: .45; }
+.totem-teclado { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.totem-teclado button { height: clamp(72px, 7.2vh, 116px); border: 0; border-radius: 20px; background: var(--sobre-azul-opcao); color: #fff; font: inherit; font-size: 34px; font-weight: 500; display: grid; place-items: center; cursor: pointer; transition: background-color .2s, transform .15s; }
+.totem-teclado button.apoio { background: none; font-size: 21px; }
+.totem-teclado button:active { transform: scale(.97); background: rgba(255,255,255,.3); } .totem-teclado button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.totem-rotulo { margin: 48px 0 0; font-size: 22px; } .totem-frase { margin: 16px 0 0; font-size: clamp(18px, 2.3vw, 26px); }
+.totem .totem-senha { font-size: clamp(110px, 25vw, 270px); }
+.totem-parado { position: fixed; left: 24px; right: 24px; bottom: 24px; z-index: 5; max-width: 968px; margin: 0 auto; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 24px 28px; border-radius: 24px; background: #fff; color: var(--tinta); animation: az-entra .4s var(--curva) both; }
+.totem-parado b { font-size: 26px; font-weight: 500; letter-spacing: -.03em; } .totem-parado p { margin: 4px 0 0; font-size: 18px; }
+@media (max-width: 480px) { .totem .az { padding: 28px 20px; } .totem .az-corpo { gap: 24px; } .totem-teclado button { height: 64px; } .totem-parado .az-acao { width: 100%; justify-content: center; } }
+@media print { body * { visibility: hidden } .t-ticket, .t-ticket * { visibility: visible } .t-ticket { position: fixed; inset: 0; display: block !important; text-align: center; font-family: system-ui; color: #000 } }
+`

@@ -37,7 +37,7 @@ describe('fila de atendimento', () => {
   })
 
   it('frase da TV sem zeros à esquerda', () => {
-    expect(fraseChamada({ senha: 'A007', nome_exibicao: 'Maria Silva', local: 'Consultório 3' })).toBe('Senha A 7, Maria Silva. Consultório 3.')
+    expect(fraseChamada({ senha: 'A007', nome_exibicao: 'Maria Silva', local: 'Consultório 3' })).toBe('Senha A 7, Maria. Consultório 3.')
     expect(fraseChamada({ senha: 'P012', nome_exibicao: null, local: 'Sala 2' })).toBe('Senha P 12. Sala 2.')
   })
 
