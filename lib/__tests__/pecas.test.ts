@@ -104,9 +104,19 @@ describe('sem TV e sem senha', () => {
 describe('chegada tirada da fila', () => {
   it('confirmar de novo reabre a chegada em vez de devolver a cancelada', async () => {
     Object.assign(h.banco.atendimentos[0], { agendamento_id: 'g1', status: 'cancelado', chamadas: 2 })
+    h.banco.agendamentos = [{ id: 'g1', medico_id: 'm1', paciente_id: 'p1', data_hora: new Date().toISOString(), status: 'confirmado' }]
     const r = await fazerCheckin(ctx, { agendamentoId: 'g1' })
     expect(r.jaExistia).toBe(false)
     expect(r.atendimento).toMatchObject({ id: 'a1', status: 'aguardando', chamadas: 0 })
+  })
+})
+
+describe('chegada de consulta cancelada', () => {
+  it('não volta para a fila', async () => {
+    Object.assign(h.banco.atendimentos[0], { status: 'cancelado', agendamento_id: 'ag9' })
+    h.banco.agendamentos = [{ id: 'ag9', medico_id: 'm1', paciente_id: 'p1', data_hora: new Date().toISOString(), status: 'cancelado' }]
+    await expect(fazerCheckin(ctx, { agendamentoId: 'ag9' })).rejects.toThrow('cancelado')
+    expect(h.banco.atendimentos[0].status).toBe('cancelado')
   })
 })
 
@@ -117,6 +127,12 @@ describe('ligar e desligar', () => {
     expect(r.status).toBe(200)
     expect((await r.json()).item).toMatchObject({ triagem: true, tv: false })
     expect(h.banco.setores[0].usa_triagem).toBe(true)
+  })
+  it('ligar outra peça não religa a triagem desligada nas salas', async () => {
+    h.banco.clinicas[0].usa_triagem = true
+    h.banco.setores = [{ id: 's1', clinica_id: 'cA', ativo: true, usa_triagem: false }]
+    expect((await config.PATCH(await req(DONO, { tipo: 'pecas', peca: 'tv', liga: true }))).status).toBe(200)
+    expect(h.banco.setores[0].usa_triagem).toBe(false)
   })
   it('médico comum não muda, e o plano sem fila não liga (mas desliga)', async () => {
     expect((await config.PATCH(await req(MEDICO, { tipo: 'pecas', peca: 'tv', liga: true }))).status).toBe(403)

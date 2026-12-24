@@ -30,8 +30,10 @@ export function AvisosAoVivo() {
     vistos.current.add(a.id)
     try { sessionStorage.setItem(CHAVE_VISTOS, JSON.stringify(Array.from(vistos.current).slice(-200))) } catch {}
     setAvisos(l => [a, ...l.filter(x => x.id !== a.id)].slice(0, 3))
-    if (FIXOS.has(a.tipo || '')) tocar()
-    else setTimeout(() => setAvisos(l => l.filter(x => x.id !== a.id)), 10000)
+    const fixo = FIXOS.has(a.tipo || '')
+    if (fixo) tocar()
+    // Na demonstração ninguém marca a chamada como resolvida: ela sai sozinha
+    if (!fixo || (a.tipo === 'paciente_chamado' && a.id.startsWith('demo-'))) setTimeout(() => setAvisos(l => l.filter(x => x.id !== a.id)), 10000)
   }, [])
 
   const verificar = useCallback(async () => {

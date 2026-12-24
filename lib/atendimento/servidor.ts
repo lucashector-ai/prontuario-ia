@@ -100,16 +100,18 @@ export async function paraTela<T extends { senha: string } | null>(ctx: Contexto
   return at ? (semSenha(await pecasDaClinica(ctx.clinica), [at])[0] as T) : at
 }
 
-export async function gravarPecas(clinica: string, p: Pecas): Promise<Pecas> {
+/** `ligada`: a peça que acabou de ser ligada, se foi ligar. */
+export async function gravarPecas(clinica: string, p: Pecas, ligada: keyof Pecas | null = null): Promise<Pecas> {
   const linha = Object.fromEntries((Object.keys(COLUNA_PECA) as (keyof Pecas)[]).map(k => [COLUNA_PECA[k], !!p[k]]))
   const { data, error } = await db.from('clinicas').update(linha).eq('id', clinica).select('id').maybeSingle()
   if (error || !data) {
     if (error) log.warn('[atendimento] peças (rode a migration 0038)', error.message)
     throw new ErroAtendimento('Ainda não dá para mudar isto na sua conta. Fale com o suporte do Clinical 360.', 503)
   }
-  // Cada sala de espera também tem a sua escolha: ao ligar na clínica com todas desligadas, liga em todas
-  for (const [liga, coluna] of [[p.triagem, 'usa_triagem'], [p.totem, 'totem_ativo'], [p.avisos, 'avisar_whatsapp']] as const) {
-    if (!liga) continue
+  // Cada sala de espera também tem a sua escolha: ao ligar na clínica com todas desligadas, liga em todas.
+  // Só a peça mexida agora: ligar a TV não pode religar a triagem que alguém desligou nas salas.
+  const coluna = ligada && ({ triagem: 'usa_triagem', totem: 'totem_ativo', avisos: 'avisar_whatsapp' } as Partial<Record<keyof Pecas, string>>)[ligada]
+  if (coluna) {
     const { data: ligadas } = await db.from('setores').select('id').eq('clinica_id', clinica).eq('ativo', true).eq(coluna, true).limit(1)
     if (!ligadas?.length) await db.from('setores').update({ [coluna]: true }).eq('clinica_id', clinica).eq('ativo', true)
   }
@@ -186,6 +188,9 @@ export async function fazerCheckin(ctx: Contexto, p: {
     const { data: existente } = await db.from('atendimentos').select(SELECT_ATENDIMENTO)
       .eq('agendamento_id', p.agendamentoId).eq('clinica_id', ctx.clinica).maybeSingle()
     if (existente && (existente as any).status !== 'cancelado') return { atendimento: await carregarAtendimento(ctx, (existente as any).id), jaExistia: true }
+    const { data: ag } = await db.from('agendamentos').select('id, medico_id, paciente_id, data_hora, status').eq('id', p.agendamentoId).maybeSingle()
+    if (!ag) throw new ErroAtendimento('Agendamento não encontrado.', 404)
+    if (ag.status === 'cancelado') throw new ErroAtendimento('Este agendamento foi cancelado.')
     // A recepção tinha tirado da fila e o paciente voltou: a chegada vale de novo, a partir de agora
     if (existente) {
       const e = existente as any, agora = new Date().toISOString()
@@ -193,10 +198,6 @@ export async function fazerCheckin(ctx: Contexto, p: {
       await db.from('atendimentos').update({ status, chegada_em: agora, chamado_em: null, chamadas: 0, atualizado_em: agora }).eq('id', e.id).eq('status', 'cancelado')
       return { atendimento: await carregarAtendimento(ctx, e.id), jaExistia: false }
     }
-
-    const { data: ag } = await db.from('agendamentos').select('id, medico_id, paciente_id, data_hora, status').eq('id', p.agendamentoId).maybeSingle()
-    if (!ag) throw new ErroAtendimento('Agendamento não encontrado.', 404)
-    if (ag.status === 'cancelado') throw new ErroAtendimento('Este agendamento foi cancelado.')
     medicoId = ag.medico_id; pacienteId = ag.paciente_id; horario = ag.data_hora
   }
   if (!medicoId) throw new ErroAtendimento('Escolha o médico.')

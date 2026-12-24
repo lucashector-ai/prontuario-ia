@@ -99,7 +99,7 @@ export async function PATCH(req: NextRequest) {
       if (!(b.peca in COLUNA_PECA) || typeof b.liga !== 'boolean') throw new ErroAtendimento('Escolha o que ligar ou desligar.')
       const barrado = b.liga ? await foraDoPlano(ctx.clinica, 'atendimento') : null
       if (barrado) return barrado
-      const pecas = await gravarPecas(ctx.clinica, comPeca(await pecasDaClinica(ctx.clinica), b.peca as keyof Pecas, b.liga))
+      const pecas = await gravarPecas(ctx.clinica, comPeca(await pecasDaClinica(ctx.clinica), b.peca as keyof Pecas, b.liga), b.liga ? b.peca : null)
       return NextResponse.json({ item: pecas })
     }
     const c = campos(b.tipo, b)
