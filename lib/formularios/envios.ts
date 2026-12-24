@@ -7,11 +7,8 @@ import type { Envio, Resposta } from './types'
  */
 export function gerarToken(): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
-  let token = ''
-  for (let i = 0; i < 16; i++) {
-    token += chars[Math.floor(Math.random() * chars.length)]
-  }
-  return token
+  // Sorteio seguro: quem tem o link abre o formulário, então o código não pode ser previsível
+  return Array.from(crypto.getRandomValues(new Uint32Array(16)), n => chars[n % chars.length]).join('')
 }
 
 /**

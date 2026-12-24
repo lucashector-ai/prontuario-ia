@@ -3,14 +3,15 @@
 import { useEffect, useState } from 'react'
 import { Stethoscope } from '@/components/icones'
 import { EmptyState } from '@/components/ui'
+import { EsqueletoConfig, PaginaConfig, Painel } from '@/components/configuracoes/base'
 import { supabase } from '@/lib/supabase'
 import { useMedicoLogado } from '@/lib/agenda-publica/use-medico'
 import { CONFIG_DEFAULT, parseConfig, type AgendaConfig } from '@/lib/agenda-publica/slots'
 import { normalizarSlug, validarFormatoSlug } from '@/lib/agenda-publica/slug'
 import { listarTemplatesClinica } from '@/lib/formularios/templates'
 import type { Template } from '@/lib/formularios/types'
-import Conteudo from './Conteudo'
-import { confirmar } from '@/components/ui/dialogos'
+import Conteudo, { ENDERECO_AGENDA } from './Conteudo'
+import { confirmar, notificar } from '@/components/ui/dialogos'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 import { TEMPLATES_DEMO } from '@/app/formularios/demo'
 
@@ -51,8 +52,6 @@ export default function AgendaPublicaPage() {
   const [usarAlmoco, setUsarAlmoco] = useState(true)
   
   const [salvando, setSalvando] = useState(false)
-  const [mensagem, setMensagem] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null)
-  
   const [validandoSlug, setValidandoSlug] = useState(false)
   const [statusSlug, setStatusSlug] = useState<'ok' | 'erro' | 'idle'>('idle')
   const [erroSlug, setErroSlug] = useState<string | null>(null)
@@ -71,7 +70,6 @@ export default function AgendaPublicaPage() {
     const cfg = parseConfig(medicoAtivo.agenda_publica_config)
     setConfig(cfg)
     setUsarAlmoco(cfg.intervalo_almoco !== null)
-    setMensagem(null)
     setStatusSlug('idle')
     setErroSlug(null)
     setSugestaoSlug(null)
@@ -149,17 +147,18 @@ export default function AgendaPublicaPage() {
 
   async function salvar() {
     if (!medicoAtivo) return
-    if (statusSlug === 'erro') {
-      setMensagem({ tipo: 'erro', texto: 'Corrija o link público antes de salvar.' })
-      return
-    }
+    const problema = !slug || statusSlug === 'erro' ? 'Corrija o endereço da página antes de salvar.'
+      : config.horario_inicio >= config.horario_fim ? 'O fim do atendimento precisa ser depois do início.'
+      : usarAlmoco && config.intervalo_almoco && config.intervalo_almoco[0] >= config.intervalo_almoco[1] ? 'O fim do almoço precisa ser depois do início.'
+      : ativa && config.dias_semana.length === 0 ? 'Escolha pelo menos um dia de atendimento ou feche a página.'
+      : null
+    if (problema) { notificar(problema, 'erro'); return }
 
     if (ehDemo()) {
       atualizarMedicoAtivo({ slug_publico: slug, agenda_publica_ativa: ativa, agenda_publica_config: { ...config, intervalo_almoco: usarAlmoco ? config.intervalo_almoco : null } })
       avisoDemo(); return
     }
     setSalvando(true)
-    setMensagem(null)
 
     try {
       const configFinal: AgendaConfig = {
@@ -181,9 +180,9 @@ export default function AgendaPublicaPage() {
       if (error) throw error
 
       atualizarMedicoAtivo(updates)
-      setMensagem({ tipo: 'ok', texto: 'Configurações salvas com sucesso.' })
+      notificar('Agenda online salva.', 'ok')
     } catch (e: any) {
-      setMensagem({ tipo: 'erro', texto: e.message || 'Não foi possível salvar. Confira a conexão e tente de novo.' })
+      notificar('Não foi possível salvar. Confira a conexão e tente de novo.', 'erro')
     } finally {
       setSalvando(false)
     }
@@ -202,29 +201,28 @@ export default function AgendaPublicaPage() {
     try {
       await responderSolicitacao(s, 'confirmar')
       carregarSolicitacoes(medicoAtivo.id)
-      setMensagem({ tipo: 'ok', texto: 'Consulta confirmada e adicionada à agenda.' })
+      notificar('Consulta confirmada e adicionada à agenda.', 'ok')
     } catch (e: any) {
-      setMensagem({ tipo: 'erro', texto: e.message || 'Erro ao confirmar' })
+      notificar(e.message || 'Não foi possível confirmar o pedido. Tente de novo.', 'erro')
     }
   }
 
   async function rejeitarSolicitacao(s: SolicitacaoPendente) {
-    if (!(await confirmar({ titulo: 'Recusar este pedido?', mensagem: 'O horário volta a ficar livre na agenda online. Se quiser, avise o paciente pelo Chat.', confirmar: 'Recusar', perigo: true }))) return
+    if (!(await confirmar({ titulo: 'Recusar este pedido?', mensagem: 'O horário volta a ficar livre na agenda online. Se quiser, avise o paciente em Mensagens.', confirmar: 'Recusar', perigo: true }))) return
     if (ehDemo()) { setSolicitacoes(l => l.filter(x => x.id !== s.id)); avisoDemo(); return }
     try {
       await responderSolicitacao(s, 'rejeitar')
       if (medicoAtivo) carregarSolicitacoes(medicoAtivo.id)
-      setMensagem({ tipo: 'ok', texto: 'Pedido recusado.' })
+      notificar('Pedido recusado.', 'ok')
     } catch (e: any) {
-      setMensagem({ tipo: 'erro', texto: e.message || 'Erro ao recusar' })
+      notificar(e.message || 'Não foi possível recusar o pedido. Tente de novo.', 'erro')
     }
   }
 
   function copiarLink() {
-    const url = 'https://clinical360.vercel.app/agenda/' + slug
-    navigator.clipboard.writeText(url)
-    setCopiado(true)
-    setTimeout(() => setCopiado(false), 2000)
+    navigator.clipboard.writeText(ENDERECO_AGENDA + slug)
+      .then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000) })
+      .catch(() => notificar('Não foi possível copiar. Selecione o endereço e copie à mão.', 'erro'))
   }
 
   function aplicarSugestao() {
@@ -251,13 +249,11 @@ export default function AgendaPublicaPage() {
   // Admin sem médicos
   if (tipo === 'admin' && medicosDisponiveis.length === 0) {
     return (
-      <div style={{ padding: 20 }}>
-        <EmptyState
-          icon={Stethoscope}
-          titulo="Nenhum médico cadastrado"
-          descricao="Cadastre os médicos em Equipe antes de configurar a agenda online."
-        />
-      </div>
+      <PaginaConfig>
+        <Painel titulo="Marcação pelo paciente">
+          <EmptyState icon={Stethoscope} titulo="Nenhum profissional cadastrado" descricao="Cadastre em Equipe e acessos quem atende. Depois volte aqui para abrir a agenda online." />
+        </Painel>
+      </PaginaConfig>
     )
   }
 
@@ -282,7 +278,6 @@ export default function AgendaPublicaPage() {
       setUsarAlmoco={setUsarAlmoco}
       salvar={salvar}
       salvando={salvando}
-      mensagem={mensagem}
       statusSlug={statusSlug}
       validandoSlug={validandoSlug}
       erroSlug={erroSlug}
@@ -302,11 +297,5 @@ export default function AgendaPublicaPage() {
 
 
 function Carregando() {
-  return (
-    <div style={{ padding: 20, display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 16 }}>
-      <div className="c360-skel" style={{ height: 40, width: 360, maxWidth: '100%', borderRadius: 10 }} />
-      <div className="c360-skel" style={{ height: 120, borderRadius: 16 }} />
-      <div className="c360-skel" style={{ height: 260, borderRadius: 16 }} />
-    </div>
-  )
+  return <PaginaConfig><Painel titulo="Marcação pelo paciente"><EsqueletoConfig linhas={6} /></Painel></PaginaConfig>
 }

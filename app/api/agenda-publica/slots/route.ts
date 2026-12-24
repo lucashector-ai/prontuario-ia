@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
+import { log } from '@/lib/logger'
 import { calcularSlotsDisponiveis, calcularDisponibilidadeMes, parseConfig } from '@/lib/agenda-publica/slots'
 
 export async function GET(req: NextRequest) {
@@ -29,6 +30,8 @@ export async function GET(req: NextRequest) {
 
     const config = parseConfig(medico.agenda_publica_config)
 
+    if ((mes && !/^\d{4}-\d{2}$/.test(mes)) || (dataISO && !/^\d{4}-\d{2}-\d{2}$/.test(dataISO))) return NextResponse.json({ erro: 'Data inválida' }, { status: 400 })
+
     if (mes) {
       const partes = mes.split('-').map(Number)
       const ano = partes[0]
@@ -44,6 +47,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ erro: 'Informe data ou mes' }, { status: 400 })
   } catch (e: any) {
-    return NextResponse.json({ erro: e.message || 'Erro interno' }, { status: 500 })
+    log.error('[agenda-publica/slots]', e?.message)
+    return NextResponse.json({ erro: 'Não foi possível ver os horários agora.' }, { status: 500 })
   }
 }

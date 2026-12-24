@@ -1,50 +1,83 @@
 'use client'
-
-import { useEffect, useState } from 'react'
-import type { LucideIcon } from '@/components/icones'
-import {
-  ArrowRight, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, CircleCheck,
-  ClipboardList, Clock, Lock, ShieldCheck, UserRound,
-} from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
+/**
+ * Página pública em que o paciente marca a própria consulta (link da agenda online).
+ * Escolha de dia e horário: clara. Confirmação: modo azul.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, CircleAlert, ClipboardList } from '@/components/icones'
+import { tokens as T } from '@/lib/design-tokens'
+import { CLINICA_DEMO, MEDICO_DEMO, ehDemo } from '@/lib/demo'
 import { notificar } from '@/components/ui/dialogos'
-import { Button, EmptyState, Field, Icon, IconButton, IconTile, Input, Modal, Textarea } from '@/components/ui'
+import { Avatar, Button, EmptyState, Field, IconButton, Input, Modal, SegmentedControl, Textarea } from '@/components/ui'
 import { CascaPublica, Spinner, cartaoPublico } from '@/components/publico/CascaPublica'
+import { ColunaAzul, OpcaoAzul, TelaAzul, TituloAzul } from '@/components/azul'
+import { dataLocal, gerarConvite, porPeriodo } from './convite'
 
-const T = tokens
+type Props = { medicoSlug: string; clinicaSlug?: string }
+type Medico = { id: string; nome: string; especialidade: string | null; crm: string | null; foto_url: string | null; agenda_publica_config?: any }
+type Clinica = { id: string; nome: string; logo_url: string | null }
+type Resultado = { status: 'confirmado' | 'aguardando_confirmacao'; urlFormulario: string | null }
 
-type Props = {
-  medicoSlug: string
-  clinicaSlug?: string
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+const DIAS_INTEIROS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado']
+
+const porExtenso = (iso: string) => {
+  const d = new Date(iso + 'T12:00:00')
+  return `${DIAS_INTEIROS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}`
 }
-
-type Medico = {
-  id: string
-  nome: string
-  especialidade: string | null
-  crm: string | null
-  foto_url: string | null
-  agenda_publica_ativa: boolean
-}
-
-type Clinica = {
-  id: string
-  nome: string
-  logo_url: string | null
-}
-
-const MESES_PT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
-const MESES_PT_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-const DIAS_SEMANA_CURTO = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB']
-const DIAS_SEMANA_FULL = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 
 function formatarTelefone(v: string) {
-  const num = v.replace(/\D/g, '').slice(0, 11)
-  if (num.length <= 2) return num
-  if (num.length <= 7) return '(' + num.slice(0, 2) + ') ' + num.slice(2)
-  if (num.length <= 10) return '(' + num.slice(0, 2) + ') ' + num.slice(2, 6) + '-' + num.slice(6)
-  return '(' + num.slice(0, 2) + ') ' + num.slice(2, 7) + '-' + num.slice(7)
+  const n = v.replace(/\D/g, '').slice(0, 11)
+  if (n.length <= 2) return n
+  if (n.length <= 6) return `(${n.slice(0, 2)}) ${n.slice(2)}`
+  const corte = n.length <= 10 ? 6 : 7
+  return `(${n.slice(0, 2)}) ${n.slice(2, corte)}-${n.slice(corte)}`
 }
+
+// Demonstração: agenda de exemplo, sem nenhuma chamada ao servidor
+const CONFIG_DEMO = { duracao_consulta_min: 30, modo_aprovacao: 'manual' } // igual a Configurações, Agenda online
+const HORAS_DEMO = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30']
+function slotsDemo(iso: string): string[] {
+  const d = new Date(iso + 'T12:00:00')
+  if ([0, 6].includes(d.getDay()) || iso <= dataLocal(new Date())) return []
+  return HORAS_DEMO.filter((_, i) => (i + d.getDate()) % 3 !== 0)
+}
+function mesDemo(ano: number, mes: number): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (let dia = 1; dia <= new Date(ano, mes, 0).getDate(); dia++) {
+    const iso = dataLocal(new Date(ano, mes - 1, dia))
+    const n = slotsDemo(iso).length
+    if (n) out[iso] = n
+  }
+  return out
+}
+
+const CSS = `
+.agp { max-width: 880px; margin: 0 auto; }
+.agp-medico { display: flex; align-items: center; gap: 14px; padding: 20px; border-bottom: 1px solid ${T.border.muted}; }
+.agp-corpo { display: grid; grid-template-columns: minmax(0,1fr); }
+.agp-corpo > section { padding: 20px; min-width: 0; }
+.agp-corpo > section + section { border-top: 1px solid ${T.border.muted}; scroll-margin-top: 12px; }
+.agp h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; color: var(--texto); }
+.agp-dias { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
+.agp-dias > span { text-align: center; font-size: 12.5px; color: var(--texto-3); padding: 4px 0; }
+.agp-dia, .agp-hora { font: inherit; font-variant-numeric: tabular-nums; border-radius: 10px; border: 1px solid ${T.border.default}; background: #fff; color: var(--texto); cursor: pointer; padding: 0; transition: background-color .15s, border-color .15s; }
+.agp-dia { height: 44px; font-size: 14.5px; font-weight: 500; }
+.agp-hora { height: 44px; font-size: 14.5px; }
+.agp-dia:not(:disabled):hover, .agp-hora:hover { background: var(--azul-suave); border-color: var(--azul); }
+.agp-dia:disabled { border-color: transparent; background: none; color: var(--texto-3); font-weight: 400; cursor: default; }
+.agp-dia[aria-current="date"]:not([aria-pressed="true"]) { text-decoration: underline; text-underline-offset: 4px; }
+.agp-dia[aria-pressed="true"], .agp-hora[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 600; }
+.agp-horas { display: grid; grid-template-columns: repeat(auto-fill,minmax(84px,1fr)); gap: 8px; }
+@media (min-width: 768px) {
+  .agp-corpo { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); }
+  .agp-corpo > section { padding: 24px; }
+  .agp-medico { padding: 20px 24px; }
+  .agp-corpo > section + section { border-top: 0; border-left: 1px solid ${T.border.muted}; }
+}
+@media (prefers-reduced-motion: reduce) { .agp-dia, .agp-hora { transition: none; } }
+`
 
 export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
   const [loading, setLoading] = useState(true)
@@ -52,133 +85,121 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
   const [medico, setMedico] = useState<Medico | null>(null)
   const [clinica, setClinica] = useState<Clinica | null>(null)
 
-  const [hojeData] = useState(new Date())
-  const [mesAtual, setMesAtual] = useState(() => {
-    const d = new Date()
-    return { ano: d.getFullYear(), mes: d.getMonth() + 1 }
-  })
-  const [disponibilidade, setDisponibilidade] = useState<Record<string, number>>({})
-  const [configMedico, setConfigMedico] = useState<any>(null)
-  const [carregandoMes, setCarregandoMes] = useState(false)
+  const [mes, setMes] = useState(() => { const d = new Date(); return { ano: d.getFullYear(), mes: d.getMonth() + 1 } })
+  const [disponibilidade, setDisponibilidade] = useState<Record<string, number> | null>(null)
+  const [falhaMes, setFalhaMes] = useState(false)
+  const [data, setData] = useState<string | null>(null)
+  const [slots, setSlots] = useState<string[] | null>(null)
+  const [falhaSlots, setFalhaSlots] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
 
-  const [dataSelecionada, setDataSelecionada] = useState<string | null>(null)
-  const [slots, setSlots] = useState<string[]>([])
-  const [carregandoSlots, setCarregandoSlots] = useState(false)
-  const [horarioSelecionado, setHorarioSelecionado] = useState<string | null>(null)
-  const [mostrandoForm, setMostrandoForm] = useState(false)
-  const [mostrandoSucesso, setMostrandoSucesso] = useState(false)
-
-  const [nome, setNome] = useState('')
-  const [telefone, setTelefone] = useState('')
-  const [email, setEmail] = useState('')
-  const [motivo, setMotivo] = useState('')
-  const [primeiraConsulta, setPrimeiraConsulta] = useState(true)
+  const [horario, setHorario] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
-  const [resultadoEnvio, setResultadoEnvio] = useState<'confirmado' | 'aguardando_confirmacao' | null>(null)
-  const [urlFormulario, setUrlFormulario] = useState<string | null>(null)
+  const [resultado, setResultado] = useState<Resultado | null>(null)
+  const refHorarios = useRef<HTMLElement>(null)
 
-  useEffect(() => {
-    async function carregar() {
-      setLoading(true)
-      try {
-        // Pelo servidor: o paciente não tem acesso direto ao banco
-        const q = new URLSearchParams({ medico: medicoSlug })
-        if (clinicaSlug) q.set('clinica', clinicaSlug)
-        const r = await fetch('/api/agenda-publica/perfil?' + q.toString())
-        const j = await r.json().catch(() => ({}))
-        if (!r.ok || !j.medico) {
-          setErro(j.error || 'Médico não encontrado.')
-          setLoading(false)
-          return
-        }
-        setMedico(j.medico as any)
-        setConfigMedico(j.medico.agenda_publica_config)
-        if (j.clinica) setClinica(j.clinica as any)
-      } catch (e: any) {
-        setErro(e.message || 'Erro ao carregar')
-      } finally {
-        setLoading(false)
+  const config = medico?.agenda_publica_config
+  const duracao = Number(config?.duracao_consulta_min) || 30
+
+  const carregarPerfil = useCallback(async () => {
+    setLoading(true)
+    setErro(null)
+    if (ehDemo()) {
+      if (medicoSlug === 'dr-marcos-vieira') setErro('Essa agenda online está fechada no momento. Fale com a clínica para marcar.')
+      else {
+        setMedico({ ...MEDICO_DEMO, agenda_publica_config: CONFIG_DEMO })
+        setClinica(CLINICA_DEMO)
       }
+      setLoading(false)
+      return
     }
-    carregar()
+    try {
+      // Pelo servidor: o paciente não tem acesso direto ao banco
+      const q = new URLSearchParams({ medico: medicoSlug })
+      if (clinicaSlug) q.set('clinica', clinicaSlug)
+      const r = await fetch('/api/agenda-publica/perfil?' + q.toString())
+      const j = await r.json().catch(() => ({}))
+      if (r.ok && j.medico) {
+        setMedico(j.medico)
+        setClinica(j.clinica || null)
+      } else if (r.status === 403) setErro('Essa agenda online está fechada no momento. Fale com a clínica para marcar.')
+      else if (r.status === 404) setErro('Não encontramos essa agenda. Confira o link com a clínica.')
+      else setErro('Não foi possível abrir a agenda agora. Tente de novo em alguns minutos.')
+    } catch {
+      setErro('Não foi possível abrir a agenda. Confira a internet e tente de novo.')
+    } finally {
+      setLoading(false)
+    }
   }, [medicoSlug, clinicaSlug])
 
+  useEffect(() => { carregarPerfil() }, [carregarPerfil])
+
+  // Dias com vaga no mês; já deixa escolhido o primeiro, para o paciente ver horários de cara
   useEffect(() => {
     if (!medico) return
-    async function carregar() {
-      setCarregandoMes(true)
-      try {
-        const mesStr = mesAtual.ano + '-' + String(mesAtual.mes).padStart(2, '0')
-        const res = await fetch('/api/agenda-publica/slots?medico=' + medicoSlug + '&mes=' + mesStr)
-        const data = await res.json()
-        if (data.disponibilidade) setDisponibilidade(data.disponibilidade)
-      } finally {
-        setCarregandoMes(false)
-      }
+    let vivo = true
+    setDisponibilidade(null)
+    setFalhaMes(false)
+    setData(null)
+    const receber = (d: Record<string, number>) => {
+      if (!vivo) return
+      const hoje = dataLocal(new Date())
+      setDisponibilidade(d)
+      setData(Object.keys(d).filter(k => k >= hoje && d[k] > 0).sort()[0] || null)
     }
-    carregar()
-  }, [medico, mesAtual, medicoSlug])
-
-  // Pre-seleciona o primeiro dia futuro com vaga ao carregar a disponibilidade.
-  // Estilo Cal.com: paciente ja chega vendo horarios, sem precisar clicar no calendario.
-  useEffect(() => {
-    if (dataSelecionada) return
-    if (!disponibilidade || Object.keys(disponibilidade).length === 0) return
-
-    const hojeISO = new Date().toISOString().slice(0, 10)
-    const proximaData = Object.keys(disponibilidade)
-      .filter(d => d >= hojeISO && disponibilidade[d] > 0)
-      .sort()[0]
-
-    if (proximaData) {
-      setDataSelecionada(proximaData)
-    }
-  }, [disponibilidade, dataSelecionada])
+    if (ehDemo()) { receber(mesDemo(mes.ano, mes.mes)); return }
+    fetch(`/api/agenda-publica/slots?medico=${encodeURIComponent(medicoSlug)}&mes=${mes.ano}-${String(mes.mes).padStart(2, '0')}`)
+      .then(async r => { const j = await r.json(); if (!r.ok || !j.disponibilidade) throw new Error(); receber(j.disponibilidade) })
+      .catch(() => { if (vivo) setFalhaMes(true) })
+    return () => { vivo = false }
+  }, [medico, mes, medicoSlug, tentativa])
 
   useEffect(() => {
-    if (!dataSelecionada || !medico) return
-    async function carregar() {
-      setCarregandoSlots(true)
-      try {
-        const res = await fetch('/api/agenda-publica/slots?medico=' + medicoSlug + '&data=' + dataSelecionada)
-        const data = await res.json()
-        setSlots(data.slots || [])
-      } finally {
-        setCarregandoSlots(false)
-      }
-    }
-    carregar()
-  }, [dataSelecionada, medico, medicoSlug])
+    setSlots(null)
+    setFalhaSlots(false)
+    if (!data || !medico) return
+    if (ehDemo()) { setSlots(slotsDemo(data)); return }
+    let vivo = true
+    fetch(`/api/agenda-publica/slots?medico=${encodeURIComponent(medicoSlug)}&data=${data}`)
+      .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(); if (vivo) setSlots(j.slots || []) })
+      .catch(() => { if (vivo) setFalhaSlots(true) })
+    return () => { vivo = false }
+  }, [data, medico, medicoSlug])
 
-  async function enviarSolicitacao() {
-    if (!dataSelecionada || !horarioSelecionado || !nome.trim() || !telefone.trim()) return
+  async function enviar(d: DadosPaciente) {
+    if (!data || !horario || enviando) return
+    if (ehDemo()) {
+      setResultado({ status: config?.modo_aprovacao === 'manual' ? 'aguardando_confirmacao' : 'confirmado', urlFormulario: null })
+      return
+    }
     setEnviando(true)
     try {
-      const dataHoraISO = new Date(dataSelecionada + 'T' + horarioSelecionado + ':00').toISOString()
       const res = await fetch('/api/agenda-publica/solicitar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           medicoSlug,
           clinicaSlug: clinicaSlug || undefined,
-          dataHora: dataHoraISO,
-          nome: nome.trim(),
-          telefone: telefone.replace(/\D/g, ''),
-          email: email.trim() || undefined,
-          motivo: motivo.trim() || undefined,
-          primeiraConsulta,
+          dataHora: new Date(`${data}T${horario}:00-03:00`).toISOString(),
+          nome: d.nome.trim(),
+          telefone: d.telefone.replace(/\D/g, ''),
+          email: d.email.trim() || undefined,
+          motivo: d.motivo.trim() || undefined,
+          primeiraConsulta: d.primeiraConsulta,
         }),
       })
-      const data = await res.json()
-      if (data.sucesso) {
-        setResultadoEnvio(data.status)
-        setUrlFormulario(data.urlFormulario || null)
-        setMostrandoSucesso(true)
+      const j = await res.json().catch(() => ({}))
+      if (j.sucesso) {
+        setResultado({ status: j.status, urlFormulario: j.urlFormulario || null })
+      } else if (res.status === 409) {
+        notificar('Esse horário acabou de ser ocupado. Escolha outro.', 'erro')
+        setHorario(null)
+        setTentativa(t => t + 1)
       } else {
-        notificar(data.erro || 'Erro ao agendar', 'erro')
+        notificar('Não foi possível marcar. Tente de novo ou fale com a clínica.', 'erro')
       }
-    } catch (e: any) {
-      notificar(e.message || 'Erro ao agendar', 'erro')
+    } catch {
+      notificar('Não foi possível marcar. Confira a internet e tente de novo.', 'erro')
     } finally {
       setEnviando(false)
     }
@@ -187,9 +208,7 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
   if (loading) {
     return (
       <CascaPublica>
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '64px 0' }}>
-          <Spinner tamanho={28} />
-        </div>
+        <div role="status" aria-label="Abrindo a agenda" style={{ display: 'flex', justifyContent: 'center', padding: '64px 0' }}><Spinner tamanho={28} /></div>
       </CascaPublica>
     )
   }
@@ -197,440 +216,196 @@ export default function AgendaPublica({ medicoSlug, clinicaSlug }: Props) {
   if (erro || !medico) {
     return (
       <CascaPublica>
-        <div style={{ ...cartao, maxWidth: 440, margin: '0 auto', padding: '36px 24px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-          <IconTile icon={CircleAlert} color={T.status.danger} size={52} radius={16} />
-          <h2 style={{ fontSize: 18, fontWeight: 600, color: T.text.primary, margin: '6px 0 0', letterSpacing: '-.01em' }}>Página indisponível</h2>
-          <p style={{ fontSize: 14, color: T.text.secondary, lineHeight: 1.5, margin: 0 }}>{erro}</p>
+        <div style={{ ...cartaoPublico, maxWidth: 440, margin: '0 auto', padding: '32px 24px', boxSizing: 'border-box' }}>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-.02em', color: T.text.primary }}>Agenda indisponível</h1>
+          <p style={{ margin: '8px 0 20px', fontSize: 15, lineHeight: 1.5, color: T.text.secondary }}>{erro}</p>
+          <Button variant="secondary" size="lg" block onClick={carregarPerfil}>Tentar de novo</Button>
         </div>
       </CascaPublica>
     )
   }
 
-  // SUCESSO - tela cheia
-  if (mostrandoSucesso && dataSelecionada && horarioSelecionado) {
-    return <TelaSucesso resultado={resultadoEnvio} urlFormulario={urlFormulario} data={dataSelecionada} horario={horarioSelecionado} medico={medico} clinica={clinica} />
+  if (resultado && data && horario) {
+    return (
+      <Confirmacao
+        resultado={resultado} data={data} horario={horario} duracao={duracao} medico={medico} clinica={clinica}
+        onOutra={() => { setResultado(null); setHorario(null); setTentativa(t => t + 1) }}
+      />
+    )
   }
 
-  const duracao = configMedico?.duracao_consulta_min || 30
-  const hojeISO = hojeData.toISOString().split('T')[0]
-  const voltarDesabilitado = (() => {
-    const hoje = new Date()
-    return mesAtual.ano <= hoje.getFullYear() && mesAtual.mes <= hoje.getMonth() + 1
-  })()
-  const iniciais = medico.nome.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+  const agora = new Date()
+  const hoje = dataLocal(agora)
+  const primeiroMes = mes.ano < agora.getFullYear() || (mes.ano === agora.getFullYear() && mes.mes <= agora.getMonth() + 1)
+  const mudarMes = (n: number) => { const d = new Date(mes.ano, mes.mes - 1 + n, 1); setMes({ ano: d.getFullYear(), mes: d.getMonth() + 1 }) }
+  const vazio = disponibilidade && !Object.keys(disponibilidade).some(k => k >= hoje && disponibilidade[k] > 0)
+
+  function escolherDia(iso: string) {
+    setData(iso)
+    if (window.innerWidth < 768) {
+      const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      requestAnimationFrame(() => refHorarios.current?.scrollIntoView({ block: 'start', behavior: suave ? 'smooth' : 'auto' }))
+    }
+  }
 
   return (
     <CascaPublica clinica={clinica}>
-      <style dangerouslySetInnerHTML={{ __html: `
-        .ap-corpo { display: grid; grid-template-columns: 1fr; }
-        .ap-col-horarios { border-top: 1px solid ${T.border.muted}; }
-        @media (min-width: 768px) {
-          .ap-corpo { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-          .ap-col-horarios { border-top: none; border-left: 1px solid ${T.border.muted}; }
-        }
-      ` }} />
-
-      <div style={{ ...cartao, maxWidth: 880, margin: '0 auto', overflow: 'hidden' }}>
-        {/* Cabeçalho — profissional */}
-        <div style={{ padding: '20px 20px 18px', background: T.brand.primarySoftBg, borderBottom: `1px solid ${T.border.muted}`, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-          {medico.foto_url ? (
-            <img src={medico.foto_url} alt="" style={{ width: 52, height: 52, borderRadius: 16, objectFit: 'cover', flexShrink: 0 }} />
-          ) : (
-            <span style={{ width: 52, height: 52, borderRadius: 16, background: T.night[800], color: T.text.inverse, display: 'grid', placeItems: 'center', fontSize: 17, fontWeight: 600, flexShrink: 0 }}>
-              {iniciais || <Icon icon={UserRound} size={20} />}
-            </span>
-          )}
-          <div style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <h1 style={{ fontSize: 19, fontWeight: 600, color: T.text.primary, margin: 0, letterSpacing: '-.01em', lineHeight: 1.25 }}>{medico.nome}</h1>
-            <span style={{ fontSize: 13, color: T.text.quaternary }}>
-              {[medico.especialidade, medico.crm ? 'CRM ' + medico.crm : null].filter(Boolean).join(' · ') || 'Agendamento online'}
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <InfoPilula icon={Clock}>{duracao} min</InfoPilula>
-            {configMedico?.modo_aprovacao === 'manual' && <InfoPilula icon={ShieldCheck}>Requer confirmação</InfoPilula>}
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <main className="agp" style={cartaoPublico}>
+        <div className="agp-medico">
+          <Avatar nome={medico.nome} src={medico.foto_url} size={52} />
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.25, color: T.text.primary }}>{medico.nome}</h1>
+            <div style={{ marginTop: 2, fontSize: 14, color: T.text.secondary }}>{[medico.especialidade, medico.crm ? `CRM ${medico.crm}` : null].filter(Boolean).join(', ')}</div>
+            <div style={{ marginTop: 2, fontSize: 14, color: T.text.secondary }}>
+              Consulta de {duracao} minutos{config?.modo_aprovacao === 'manual' ? '. A clínica confirma o horário depois do pedido.' : ''}
+            </div>
           </div>
         </div>
 
-        <div className="ap-corpo">
-          {/* 1. Dia */}
-          <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={rotuloEtapa}>1. Escolha o dia</span>
-                <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>
-                  {MESES_PT[mesAtual.mes - 1]} <span style={{ fontWeight: 500, color: T.text.quaternary }}>{mesAtual.ano}</span>
-                </span>
+        <div className="agp-corpo">
+          <section aria-labelledby="agp-t-dia">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <h2 id="agp-t-dia">Escolha o dia</h2>
+                <div aria-live="polite" style={{ marginTop: 2, fontSize: 14, color: T.text.secondary }}>{MESES[mes.mes - 1]} de {mes.ano}</div>
               </div>
-              <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                {carregandoMes && <Spinner tamanho={14} />}
-                <IconButton
-                  icon={ChevronLeft}
-                  variant="outline"
-                  size={34}
-                  aria-label="Mês anterior"
-                  disabled={voltarDesabilitado}
-                  style={voltarDesabilitado ? { opacity: 0.4, cursor: 'default' } : undefined}
-                  onClick={() => {
-                    if (voltarDesabilitado) return
-                    let m = mesAtual.mes - 1, a = mesAtual.ano
-                    if (m < 1) { m = 12; a-- }
-                    setMesAtual({ ano: a, mes: m })
-                    setDataSelecionada(null)
-                  }}
-                />
-                <IconButton
-                  icon={ChevronRight}
-                  variant="outline"
-                  size={34}
-                  aria-label="Próximo mês"
-                  onClick={() => {
-                    let m = mesAtual.mes + 1, a = mesAtual.ano
-                    if (m > 12) { m = 1; a++ }
-                    setMesAtual({ ano: a, mes: m })
-                    setDataSelecionada(null)
-                  }}
-                />
-              </div>
+              <IconButton icon={ChevronLeft} variant="outline" size={40} aria-label="Mês anterior" disabled={primeiroMes} style={primeiroMes ? { opacity: 0.4, cursor: 'default' } : undefined} onClick={() => mudarMes(-1)} />
+              <IconButton icon={ChevronRight} variant="outline" size={40} aria-label="Próximo mês" onClick={() => mudarMes(1)} />
             </div>
+            <div className="agp-dias" aria-busy={!disponibilidade && !falhaMes}>
+              {DIAS.map(d => <span key={d}>{d}</span>)}
+              {Array.from({ length: new Date(mes.ano, mes.mes - 1, 1).getDay() }, (_, i) => <i key={'v' + i} />)}
+              {Array.from({ length: new Date(mes.ano, mes.mes, 0).getDate() }, (_, i) => {
+                const iso = dataLocal(new Date(mes.ano, mes.mes - 1, i + 1))
+                const livre = iso >= hoje && (disponibilidade?.[iso] || 0) > 0
+                return (
+                  <button key={iso} type="button" className="agp-dia" disabled={!livre} aria-pressed={iso === data} aria-current={iso === hoje ? 'date' : undefined}
+                    aria-label={`${porExtenso(iso)}${livre ? '' : ', sem horário livre'}`} onClick={() => escolherDia(iso)}>{i + 1}</button>
+                )
+              })}
+            </div>
+          </section>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5 }}>
-              {DIAS_SEMANA_CURTO.map((d, i) => (
-                <div key={i} style={{ textAlign: 'center', fontSize: 12, fontWeight: 600, color: T.text.tertiary, padding: '4px 0', }}>
-                  {d}
+          <section ref={refHorarios} aria-labelledby="agp-t-hora">
+            <h2 id="agp-t-hora">Escolha o horário</h2>
+            {data && <div aria-live="polite" style={{ marginTop: 2, fontSize: 14, color: T.text.secondary }}>{porExtenso(data)}</div>}
+            <div style={{ marginTop: 16 }}>
+              {falhaMes || falhaSlots ? (
+                <EmptyState icon={CircleAlert} titulo="Os horários não carregaram" descricao="Confira a internet e tente de novo."
+                  acao={<Button variant="secondary" onClick={() => setTentativa(t => t + 1)}>Tentar de novo</Button>} />
+              ) : vazio ? (
+                <EmptyState icon={CalendarDays} titulo={`Nenhum horário livre em ${MESES[mes.mes - 1].toLowerCase()}`} descricao="Veja se há vaga no mês seguinte."
+                  acao={<Button variant="secondary" onClick={() => mudarMes(1)}>Ver próximo mês</Button>} />
+              ) : !slots ? (
+                <div role="status" aria-label="Carregando horários" style={{ display: 'flex', justifyContent: 'center', padding: 32 }}><Spinner tamanho={22} /></div>
+              ) : slots.length === 0 ? (
+                <EmptyState icon={CalendarDays} titulo="Nenhum horário livre neste dia" descricao="Escolha outro dia no calendário." />
+              ) : (
+                <div style={{ display: 'grid', gap: 18 }}>
+                  {porPeriodo(slots).map(p => (
+                    <div key={p.nome} role="group" aria-label={p.nome}>
+                      <div aria-hidden style={{ fontSize: 13, color: T.text.tertiary, marginBottom: 8 }}>{p.nome}</div>
+                      <div className="agp-horas">
+                        {p.horarios.map(h => <button key={h} type="button" className="agp-hora" aria-pressed={h === horario} onClick={() => setHorario(h)}>{h}</button>)}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-              {(() => {
-                const primeiroDia = new Date(mesAtual.ano, mesAtual.mes - 1, 1).getDay()
-                const ultimoDia = new Date(mesAtual.ano, mesAtual.mes, 0).getDate()
-                const dias: (number | null)[] = []
-                for (let i = 0; i < primeiroDia; i++) dias.push(null)
-                for (let d = 1; d <= ultimoDia; d++) dias.push(d)
-
-                return dias.map((dia, idx) => {
-                  if (dia === null) return <div key={idx} />
-                  const dataISO = mesAtual.ano + '-' + String(mesAtual.mes).padStart(2, '0') + '-' + String(dia).padStart(2, '0')
-                  const temVagas = !!disponibilidade[dataISO]
-                  const ehHoje = dataISO === hojeISO
-                  const ehPassado = dataISO < hojeISO
-                  const desabilitado = !temVagas || ehPassado
-                  const ehSelecionada = dataISO === dataSelecionada
-
-                  return (
-                    <DiaBotao
-                      key={idx}
-                      dia={dia}
-                      hoje={ehHoje}
-                      passado={ehPassado}
-                      disponivel={!desabilitado}
-                      selecionado={ehSelecionada}
-                      onClick={() => setDataSelecionada(dataISO)}
-                    />
-                  )
-                })
-              })()}
+              )}
             </div>
-          </div>
-
-          {/* 2. Horário */}
-          <div className="ap-col-horarios" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={rotuloEtapa}>2. Escolha o horário</span>
-              {dataSelecionada ? (
-                <>
-                  <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>
-                    {(() => {
-                      const d = new Date(dataSelecionada + 'T12:00:00')
-                      return DIAS_SEMANA_FULL[d.getDay()] + ', ' + d.getDate() + ' ' + MESES_PT_CURTO[d.getMonth()]
-                    })()}
-                  </span>
-                  {!carregandoSlots && (
-                    <span style={{ fontSize: 12.5, color: T.text.quaternary }}>
-                      {slots.length} {slots.length === 1 ? 'horário disponível' : 'horários disponíveis'}
-                    </span>
-                  )}
-                </>
-              ) : null}
-            </div>
-
-            {!dataSelecionada ? (
-              <EmptyState icon={CalendarDays} titulo="Selecione um dia" descricao="Os dias destacados no calendário têm horários livres." />
-            ) : carregandoSlots ? (
-              <div style={{ display: 'flex', justifyContent: 'center', padding: 32 }}>
-                <Spinner tamanho={22} />
-              </div>
-            ) : slots.length === 0 ? (
-              <EmptyState icon={Clock} titulo="Nenhum horário livre" descricao="Escolha outro dia no calendário." />
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(82px, 1fr))', gap: 8, maxHeight: 420, overflowY: 'auto', paddingBottom: 2 }}>
-                {slots.map((h: string) => (
-                  <HorarioBotao
-                    key={h}
-                    horario={h}
-                    selecionado={horarioSelecionado === h && mostrandoForm}
-                    onClick={() => {
-                      setHorarioSelecionado(h)
-                      setMostrandoForm(true)
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+          </section>
         </div>
-      </div>
+      </main>
 
-      {/* MODAL DE DADOS */}
-      {mostrandoForm && dataSelecionada && horarioSelecionado && (
-        <ModalDados
-          data={dataSelecionada}
-          horario={horarioSelecionado}
-          medico={medico}
-          clinica={clinica}
-          duracao={duracao}
-          nome={nome}
-          setNome={setNome}
-          telefone={telefone}
-          setTelefone={(v: string) => setTelefone(formatarTelefone(v))}
-          email={email}
-          setEmail={setEmail}
-          motivo={motivo}
-          setMotivo={setMotivo}
-          primeiraConsulta={primeiraConsulta}
-          setPrimeiraConsulta={setPrimeiraConsulta}
-          enviando={enviando}
-          onConfirmar={enviarSolicitacao}
-          onFechar={() => setMostrandoForm(false)}
-        />
+      {horario && data && (
+        <SeusDados quando={`${porExtenso(data)}, às ${horario}`} manual={config?.modo_aprovacao === 'manual'} enviando={enviando} onEnviar={enviar} onFechar={() => setHorario(null)} />
       )}
     </CascaPublica>
   )
 }
 
-const cartao = cartaoPublico
+type DadosPaciente = { nome: string; telefone: string; email: string; motivo: string; primeiraConsulta: boolean }
 
-const rotuloEtapa: React.CSSProperties = {
-  fontSize: 12, fontWeight: 600, color: T.text.secondary,
-}
-
-// ─── Tela de sucesso ───
-function TelaSucesso({ resultado, urlFormulario, data, horario, medico, clinica }: any) {
-  const aguardando = resultado === 'aguardando_confirmacao'
-  const dataObj = new Date(data + 'T12:00:00')
-  const dataLabel = dataObj.getDate() + ' de ' + MESES_PT[dataObj.getMonth()].toLowerCase()
-
-  return (
-    <CascaPublica clinica={clinica}>
-      <div style={{ ...cartao, maxWidth: 480, margin: '0 auto', padding: '32px 22px 24px', textAlign: 'center' }}>
-        <IconTile
-          icon={aguardando ? Clock : CircleCheck}
-          color={aguardando ? T.status.warning : T.status.success}
-          size={60}
-          radius={18}
-          style={{ margin: '0 auto 18px', background: aguardando ? T.status.warningBg : T.status.successBg }}
-        />
-
-        <h2 style={{ fontSize: 21, fontWeight: 600, color: T.text.primary, margin: '0 0 8px', letterSpacing: '-.01em' }}>
-          {aguardando ? 'Solicitação enviada' : 'Consulta confirmada'}
-        </h2>
-
-        <p style={{ fontSize: 14, color: T.text.secondary, lineHeight: 1.55, margin: '0 0 22px' }}>
-          {aguardando
-            ? 'O médico vai analisar e confirmar em breve. Você receberá uma mensagem no WhatsApp informado.'
-            : 'Sua consulta foi confirmada e adicionada à agenda. Você receberá um lembrete antes do horário.'}
-        </p>
-
-        {urlFormulario && (
-          <div style={{
-            marginBottom: 14, padding: 16, textAlign: 'left', borderRadius: T.radius['2xl'],
-            background: T.brand.primarySoftBg, border: `1px solid ${T.brand.primaryAccentSoft}`,
-            display: 'flex', flexDirection: 'column', gap: 10,
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <IconTile icon={ClipboardList} size={34} radius={10} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>Último passo</div>
-                <div style={{ fontSize: 12.5, color: T.text.secondary, lineHeight: 1.45 }}>Preencha esse formulário rápido para agilizar sua consulta.</div>
-              </div>
-            </div>
-            <a
-              href={urlFormulario}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, height: 40, padding: '0 16px',
-                background: T.brand.primary, color: T.text.inverse, borderRadius: 10, fontSize: 13.5, fontWeight: 600, textDecoration: 'none',
-              }}
-            >
-              Preencher formulário
-              <Icon icon={ArrowRight} size={15} />
-            </a>
-          </div>
-        )}
-
-        <div style={{ padding: '4px 16px', borderRadius: T.radius['2xl'], border: `1px solid ${T.border.default}`, textAlign: 'left' }}>
-          <Linha label="Profissional" valor={medico.nome} />
-          {medico.especialidade && <Linha label="Especialidade" valor={medico.especialidade} />}
-          {clinica && <Linha label="Clínica" valor={clinica.nome} />}
-          <Linha label="Data" valor={dataLabel} />
-          <Linha label="Horário" valor={<span className="mono">{horario}</span>} ultimo />
-        </div>
-      </div>
-    </CascaPublica>
-  )
-}
-
-// ─── Modal de dados ───
-function ModalDados(props: any) {
-  const { data, horario, duracao, nome, setNome, telefone, setTelefone, email, setEmail, motivo, setMotivo, primeiraConsulta, setPrimeiraConsulta, enviando, onConfirmar, onFechar } = props
-
-  const dataObj = new Date(data + 'T12:00:00')
-  const dataLabel = DIAS_SEMANA_FULL[dataObj.getDay()] + ', ' + dataObj.getDate() + ' de ' + MESES_PT[dataObj.getMonth()].toLowerCase()
-  const valido = nome.trim().length >= 2 && telefone.replace(/\D/g, '').length >= 10
+function SeusDados({ quando, manual, enviando, onEnviar, onFechar }: {
+  quando: string; manual: boolean; enviando: boolean; onEnviar: (d: DadosPaciente) => void; onFechar: () => void
+}) {
+  const [d, setD] = useState<DadosPaciente>({ nome: '', telefone: '', email: '', motivo: '', primeiraConsulta: true })
+  const [tentou, setTentou] = useState(false)
+  const mudar = (p: Partial<DadosPaciente>) => setD(v => ({ ...v, ...p }))
+  const erroNome = d.nome.trim().length < 2 ? 'Escreva seu nome completo.' : null
+  const erroTelefone = d.telefone.replace(/\D/g, '').length < 10 ? 'Escreva o número com DDD.' : null
+  const aviso = (id: string, t: string | null) => tentou && t ? <span id={id} role="alert" style={{ fontSize: 13, color: T.status.danger }}>{t}</span> : null
+  const alto = { height: 44, fontSize: 16 } // 16px evita o zoom automático do iPhone
 
   return (
-    <Modal titulo="Confirmar agendamento" onClose={onFechar} largura={460}>
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: T.radius.input,
-        border: `1.5px solid ${T.brand.primary}`, background: T.brand.primarySoftBg, marginBottom: 18,
-      }}>
-        <Icon icon={CalendarDays} size={16} color={T.brand.primary} />
-        <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: T.text.primary }}>
-          {dataLabel} às <span className="mono">{horario}</span>
-        </span>
-        <span style={{ fontSize: 12, color: T.text.quaternary }}>{duracao} min</span>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <Field label="Nome completo *">
-          <Input value={nome} onChange={e => setNome(e.target.value)} placeholder="Como você quer ser chamado(a)" autoComplete="name" />
+    <Modal titulo="Seus dados" onClose={onFechar} largura={460}>
+      <form noValidate onSubmit={e => { e.preventDefault(); setTentou(true); if (!erroNome && !erroTelefone) onEnviar(d) }} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: T.text.primary }}>{quando}</p>
+        <Field label="Nome completo">
+          <Input aria-label="Nome completo" autoComplete="name" value={d.nome} onChange={e => mudar({ nome: e.target.value })} aria-invalid={tentou && !!erroNome} aria-describedby="agp-e-nome" style={alto} />
+          {aviso('agp-e-nome', erroNome)}
         </Field>
-        <Field label="WhatsApp *">
-          <Input type="tel" inputMode="tel" value={telefone} onChange={e => setTelefone(e.target.value)} placeholder="(11) 99999-9999" autoComplete="tel" />
+        <Field label="WhatsApp">
+          <Input aria-label="WhatsApp" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(11) 90000-0000" value={d.telefone} onChange={e => mudar({ telefone: formatarTelefone(e.target.value) })} aria-invalid={tentou && !!erroTelefone} aria-describedby="agp-e-tel" style={alto} />
+          {aviso('agp-e-tel', erroTelefone)}
         </Field>
-        <Field label="Email (opcional)">
-          <Input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="seu@email.com" autoComplete="email" />
+        <Field label="E-mail (opcional)">
+          <Input aria-label="E-mail (opcional)" type="email" autoComplete="email" value={d.email} onChange={e => mudar({ email: e.target.value })} style={alto} />
         </Field>
         <Field label="Motivo da consulta (opcional)">
-          <Textarea rows={3} value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Ex: avaliação inicial, retorno, dor recorrente" />
+          <Textarea aria-label="Motivo da consulta (opcional)" rows={2} placeholder="Ex.: retorno, dor nas costas" value={d.motivo} onChange={e => mudar({ motivo: e.target.value })} style={{ fontSize: 16 }} />
         </Field>
-
-        <Field label="É sua primeira consulta?">
-          <div style={{ display: 'flex', gap: 8 }}>
-            <OpcaoSelecao ativo={primeiraConsulta === true} onClick={() => setPrimeiraConsulta(true)}>Sim</OpcaoSelecao>
-            <OpcaoSelecao ativo={primeiraConsulta === false} onClick={() => setPrimeiraConsulta(false)}>Já consultei antes</OpcaoSelecao>
-          </div>
+        <Field label="É a sua primeira consulta aqui?">
+          <SegmentedControl stretch options={[{ value: 'sim', label: 'Sim' }, { value: 'nao', label: 'Já consultei antes' }]} value={d.primeiraConsulta ? 'sim' : 'nao'} onChange={v => mudar({ primeiraConsulta: v === 'sim' })} />
         </Field>
-      </div>
-
-      <Button size="lg" block onClick={onConfirmar} disabled={!valido || enviando} style={{ marginTop: 22 }}>
-        {enviando ? 'Confirmando…' : 'Confirmar agendamento'}
-      </Button>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, fontSize: 12, color: T.text.tertiary, justifyContent: 'center' }}>
-        <Icon icon={Lock} size={12} />
-        Seus dados são protegidos.
-      </div>
+        <Button type="submit" size="lg" block disabled={enviando} style={{ height: 48 }}>
+          {enviando ? (manual ? 'Enviando…' : 'Marcando…') : manual ? 'Pedir horário' : 'Marcar consulta'}
+        </Button>
+      </form>
     </Modal>
   )
 }
 
-// ─── Auxiliares ───
-function InfoPilula({ icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
-  return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', borderRadius: 99,
-      background: T.bg.card, border: `1px solid ${T.border.default}`, fontSize: 12, fontWeight: 600, color: T.text.muted,
-    }}>
-      <Icon icon={icon} size={13} color={T.text.tertiary} />
-      {children}
-    </span>
-  )
-}
-
-function DiaBotao({ dia, hoje, passado, disponivel, selecionado, onClick }: {
-  dia: number; hoje: boolean; passado: boolean; disponivel: boolean; selecionado: boolean; onClick: () => void
+function Confirmacao({ resultado, data, horario, duracao, medico, clinica, onOutra }: {
+  resultado: Resultado; data: string; horario: string; duracao: number; medico: Medico; clinica: Clinica | null; onOutra: () => void
 }) {
-  const [h, setH] = useState(false)
-  const on = selecionado
-  return (
-    <button
-      type="button"
-      disabled={!disponivel}
-      onClick={onClick}
-      onMouseEnter={() => setH(true)}
-      onMouseLeave={() => setH(false)}
-      aria-pressed={on}
-      style={{
-        position: 'relative', aspectRatio: '1', minHeight: 38, borderRadius: 10, fontFamily: 'inherit',
-        display: 'grid', placeItems: 'center', fontSize: 14, fontVariantNumeric: 'tabular-nums',
-        fontWeight: on || disponivel ? 600 : 500,
-        cursor: disponivel ? 'pointer' : 'default',
-        border: `1.5px solid ${on ? T.brand.primary : disponivel ? (h ? T.brand.primaryAccent : T.border.default) : 'transparent'}`,
-        background: on ? T.brand.primarySoftBg : disponivel ? (h ? T.brand.primarySoftBg : T.bg.card) : 'transparent',
-        color: on ? T.brand.primary : disponivel ? T.text.primary : T.text.tertiary,
-        opacity: passado ? 0.4 : 1,
-        transition: 'background .15s, border-color .15s, color .15s',
-      }}
-    >
-      {dia}
-      {hoje && (
-        <span style={{ position: 'absolute', bottom: 5, left: '50%', transform: 'translateX(-50%)', width: 4, height: 4, borderRadius: '50%', background: T.brand.primary }} />
-      )}
-    </button>
-  )
-}
+  const aguardando = resultado.status === 'aguardando_confirmacao'
+  const com = `${medico.nome}${clinica ? `, ${clinica.nome}` : ''}`
+  const raiz = useRef<HTMLDivElement>(null)
+  useEffect(() => { window.scrollTo(0, 0); raiz.current?.focus() }, [])
 
-function HorarioBotao({ horario, selecionado, onClick }: { horario: string; selecionado: boolean; onClick: () => void }) {
-  const [h, setH] = useState(false)
-  const realce = selecionado || h
-  return (
-    <button
-      type="button"
-      className="mono"
-      onClick={onClick}
-      onMouseEnter={() => setH(true)}
-      onMouseLeave={() => setH(false)}
-      style={{
-        height: 42, borderRadius: 10, fontSize: 13.5, fontWeight: 500, cursor: 'pointer', textAlign: 'center',
-        border: `1.5px solid ${realce ? T.brand.primary : T.border.default}`,
-        background: realce ? T.brand.primarySoftBg : T.bg.card,
-        color: realce ? T.brand.primary : T.text.strong,
-        transition: 'background .15s, border-color .15s, color .15s',
-      }}
-    >
-      {horario}
-    </button>
-  )
-}
+  const convite = useMemo(() => () => {
+    const ics = gerarConvite({
+      inicio: new Date(`${data}T${horario}:00-03:00`), duracaoMin: duracao, titulo: `Consulta com ${medico.nome}`,
+      descricao: [clinica?.nome, aguardando ? 'Horário ainda depende da confirmação da clínica.' : null].filter(Boolean).join('\n') || undefined,
+    })
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'consulta.ics'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+  }, [data, horario, duracao, medico.nome, clinica?.nome, aguardando])
 
-function OpcaoSelecao({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={ativo}
-      style={{
-        flex: 1, height: 42, padding: '0 12px', borderRadius: T.radius.input, fontFamily: 'inherit',
-        border: `1.5px solid ${ativo ? T.brand.primary : T.border.default}`,
-        background: ativo ? T.brand.primarySoftBg : T.bg.card,
-        color: ativo ? T.brand.primary : T.text.strong,
-        fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all .15s',
-      }}
-    >
-      {children}
-    </button>
-  )
-}
-
-function Linha({ label, valor, ultimo }: { label: string; valor: React.ReactNode; ultimo?: boolean }) {
-  return (
-    <div style={{
-      display: 'flex', justifyContent: 'space-between', gap: 16, padding: '10px 0',
-      borderBottom: ultimo ? 'none' : `1px solid ${T.border.muted}`,
-    }}>
-      <span style={{ fontSize: 13, color: T.text.quaternary, fontWeight: 500 }}>{label}</span>
-      <span style={{ fontSize: 13, color: T.text.primary, fontWeight: 600, textAlign: 'right' }}>{valor}</span>
+    <div ref={raiz} tabIndex={-1} style={{ outline: 'none' }}>
+      <TelaAzul topo={clinica ? <span style={{ fontSize: 17, fontWeight: 500 }}>{clinica.nome}</span> : undefined}>
+        <TituloAzul apoio={
+          <>
+            <div style={{ fontWeight: 500 }}>{porExtenso(data)}, às {horario}</div>
+            <div>{com}</div>
+            <div style={{ marginTop: 14 }}>{aguardando ? 'O horário fica reservado até a clínica confirmar. O contato é pelo WhatsApp que você informou.' : 'O horário já está na agenda da clínica.'}</div>
+          </>
+        }>{aguardando ? 'Pedido enviado' : 'Consulta marcada'}</TituloAzul>
+        <ColunaAzul>
+          {resultado.urlFormulario && (
+            <OpcaoAzul principal icone={ClipboardList} titulo="Preencher formulário" apoio="Adianta a sua consulta" onClick={() => window.open(resultado.urlFormulario!, '_blank', 'noopener,noreferrer')} />
+          )}
+          <OpcaoAzul principal={!resultado.urlFormulario} icone={CalendarPlus} titulo="Guardar no calendário" apoio={`${horario}, ${duracao} minutos`} onClick={convite} />
+          <OpcaoAzul icone={CalendarDays} titulo="Marcar outra consulta" onClick={onOutra} />
+        </ColunaAzul>
+      </TelaAzul>
     </div>
   )
 }

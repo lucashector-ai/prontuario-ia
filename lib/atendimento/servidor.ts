@@ -733,9 +733,9 @@ export async function registrarTriagem(ctx: Contexto, id: string, d: Record<stri
     await db.from('notificacoes_medico').insert({
       medico_id: at.medico_id, paciente_id: at.paciente_id, tipo: 'triagem_urgente', lida: false,
       titulo: risco === 'vermelho'
-        ? `Emergência — ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || at.senha}. Atender agora.`
-        : `Muito urgente — ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || at.senha}`,
-      descricao: `Triagem ${risco}${linha.queixa ? ` · ${linha.queixa.slice(0, 120)}` : ''}`, link: '/consultorio',
+        ? `Emergência: ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || at.senha}. Atender agora.`
+        : `Muito urgente: ${at.paciente?.nome?.split(' ').slice(0, 2).join(' ') || at.senha}`,
+      descricao: `Triagem ${risco}${linha.queixa ? `, ${linha.queixa.slice(0, 120)}` : ''}`, link: '/consultorio',
     })
   }
   return carregarAtendimento(ctx, at.id)

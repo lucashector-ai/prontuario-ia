@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import { calcularSlotsDisponiveis, parseConfig } from '@/lib/agenda-publica/slots'
+import { log } from '@/lib/logger'
+import { calcularSlotsDisponiveis, diaSP, horaSP, parseConfig } from '@/lib/agenda-publica/slots'
 import { criarEnvio, urlFormularioPublico } from '@/lib/formularios/envios'
 
 export async function POST(req: NextRequest) {
@@ -38,9 +39,9 @@ export async function POST(req: NextRequest) {
     const config = parseConfig(medico.agenda_publica_config)
 
     const dataObj = new Date(dataHora)
-    const dataISO = dataObj.toISOString().split('T')[0]
-    const hhmm = String(dataObj.getHours()).padStart(2, '0') + ':' + String(dataObj.getMinutes()).padStart(2, '0')
-    const slotsDisponiveis = await calcularSlotsDisponiveis(medico.id, dataISO, config)
+    if (isNaN(dataObj.getTime())) return NextResponse.json({ erro: 'Horário inválido' }, { status: 400 })
+    const hhmm = horaSP(dataObj)
+    const slotsDisponiveis = await calcularSlotsDisponiveis(medico.id, diaSP(dataObj), config)
     if (!slotsDisponiveis.includes(hhmm)) {
       return NextResponse.json({ erro: 'Horário não está mais disponível' }, { status: 409 })
     }
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
         nome_paciente: nome,
         telefone,
         email: email || null,
-        data_hora: dataHora,
+        data_hora: dataObj.toISOString(),
         motivo: motivo || null,
         primeira_consulta: primeiraConsulta !== false,
         status: statusInicial,
@@ -64,17 +65,19 @@ export async function POST(req: NextRequest) {
       .single()
 
     if (erroSolicitacao) {
-      return NextResponse.json({ erro: erroSolicitacao.message }, { status: 500 })
+      log.error('[agenda-publica/solicitar]', erroSolicitacao.message)
+      return NextResponse.json({ erro: 'Não foi possível marcar agora.' }, { status: 500 })
     }
 
+    let agendamentoId: string | null = null
     if (statusInicial === 'confirmado') {
-      const observacoes = 'Agendado via link público. Paciente: ' + nome + ' · ' + telefone + (email ? ' · ' + email : '')
-      
+      const observacoes = 'Agendado via link público. Paciente: ' + nome + ', ' + telefone + (email ? ', ' + email : '')
+
       const { data: agendamento } = await supabase
         .from('agendamentos')
         .insert({
           medico_id: medico.id,
-          data_hora: dataHora,
+          data_hora: dataObj.toISOString(),
           tipo: 'consulta',
           status: 'agendado',
           motivo: motivo || null,
@@ -85,6 +88,7 @@ export async function POST(req: NextRequest) {
         .single()
 
       if (agendamento) {
+        agendamentoId = agendamento.id
         await supabase
           .from('agenda_publica_solicitacoes')
           .update({ agendamento_id: agendamento.id })
@@ -92,12 +96,26 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ 
-      sucesso: true,
-      status: statusInicial,
-      solicitacaoId: solicitacao.id
-    })
+    const urlFormulario = await formularioDaMarcacao({ templateId: config.formulario_template_id, clinicaId, medicoId: medico.id, agendamentoId, nome, telefone, email })
+    return NextResponse.json({ sucesso: true, status: statusInicial, solicitacaoId: solicitacao.id, urlFormulario })
   } catch (e: any) {
-    return NextResponse.json({ erro: e.message || 'Erro interno' }, { status: 500 })
+    log.error('[agenda-publica/solicitar]', e?.message)
+    return NextResponse.json({ erro: 'Não foi possível marcar agora.' }, { status: 500 })
   }
+}
+
+/** Formulário escolhido em Configurações, Agenda online. A consulta já está marcada: se algo falhar aqui, segue sem o formulário. */
+async function formularioDaMarcacao(p: { templateId?: string | null; clinicaId: string | null; medicoId: string; agendamentoId: string | null; nome: string; telefone: string; email?: string }) {
+  if (!p.templateId || !p.clinicaId) return null
+  const [{ data: clinica }, { data: modelo }] = await Promise.all([
+    supabase.from('clinicas').select('slug_publico').eq('id', p.clinicaId).maybeSingle(),
+    supabase.from('formularios_templates').select('id, clinica_id').eq('id', p.templateId).maybeSingle(),
+  ])
+  if (!clinica?.slug_publico || !modelo || (modelo.clinica_id && modelo.clinica_id !== p.clinicaId)) return null
+  const { envio, erro } = await criarEnvio({
+    templateId: p.templateId, clinicaId: p.clinicaId, medicoId: p.medicoId, agendamentoId: p.agendamentoId || undefined,
+    nomePaciente: p.nome, telefone: p.telefone, email: p.email || undefined, origem: 'agenda_publica',
+  })
+  if (erro) log.error('[agenda-publica/formulario]', erro)
+  return envio ? urlFormularioPublico(clinica.slug_publico, envio.token) : null
 }
