@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createHash, timingSafeEqual } from 'crypto'
 import { createClient } from '@supabase/supabase-js'
 
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'media_superadmin_2026'
+// Sem ADMIN_TOKEN configurado o painel fica fechado: nenhuma senha padrão no código
+function autorizado(token: unknown) {
+  const certo = process.env.ADMIN_TOKEN
+  if (!certo || typeof token !== 'string') return false
+  const a = createHash('sha256').update(token).digest(), b = createHash('sha256').update(certo).digest()
+  return timingSafeEqual(a, b)
+}
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -9,8 +16,9 @@ const supabaseAdmin = createClient(
 )
 
 export async function POST(req: NextRequest) {
-  const { token, action, medico_id, clinica_id, plano, creditos } = await req.json()
-  if (token !== ADMIN_TOKEN) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+  const { token, action, medico_id, clinica_id, plano, creditos } = await req.json().catch(() => ({}))
+  if (!process.env.ADMIN_TOKEN) return NextResponse.json({ error: 'Painel fechado: falta configurar ADMIN_TOKEN na Vercel.' }, { status: 503 })
+  if (!autorizado(token)) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
 
   if (action === 'stats') {
     const [
