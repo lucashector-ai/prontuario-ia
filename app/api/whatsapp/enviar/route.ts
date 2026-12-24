@@ -13,16 +13,16 @@ export async function POST(req: NextRequest) {
     const ctx = await contextoDaRequisicao(req)
     const { data: meds } = ctx?.tipo === 'clinica' && ctx.clinica_id
       ? await supabase.from('medicos').select('id').eq('clinica_id', ctx.clinica_id) : { data: null }
-    const remetentes = [medico_id, ...(meds || []).map((m: any) => m.id)]
+    const remetentes = [medico_id, ...(meds || []).map((m: any) => m.id)].filter(Boolean)
 
-    // Busca token e phone_id do medico no banco
-    const { data: config } = await supabase
+    // O número do próprio médico vem primeiro; o de um colega só quando ele não tem número conectado
+    const { data: configs } = await supabase
       .from('whatsapp_config')
-      .select('access_token, phone_number_id')
+      .select('medico_id, access_token, phone_number_id')
       .in('medico_id', remetentes)
       .eq('ativo', true)
-      .limit(1)
-      .maybeSingle()
+      .order('medico_id')
+    const config = configs?.find((c: any) => c.medico_id === medico_id) || configs?.[0]
 
     const token = config?.access_token || process.env.WHATSAPP_TOKEN
     const phoneId = config?.phone_number_id || process.env.WHATSAPP_PHONE_ID

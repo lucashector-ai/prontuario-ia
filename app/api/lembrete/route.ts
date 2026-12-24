@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     const r = await fetch('https://graph.facebook.com/v17.0/' + config.phone_number_id + '/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + config.access_token },
-      body: JSON.stringify({ messaging_product: 'whatsapp', to: tel.startsWith('55') ? tel : '55' + tel, type: 'text', text: { body: texto } })
+      body: JSON.stringify({ messaging_product: 'whatsapp', to: tel.length >= 12 && tel.startsWith('55') ? tel : '55' + tel, type: 'text', text: { body: texto } })
     })
     const d = await r.json()
     if (d.messages?.[0]?.id) return NextResponse.json({ enviado: true })

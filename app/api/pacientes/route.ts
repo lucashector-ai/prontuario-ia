@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseServidor as db } from '@/lib/servidor'
 import { contextoDaRequisicao, medicoDaClinica, naoAutenticado, proibido } from '@/lib/acesso'
-import { FILTRO_APOIO } from '@/lib/cargos'
+import { ehApoio, FILTRO_APOIO } from '@/lib/cargos'
 
 const CAMPOS = ['nome', 'data_nascimento', 'sexo', 'genero', 'telefone', 'email', 'cpf', 'convenio', 'nr_carteirinha', 'endereco', 'cidade', 'alergias', 'comorbidades', 'medicamentos_uso', 'cids_cronicos', 'medico_id']
 
@@ -17,7 +17,9 @@ export async function POST(req: NextRequest) {
     if (!String(novo.nome || '').trim()) return NextResponse.json({ error: 'Informe o nome do paciente.' }, { status: 422 })
     if (ctx.clinica_id) {
       if (novo.medico_id && !(await medicoDaClinica(novo.medico_id, ctx.clinica_id))) return proibido('Profissional de outra clínica.')
-      novo.medico_id = novo.medico_id || ctx.medico_id || null
+      // "Definir no primeiro atendimento" chega vazio e fica sem médico; recepção e enfermagem nunca viram o médico
+      if (novo.medico_id === undefined && ctx.medico_id && !ehApoio((await medicoDaClinica(ctx.medico_id, ctx.clinica_id))?.cargo)) novo.medico_id = ctx.medico_id
+      novo.medico_id = novo.medico_id || null
       novo.clinica_id = ctx.clinica_id
     } else {
       novo.medico_id = ctx.medico_id

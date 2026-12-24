@@ -48,7 +48,10 @@ export async function GET(req: NextRequest) {
   try {
     const pacienteId = req.nextUrl.searchParams.get('paciente_id')
     const clinicaId = req.nextUrl.searchParams.get('clinica_id')
+    const medicoId = req.nextUrl.searchParams.get('medico_id') || req.nextUrl.searchParams.get('profissional_id')
     const status = req.nextUrl.searchParams.get('status')
+    // Sem um destes, a consulta traria as comandas de todas as clínicas
+    if (!pacienteId && !clinicaId && !medicoId) return NextResponse.json({ error: 'Informe o paciente, a clínica ou o médico.' }, { status: 400 })
 
     let query = supabase
       .from('comandas')
@@ -58,6 +61,7 @@ export async function GET(req: NextRequest) {
 
     if (pacienteId) query = query.eq('paciente_id', pacienteId)
     if (clinicaId) query = query.eq('clinica_id', clinicaId)
+    if (medicoId) query = query.eq('profissional_id', medicoId)
     if (status) query = query.eq('status', status)
 
     const { data, error } = await query

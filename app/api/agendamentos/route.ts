@@ -7,6 +7,8 @@ export async function GET(req: NextRequest) {
   if (negado) return negado
   const pacienteId = req.nextUrl.searchParams.get('paciente_id')
   const medicoId = req.nextUrl.searchParams.get('medico_id')
+  // Só filtra por estes dois: sem nenhum, a consulta traria a agenda de todas as clínicas
+  if (!pacienteId && !medicoId) return NextResponse.json({ error: 'Informe o paciente ou o médico.' }, { status: 400 })
   let query = supabase.from('agendamentos').select('*').order('data_hora', { ascending: true })
   if (pacienteId) query = query.eq('paciente_id', pacienteId)
   if (medicoId) query = query.eq('medico_id', medicoId)

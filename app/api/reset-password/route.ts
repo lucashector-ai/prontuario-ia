@@ -18,7 +18,16 @@ export async function POST(req: NextRequest) {
   if (!contas.length || await marcaDasContas(contas) !== pedido.marca) return NextResponse.json({ error: VENCIDO }, { status: 400 })
 
   const senha_hash = await bcrypt.hash(senha, 10)
-  const { error } = await db.from(tabela).update(tabela === 'medicos' ? { senha_hash, senha_provisoria: false } : { senha_hash }).in('id', contas.map(c => c.id))
+  const novo = tabela === 'medicos' ? { senha_hash, senha_provisoria: false } : { senha_hash }
+  // A primeira conta só muda se a senha ainda for a de quando o link foi conferido: de dois pedidos ao mesmo tempo, um vence
+  const [primeira, ...outras] = contas
+  const troca = db.from(tabela).update(novo).eq('id', primeira.id)
+  const { data: mudou, error } = await (primeira.senha_hash === null ? troca.is('senha_hash', null) : troca.eq('senha_hash', primeira.senha_hash)).select('id')
   if (error) return NextResponse.json({ error: 'Não foi possível salvar a senha. Tente de novo.' }, { status: 500 })
+  if (!mudou?.length) return NextResponse.json({ error: VENCIDO }, { status: 400 })
+  if (outras.length) {
+    const { error: e2 } = await db.from(tabela).update(novo).in('id', outras.map(c => c.id))
+    if (e2) return NextResponse.json({ error: 'A senha não mudou em todas as unidades. Peça um novo link e repita.' }, { status: 500 })
+  }
   return NextResponse.json({ ok: true })
 }

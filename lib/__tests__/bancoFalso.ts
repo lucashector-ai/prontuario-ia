@@ -1,4 +1,4 @@
-/** Banco de mentira para testar rotas: filtra de verdade por eq/in, para provar o que passa e o que não passa. */
+/** Banco de mentira para testar rotas: filtra de verdade por eq/in/is/ilike, para provar o que passa e o que não passa. */
 export function criarBancoFalso(estado: { banco: Record<string, any[]> }) {
   const from = (nome: string) => {
     let op = 'select', dados: any = null
@@ -9,7 +9,7 @@ export function criarBancoFalso(estado: { banco: Record<string, any[]> }) {
       const achadas = linhas.filter(l => filtros.every(f => f(l)))
       if (op === 'update') achadas.forEach(l => Object.assign(l, dados))
       if (op === 'delete') estado.banco[nome] = linhas.filter(l => !achadas.includes(l))
-      return achadas
+      return achadas.map(l => ({ ...l }))   // cópia, como no banco de verdade
     }
     const q: any = {
       insert: (d: any) => { op = 'insert'; dados = d; return q },
@@ -17,11 +17,13 @@ export function criarBancoFalso(estado: { banco: Record<string, any[]> }) {
       delete: () => { op = 'delete'; return q },
       eq: (c: string, v: any) => { filtros.push(l => l[c] === v); return q },
       in: (c: string, v: any[]) => { filtros.push(l => v.includes(l[c])); return q },
+      is: (c: string, v: any) => { filtros.push(l => (l[c] ?? null) === v); return q },
+      ilike: (c: string, v: string) => { filtros.push(l => String(l[c] ?? '').toLowerCase() === v.replace(/\\(.)/g, '$1').toLowerCase()); return q },
       maybeSingle: async () => ({ data: rodar()[0] || null, error: null }),
       single: async () => ({ data: rodar()[0] || null, error: null }),
       then: (ok: any, falha: any) => Promise.resolve({ data: rodar(), error: null }).then(ok, falha),
     }
-    for (const m of ['select', 'order', 'limit', 'gte', 'lte', 'gt', 'lt', 'range', 'not', 'is']) q[m] = () => q
+    for (const m of ['select', 'order', 'limit', 'gte', 'lte', 'gt', 'lt', 'range', 'not']) q[m] = () => q
     return q
   }
   return { from }

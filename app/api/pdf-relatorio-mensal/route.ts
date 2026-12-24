@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { foraDoEscopo } from "@/lib/escopo"
+import { esc } from "@/lib/documentos-html"
 import { supabase } from "@/lib/supabase"
 import Anthropic from "@anthropic-ai/sdk"
 import { MODELOS, textoDaResposta, semRaciocinio } from '@/lib/ai/models'
@@ -80,9 +81,9 @@ Destaque pontos positivos, alertas e sugestoes para o proximo mes.`
     const linhasCID = topCids.map(c => `
       <tr>
         <td style="padding:8px 0;border-bottom:1px solid #f3f4f6">
-          <span style="font-family:monospace;font-size:11px;font-weight:700;color:#3F6BDA;background:#f0ebff;padding:2px 8px;border-radius:4px">${c.codigo}</span>
+          <span style="font-family:monospace;font-size:11px;font-weight:700;color:#3F6BDA;background:#EDF2FC;padding:2px 8px;border-radius:4px">${esc(c.codigo)}</span>
         </td>
-        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:13px;color:#374151">${c.descricao}</td>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:13px;color:#374151">${esc(c.descricao)}</td>
         <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:13px;font-weight:700;color:#111827;text-align:right">${c.total}x</td>
       </tr>`).join("")
 
@@ -90,9 +91,9 @@ Destaque pontos positivos, alertas e sugestoes para o proximo mes.`
       const data = new Date(a.data_hora).toLocaleDateString("pt-BR", { timeZone: 'America/Sao_Paulo', day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
       return `<tr>
         <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:13px;color:#374151">${data}</td>
-        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:13px;color:#111827">${(a.pacientes as any)?.nome || "—"}</td>
-        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:13px;color:#6b7280">${a.motivo || "Consulta"}</td>
-        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:11px;font-weight:600;color:${a.status === "confirmado" ? "#16a34a" : "#3F6BDA"};text-align:right">${a.status}</td>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:13px;color:#111827">${esc((a.pacientes as any)?.nome || "—")}</td>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:13px;color:#6b7280">${esc(a.motivo || "Consulta")}</td>
+        <td style="padding:8px 0;border-bottom:1px solid #f3f4f6;font-size:11px;font-weight:600;color:${a.status === "confirmado" ? "#16a34a" : "#3F6BDA"};text-align:right">${esc(a.status)}</td>
       </tr>`}).join("")
 
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"/>
@@ -114,7 +115,7 @@ body{font-family:Arial,sans-serif;color:#111827;background:#fff;padding:40px;max
 .metric-sub{font-size:11px;margin-top:4px;font-weight:600}
 .section{margin-bottom:24px}
 .section-title{font-size:14px;font-weight:700;color:#111827;border-bottom:2px solid #3F6BDA;padding-bottom:8px;margin-bottom:14px}
-.ia-box{background:#f0ebff;border:1px solid #b9a9ef;border-radius:10px;padding:16px;font-size:13px;color:#3C3489;line-height:1.7}
+.ia-box{background:#EDF2FC;border:1px solid #C5D3F4;border-radius:10px;padding:16px;font-size:13px;color:#1F3A7A;line-height:1.7}
 table{width:100%;border-collapse:collapse}
 .footer{margin-top:40px;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid #e5e7eb}
 .footer-text{font-size:11px;color:#9ca3af}
@@ -126,12 +127,12 @@ table{width:100%;border-collapse:collapse}
 <div class="header">
   <div class="header-top">
     <div>
-      <div class="clinic">${m?.clinica || "Clinical 360"}</div>
+      <div class="clinic">${esc(m?.clinica || "Clinical 360")}</div>
       <div class="periodo">Relatório mensal · ${nomeMes}</div>
     </div>
     <div class="medico-info">
-      <div>${m?.nome || ""}</div>
-      <div>${m?.especialidade || ""} ${m?.crm ? "· CRM " + m.crm : ""}</div>
+      <div>${esc(m?.nome)}</div>
+      <div>${esc(m?.especialidade)} ${m?.crm ? "· CRM " + esc(m.crm) : ""}</div>
       <div>Gerado em ${hoje}</div>
     </div>
   </div>
@@ -162,7 +163,7 @@ table{width:100%;border-collapse:collapse}
 
 <div class="section">
   <div class="section-title">Análise do mês — IA</div>
-  <div class="ia-box">${resumoIA.split(String.fromCharCode(10)).join("<br/>")}</div>
+  <div class="ia-box">${esc(resumoIA).split(String.fromCharCode(10)).join("<br/>")}</div>
 /g, "<br/>")}</div>
 </div>
 
@@ -190,8 +191,8 @@ ${proxAgendamentos.length > 0 ? `
   <div class="footer-text">Clinical 360 · Relatório gerado automaticamente · ${hoje}</div>
   <div class="assinatura">
     <div class="assinatura-linha"></div>
-    <div style="font-size:12px;font-weight:700">${m?.nome || ""}</div>
-    <div style="font-size:11px;color:#6b7280">${m?.crm ? "CRM " + m.crm : ""}</div>
+    <div style="font-size:12px;font-weight:700">${esc(m?.nome)}</div>
+    <div style="font-size:11px;color:#6b7280">${m?.crm ? "CRM " + esc(m.crm) : ""}</div>
   </div>
 </div>
 </body></html>`
