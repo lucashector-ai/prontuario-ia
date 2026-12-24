@@ -224,7 +224,7 @@ export function useFaturamento() {
     }
     try {
       const j = await api(`operadoras?id=${id}`, 'DELETE')
-      if (j.desativada) { setOperadoras(l => l.map(o => o.id === id ? { ...o, ativo: false } : o)); notificar('Operadora tem guias — foi desativada') }
+      if (j.desativada) { setOperadoras(l => l.map(o => o.id === id ? { ...o, ativo: false } : o)); notificar('Esta operadora já tem guias. Ela foi desativada, e o histórico fica.') }
       else { setOperadoras(l => l.filter(o => o.id !== id)); notificar('Operadora excluída') }
     } catch (e: any) { notificar(e.message, 'erro') }
   }, [api, demo, guias])
@@ -251,7 +251,7 @@ export function useFaturamento() {
     const dados = { ...g, valor_total: totalProcedimentos(g.procedimentos) }
     if (acao === 'pronta') {
       const v = validarGuia(dados, { operadora: opMap[g.operadora_id] })
-      if (!v.ok) return { ok: false, erros: v.erros, mensagem: 'A guia tem pendências.' }
+      if (!v.ok) return { ok: false, erros: v.erros, mensagem: 'Faltam dados na guia. Veja os campos marcados.' }
     }
     if (demo) {
       const ev = { em: agoraIso(), evento: acao === 'pronta' ? 'pronta' : 'editada' }
@@ -305,14 +305,14 @@ export function useFaturamento() {
       if (r.ok) ok++
       else falhas.push(g)
     }
-    if (falhas.length) notificar(`${ok} pronta(s) · ${falhas.length} com pendências`, 'erro')
+    if (falhas.length) notificar(`${falhas.length === 1 ? '1 guia precisa' : `${falhas.length} guias precisam`} de ajuste antes de ficar pronta.${ok ? ` Prontas: ${ok}.` : ''}`, 'erro')
     return falhas
   }, [guias, salvarGuia])
 
   const gerarDaConsulta = useCallback(async (p: Pendente): Promise<Resultado> => {
     if (demo) {
       const op = operadoras.find(o => normalizarConvenio(o.nome) === p.convenio)
-      if (!op) return { ok: false, mensagem: `Cadastre a operadora "${p.convenio}" antes.` }
+      if (!op) return { ok: false, mensagem: `Cadastre a operadora ${p.convenio} na aba Operadoras e tente de novo.` }
       const base = novaGuia(op.id)
       const guia: Guia = {
         ...base, id: `guia-${seq.current++}`, numero_guia_prestador: proximoNumeroDemo(op.id), consulta_id: p.consulta_id,
@@ -351,12 +351,12 @@ export function useFaturamento() {
         const lote = novos.find(n => n.operadora_id === g.operadora_id && n.tipo_guia === g.tipo && n.competencia === g.data_atendimento.slice(0, 7))
         return prontas.some(p => p.id === g.id) && lote ? { ...g, status: 'em_lote', lote_id: lote.id } : g
       }))
-      notificar(`${novos.length} lote(s) montado(s) (demonstração)`)
+      notificar(novos.length === 1 ? 'Lote montado (demonstração)' : `${novos.length} lotes montados (demonstração)`)
       return { ok: true, lotes: novos }
     }
     try {
       const j = await api('lotes', 'POST', { guia_ids: prontas.map(g => g.id) })
-      notificar(`${j.lotes.length} lote(s) montado(s)`)
+      notificar(j.lotes.length === 1 ? 'Lote montado' : `${j.lotes.length} lotes montados`)
       await carregar()
       return { ok: true, lotes: j.lotes }
     } catch (e: any) {
@@ -392,13 +392,13 @@ export function useFaturamento() {
     if (!r.ok) {
       const j = await r.json().catch(() => ({}))
       const pend = j.guias as Array<{ numero: string }> | undefined
-      return { ok: false, mensagem: pend?.length ? `${j.error} Guias: ${pend.map(p => p.numero).join(', ')}` : j.error || 'Erro ao gerar XML' }
+      return { ok: false, mensagem: pend?.length ? `${j.error} Guias: ${pend.map(p => p.numero).join(', ')}` : j.error || 'Não foi possível gerar o XML. Tente de novo.' }
     }
     const nome = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '')?.[1] || `lote-${lote.numero_lote}.xml`
     baixar(await r.blob(), nome)
     const hash = r.headers.get('X-Tiss-Hash')
     if (hash) setLotes(l => l.map(x => x.id === lote.id ? { ...x, xml_hash: hash } : x))
-    notificar('XML exportado')
+    notificar('XML baixado')
     return { ok: true }
   }, [demo, escopo, guias, opMap])
 
@@ -431,7 +431,7 @@ export function useFaturamento() {
     }
     setLotes(l => l.filter(x => x.id !== lote.id))
     setGuias(l => l.map(g => g.lote_id === lote.id ? { ...g, status: 'pronta', lote_id: null } : g))
-    notificar(demo ? 'Lote desfeito (demonstração)' : 'Lote desfeito — guias voltaram para "pronta"')
+    notificar(demo ? 'Lote desfeito (demonstração)' : 'Lote desfeito. As guias voltaram para "Pronta"')
   }, [api, demo])
 
   // ── retorno financeiro ───────────────────────────────────────────────────

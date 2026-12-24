@@ -37,8 +37,8 @@ export function BotaoGerarGuia({ consultaId, pacienteConvenio, size = 'sm' }: {
         body: JSON.stringify({ consulta_id: consultaId, ...escopo }),
       })
       const j = await r.json().catch(() => ({}))
-      if (!r.ok) { notificar(j.error || 'Não foi possível gerar a guia', 'erro'); return }
-      notificar(j.existente ? 'Esta consulta já tem guia — abrindo' : 'Guia criada em rascunho')
+      if (!r.ok) { notificar(j.error || 'Não foi possível gerar a guia. Tente de novo.', 'erro'); return }
+      notificar(j.existente ? 'Esta consulta já tem guia. Abrindo.' : 'Guia criada em rascunho')
       router.push(`/faturamento?guia=${j.guia.id}`)
     } finally {
       setGerando(false)
@@ -47,7 +47,7 @@ export function BotaoGerarGuia({ consultaId, pacienteConvenio, size = 'sm' }: {
 
   return (
     <Button variant="secondary" size={size} icon={FileText} disabled={gerando} onClick={gerar}>
-      {gerando ? 'Gerando…' : 'Gerar guia TISS'}
+      {gerando ? 'Gerando' : 'Gerar guia TISS'}
     </Button>
   )
 }

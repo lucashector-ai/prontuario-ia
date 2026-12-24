@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Plus, Trash2 } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
-import { Button, Input, Select } from '@/components/ui'
+import { Button, IconButton, Input, Select } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 
 export function InsumosDoProcedimento({ procedimentoId }: { procedimentoId: string }) {
@@ -33,23 +33,23 @@ export function InsumosDoProcedimento({ procedimentoId }: { procedimentoId: stri
   }
 
   if (!carregado) return null
-  if (!itens.length) return <div style={{ fontSize: 12, color: T.text.tertiary }}>Para dar baixa automática dos insumos, cadastre os itens em Estoque.</div>
+  if (!itens.length) return <div style={{ fontSize: 13, color: T.text.tertiary }}>Para dar baixa automática dos insumos, cadastre os itens em Estoque.</div>
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 10, border: `1px solid ${T.border.default}` }}>
-      <div style={{ fontSize: 12.5, fontWeight: 600, color: T.text.secondary }}>Consome do estoque (baixa automática ao concluir)</div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 14, borderTop: '1px solid var(--linha)' }}>
+      <div style={{ fontSize: 13, fontWeight: 500 }}>O que sai do estoque ao concluir</div>
       {linhas.map((l, k) => (
-        <div key={k} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 90px 28px', gap: 6, alignItems: 'center' }}>
-          <Select value={l.item_id} onChange={e => setLinhas(x => x.map((y, j) => j === k ? { ...y, item_id: e.target.value } : y))}>
+        <div key={k} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 90px 34px', gap: 6, alignItems: 'center' }}>
+          <Select aria-label="Insumo" value={l.item_id} onChange={e => setLinhas(x => x.map((y, j) => j === k ? { ...y, item_id: e.target.value } : y))}>
             <option value="">Escolha o insumo</option>
             {itens.map(i => <option key={i.id} value={i.id}>{i.nome} ({i.unidade})</option>)}
           </Select>
-          <Input type="number" min={0} step="0.01" value={l.quantidade} onChange={e => setLinhas(x => x.map((y, j) => j === k ? { ...y, quantidade: e.target.value } : y))} placeholder="Qtd." />
-          <button type="button" onClick={() => setLinhas(x => x.filter((_, j) => j !== k))} aria-label="Remover" style={{ border: 'none', background: 'none', cursor: 'pointer', color: T.text.tertiary }}><Trash2 size={15} /></button>
+          <Input aria-label="Quantidade" type="number" min={0} step="0.01" value={l.quantidade} onChange={e => setLinhas(x => x.map((y, j) => j === k ? { ...y, quantidade: e.target.value } : y))} placeholder="Qtd." />
+          <IconButton icon={Trash2} onClick={() => setLinhas(x => x.filter((_, j) => j !== k))} aria-label="Remover insumo" />
         </div>
       ))}
       <div style={{ display: 'flex', gap: 6 }}>
-        <Button type="button" size="sm" variant="ghost" icon={Plus} onClick={() => setLinhas(x => [...x, { item_id: '', quantidade: '1' }])}>Insumo</Button>
-        <Button type="button" size="sm" variant="secondary" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar insumos'}</Button>
+        <Button type="button" size="sm" variant="ghost" icon={Plus} onClick={() => setLinhas(x => [...x, { item_id: '', quantidade: '1' }])}>Adicionar insumo</Button>
+        <Button type="button" size="sm" variant="secondary" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando' : 'Salvar insumos'}</Button>
       </div>
     </div>
   )

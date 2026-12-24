@@ -1,34 +1,60 @@
 'use client'
-/** Peças compartilhadas pelas seções de Relatórios (seção, KPI, dica, skeleton). */
+/** Peças das telas de números (Relatórios, Atendimento do dia, Convênios): cartão de número, seção, tabela, dica. */
 import { useState } from 'react'
 import type { LucideIcon } from '@/components/icones'
-import { ArrowUpRight, ArrowDownRight, Minus, FileSpreadsheet, Info } from '@/components/icones'
+import { FileSpreadsheet, Info } from '@/components/icones'
 import { tokens } from '@/lib/design-tokens'
-import { Button, IconTile, Icon } from '@/components/ui'
+import { Button, Icon } from '@/components/ui'
 
 export const T = tokens
 
-export function Secao({ id, titulo, descricao, acoes, onCsv, children }: {
+const CSS = `
+.rel-secao { background: #fff; border: 1px solid ${T.border.default}; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; scroll-margin-top: 16px; }
+.rel-solta { background: none; border: 0; border-radius: 0; padding: 0; }
+.rel-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 30px; }
+.rel-topo h2, .rel-h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--texto); }
+.rel-h3 { font-size: 13.5px; margin-bottom: 12px; }
+.rel-apoio { margin: 2px 0 0; font-size: 13px; color: var(--texto-3); line-height: 1.45; }
+.rel-numeros { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+.rel-numeros[data-colunas="3"] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.rel-numero { min-width: 0; box-sizing: border-box; background: #fff; border: 1px solid ${T.border.default}; border-radius: 16px; padding: 14px 20px 15px; }
+.rel-numero .rotulo { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--texto-2); min-height: 22px; }
+.rel-numero .rotulo > svg { color: var(--icone); }
+.rel-numero .valor { margin-top: 6px; font-size: 24px; font-weight: 600; letter-spacing: -.02em; line-height: 1.3; color: var(--texto); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rel-numero .apoio { font-size: 12.5px; color: var(--texto-3); line-height: 1.45; }
+.rel-tabela { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.rel-tabela th { height: 34px; padding: 0 8px; text-align: right; font-weight: 400; font-size: 13px; color: var(--texto-2); background: var(--apagado); white-space: nowrap; }
+.rel-tabela th:first-child { border-radius: 10px 0 0 10px; } .rel-tabela th:last-child { border-radius: 0 10px 10px 0; }
+.rel-tabela th:first-child, .rel-tabela td:first-child, .rel-tabela .esq { text-align: left; }
+.rel-tabela td { height: 45px; padding: 0 8px; text-align: right; border-bottom: 1px solid var(--linha); color: var(--texto); white-space: nowrap; }
+.rel-tabela tbody tr:last-child td { border-bottom: 0; }
+.rel-tabela .suave { color: var(--texto-3); }
+.rel-duas { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+@media (max-width: 1023px) { .rel-numeros, .rel-numeros[data-colunas="3"] { grid-template-columns: repeat(2,minmax(0,1fr)); } .rel-duas { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 760px) { .rel-numeros, .rel-numeros[data-colunas="3"] { gap: 10px; } .rel-numero { padding: 12px 14px; } .rel-numero .rotulo { gap: 8px; } .rel-numero .rotulo > svg { display: none; } .rel-numero .valor { font-size: 21px; } .rel-secao:not(.rel-solta) { padding: 16px; } .rel-tabela .so-largo { display: none; } }
+`
+/** Estilo das peças acima. Uma vez por página. */
+export function EstiloRelatorios() { return <style dangerouslySetInnerHTML={{ __html: CSS }} /> }
+
+export function Secao({ id, titulo, descricao, acoes, onCsv, solta, children }: {
   id: string
   titulo: string
   descricao?: string
   acoes?: React.ReactNode
   onCsv?: () => void
+  solta?: boolean // sem moldura: o conteúdo já é feito de cartões
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className="rel-secao" aria-labelledby={`${id}-titulo`} style={{
-      background: '#fff', border: `1px solid ${T.border.default}`, borderRadius: 16, padding: 18,
-      display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, scrollMarginTop: 16,
-    }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+    <section id={id} className={`rel-secao${solta ? ' rel-solta' : ''}`} aria-labelledby={`${id}-titulo`}>
+      <div className="rel-topo">
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-          <h2 id={`${id}-titulo`} style={{ margin: 0, fontSize: 16, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>{titulo}</h2>
-          {descricao && <p style={{ margin: '3px 0 0', fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>{descricao}</p>}
+          <h2 id={`${id}-titulo`}>{titulo}</h2>
+          {descricao && <p className="rel-apoio">{descricao}</p>}
         </div>
-        <div className="rel-noprint" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="rel-noprint" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           {acoes}
-          {onCsv && <Button size="sm" variant="secondary" icon={FileSpreadsheet} onClick={onCsv} aria-label={`Exportar ${titulo} em CSV`}>CSV</Button>}
+          {onCsv && <Button size="sm" variant="secondary" icon={FileSpreadsheet} onClick={onCsv} aria-label={`Baixar ${titulo} em CSV`}>Baixar CSV</Button>}
         </div>
       </div>
       {children}
@@ -36,7 +62,7 @@ export function Secao({ id, titulo, descricao, acoes, onCsv, children }: {
   )
 }
 
-/** Tooltip escuro no hover/foco (padrão do dashboard). */
+/** Dica escura ao passar o mouse ou focar. */
 export function Dica({ conteudo, children, largura = 220, lado = 'cima', style, rotulo }: {
   conteudo: React.ReactNode
   children: React.ReactNode
@@ -52,16 +78,15 @@ export function Dica({ conteudo, children, largura = 220, lado = 'cima', style, 
       aria-label={rotulo}
       onMouseEnter={() => setOn(true)} onMouseLeave={() => setOn(false)}
       onFocus={() => setOn(true)} onBlur={() => setOn(false)}
-      style={{ position: 'relative', display: 'inline-flex', outline: 'none', ...style }}
+      style={{ position: 'relative', display: 'inline-flex', borderRadius: 6, ...style }}
     >
       {children}
       {on && (
         <span role="tooltip" style={{
           position: 'absolute', left: '50%', transform: 'translateX(-50%)', zIndex: 30, width: 'max-content',
           maxWidth: `min(${largura}px, 80vw)`, ...(lado === 'cima' ? { bottom: 'calc(100% + 8px)' } : { top: 'calc(100% + 8px)' }),
-          background: T.night[800], color: '#fff', borderRadius: 10, padding: '9px 11px', fontSize: 12, lineHeight: 1.45,
-          fontWeight: 500, textAlign: 'left', boxShadow: '0 12px 28px -8px rgba(28,27,34,.4)', pointerEvents: 'none',
-          whiteSpace: 'normal', letterSpacing: 0, textTransform: 'none',
+          background: T.night[800], color: '#fff', borderRadius: 10, padding: '9px 11px', fontSize: 12.5, lineHeight: 1.45,
+          fontWeight: 400, textAlign: 'left', boxShadow: T.shadow.lg, pointerEvents: 'none', whiteSpace: 'normal',
         }}>{conteudo}</span>
       )}
     </span>
@@ -71,60 +96,36 @@ export function Dica({ conteudo, children, largura = 220, lado = 'cima', style, 
 export function InfoDica({ texto, largura = 260 }: { texto: React.ReactNode; largura?: number }) {
   return (
     <Dica conteudo={texto} largura={largura} rotulo="Como é calculado" lado="baixo">
-      <Info size={13} strokeWidth={1.6} color={T.text.tertiary} style={{ cursor: 'help' }} aria-hidden />
+      <Info size={14} strokeWidth={1.6} color={T.text.tertiary} style={{ cursor: 'help' }} aria-hidden />
     </Dica>
   )
 }
 
-/** KPI com variação; `bomQuando` define se subir é bom (verde) ou ruim (vermelho). */
-export function KpiRel({ label, valor, sub, delta, sinal = 0, bomQuando = 'maior', comparacao, icon, cor, carregando, dica }: {
+export function Numeros({ colunas = 4, children }: { colunas?: 3 | 4; children: React.ReactNode }) {
+  return <div className="rel-numeros" data-colunas={colunas}>{children}</div>
+}
+
+/** Cartão de número: rótulo com ícone cinza, valor e uma linha de apoio. */
+export function Numero({ label, valor, apoio, icon, carregando, dica }: {
   label: string
   valor: React.ReactNode
-  sub?: React.ReactNode
-  delta?: string
-  sinal?: -1 | 0 | 1
-  bomQuando?: 'maior' | 'menor'
-  comparacao?: string
+  apoio?: React.ReactNode
   icon: LucideIcon
-  cor: string
   carregando?: boolean
   dica?: React.ReactNode
 }) {
-  const bom = sinal === 0 ? null : (sinal > 0) === (bomQuando === 'maior')
-  const [c, b] = bom === null ? [T.text.quaternary, T.border.muted] : bom ? [T.status.success, T.status.successBg] : [T.status.danger, T.status.dangerBg]
-  const Seta = sinal > 0 ? ArrowUpRight : sinal < 0 ? ArrowDownRight : Minus
   return (
-    <div className="rel-kpi" style={{
-      flex: '1 1 180px', minWidth: 0, background: '#fff', borderRadius: 16, padding: '16px 16px 16px 18px',
-      border: `1px solid ${T.border.default}`, display: 'flex', flexDirection: 'column',
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-        <span style={{ paddingTop: 8, fontSize: 13, fontWeight: 600, color: T.text.strong, display: 'flex', gap: 5, alignItems: 'flex-start' }}>
-          {label}{dica && <InfoDica texto={dica} />}
-        </span>
-        <IconTile icon={icon} color={cor} size={34} />
-      </div>
+    <div className="rel-numero" aria-busy={carregando || undefined}>
+      <div className="rotulo"><Icon icon={icon} size={19} /><span>{label}</span>{dica && <InfoDica texto={dica} />}</div>
       {carregando ? (
         <>
-          <div className="c360-skel" style={{ marginTop: 12, height: 26, width: '50%', borderRadius: 8 }} />
-          <div className="c360-skel" style={{ marginTop: 10, height: 20, width: '75%', borderRadius: 8 }} />
+          <div className="c360-skel" style={{ marginTop: 10, height: 24, width: '50%', borderRadius: 8 }} />
+          <div className="c360-skel" style={{ marginTop: 8, height: 14, width: '75%', borderRadius: 6 }} />
         </>
       ) : (
         <>
-          <div style={{ marginTop: 12, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-.03em', lineHeight: 1, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{valor}</span>
-            {sub && <span style={{ fontSize: 12.5, color: T.text.quaternary }}>{sub}</span>}
-          </div>
-          <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {delta ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, height: 22, padding: '0 7px 0 5px', borderRadius: 8, background: b, color: c, fontSize: 12, fontWeight: 600 }}>
-                <Icon icon={Seta} size={13} />{delta}
-              </span>
-            ) : (
-              <span style={{ fontSize: 12, color: T.text.tertiary }}>sem base de comparação</span>
-            )}
-            {delta && comparacao && <span className="rel-kpi-cmp" style={{ fontSize: 12, color: T.text.tertiary }}>{comparacao}</span>}
-          </div>
+          <div className="valor">{valor}</div>
+          {apoio && <div className="apoio">{apoio}</div>}
         </>
       )}
     </div>
@@ -141,7 +142,7 @@ export function SkeletonBloco({ altura = 200 }: { altura?: number }) {
 }
 
 export const nf = (n: number) => n.toLocaleString('pt-BR')
-export const pctTxt = (v: number | null, casas = 0) => v === null ? '—' : `${(v * 100).toFixed(casas).replace('.', ',')}%`
+export const pctTxt = (v: number | null, casas = 0) => v === null ? 'Sem dados' : `${(v * 100).toFixed(casas).replace('.', ',')}%`
 export const horasTxt = (min: number) => {
   const h = Math.floor(min / 60), m = Math.round(min % 60)
   return h ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m} min`

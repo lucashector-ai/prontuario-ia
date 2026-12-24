@@ -2,14 +2,12 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import type { LucideIcon } from '@/components/icones'
-import { Eye, Upload, Pencil, Trash2, ShieldCheck, Lock, Download, Check, TriangleAlert } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
-import { Badge, Button, Card, Field, Icon, IconTile, Input } from '@/components/ui'
+import { Download } from '@/components/icones'
+import { Button, Field, Input } from '@/components/ui'
+import { notificar } from '@/components/ui/dialogos'
+import { Bloco, EsqueletoConfig, Painel } from '@/components/configuracoes/base'
 import { PrivacidadeProntuario } from './PrivacidadeProntuario'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
-
-const T = tokens
 
 export function Lgpd() {
   const router = useRouter()
@@ -17,7 +15,6 @@ export function Lgpd() {
   const [exportando, setExportando] = useState(false)
   const [deletando, setDeletando] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState('')
-  const [msg, setMsg] = useState<{tipo:'ok'|'erro', texto:string}|null>(null)
 
   useEffect(() => {
     if (ehDemo()) { setMedico(MEDICO_DEMO); return }
@@ -28,8 +25,7 @@ export function Lgpd() {
   }, [router])
 
   const mostrarMsg = (tipo: 'ok'|'erro', texto: string) => {
-    setMsg({ tipo, texto })
-    setTimeout(() => setMsg(null), 3500)
+    notificar(texto, tipo)
   }
 
   const exportarDados = async () => {
@@ -67,9 +63,9 @@ export function Lgpd() {
       a.href = url
       a.download = `media-dados-${new Date().toISOString().split('T')[0]}.json`
       a.click()
-      mostrarMsg('ok', 'Dados exportados com sucesso!')
-    } catch (e: any) {
-      mostrarMsg('erro', e.message)
+      mostrarMsg('ok', 'Arquivo com os seus dados baixado')
+    } catch {
+      mostrarMsg('erro', 'Não foi possível exportar. Confira a conexão e tente de novo.')
     }
     setExportando(false)
   }
@@ -77,7 +73,7 @@ export function Lgpd() {
   const deletarConta = async () => {
     if (ehDemo()) { avisoDemo(); return }
     if (confirmDelete !== medico?.email) {
-      mostrarMsg('erro', 'Email não confere')
+      mostrarMsg('erro', 'O e-mail digitado não é o da sua conta. Confira e tente de novo.')
       return
     }
     setDeletando(true)
@@ -94,135 +90,53 @@ export function Lgpd() {
     }
   }
 
-  if (!medico) return null
-
-  const direitos: Array<{ titulo: string; desc: string; icon: LucideIcon; cor: string }> = [
-    { titulo: 'Acesso', desc: 'Veja todos os dados armazenados sobre você', icon: Eye, cor: T.data.purple },
-    { titulo: 'Portabilidade', desc: 'Leve seus dados para outro sistema', icon: Upload, cor: T.data.blue },
-    { titulo: 'Correção', desc: 'Ajuste dados incorretos no seu perfil', icon: Pencil, cor: T.data.green },
-    { titulo: 'Eliminação', desc: 'Delete sua conta permanentemente', icon: Trash2, cor: T.data.pink },
+  const direitos = [
+    { titulo: 'Acesso', desc: 'Veja todos os dados armazenados sobre você' },
+    { titulo: 'Portabilidade', desc: 'Leve seus dados para outro sistema' },
+    { titulo: 'Correção', desc: 'Ajuste dados incorretos no seu perfil' },
+    { titulo: 'Eliminação', desc: 'Exclua sua conta de vez' },
   ]
-
   const consentimentos = [
     { label: 'Armazenamento de prontuários médicos', desc: 'Essencial para o funcionamento da plataforma', obrig: true },
     { label: 'Transcrição de consultas com IA', desc: 'Áudios processados pela Deepgram e Anthropic', obrig: true },
     { label: 'Envio de mensagens pelo WhatsApp', desc: 'Envio pelo WhatsApp oficial (Meta)', obrig: false },
-    { label: 'Análise de métricas e relatórios', desc: 'Dados agregados para o dashboard', obrig: false },
+    { label: 'Análise de métricas e relatórios', desc: 'Dados agregados para os relatórios', obrig: false },
   ]
-
-  const confere = confirmDelete === medico?.email
-
-  const cabecalho = (icon: LucideIcon, titulo: string, sub: string, cor: string = T.brand.primary, corTitulo: string = T.text.primary) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-      <IconTile icon={icon} color={cor} size={34} radius={10} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: corTitulo }}>{titulo}</h3>
-        <p style={{ margin: '2px 0 0', fontSize: 12.5, color: T.text.quaternary }}>{sub}</p>
-      </div>
-    </div>
-  )
+  const confere = !!medico && confirmDelete === medico.email
 
   return (
-    <div>
-      {/* Toast */}
-      {msg && (
-        <div style={{
-          position: 'fixed', top: 24, right: 24, zIndex: 200,
-          padding: '11px 16px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8,
-          background: '#fff', border: `1px solid ${T.border.default}`, boxShadow: T.shadow.lg,
-          color: msg.tipo === 'ok' ? T.status.success : T.status.danger, fontSize: 13, fontWeight: 600,
-        }}>
-          {msg.tipo === 'ok' && <Icon icon={Check} size={15} />}
-          {msg.texto}
-        </div>
-      )}
+    <Painel titulo="Privacidade e LGPD" descricao="Seus dados, o que você autorizou e quem pode ver cada coisa.">
+      {!medico ? <EsqueletoConfig /> : <>
+        <PrivacidadeProntuario />
 
-      <PrivacidadeProntuario />
+        <Bloco titulo="Seus direitos" descricao="O que a lei garante a você.">
+          <div className="cfg-duas">
+            {direitos.map(d => <div key={d.titulo} style={{ fontSize: 13.5 }}><b style={{ fontWeight: 500 }}>{d.titulo}</b><p className="cfg-apoio">{d.desc}</p></div>)}
+          </div>
+        </Bloco>
 
-      <div className="mc-lgpd-grid">
-        {/* Coluna esquerda */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-          <Card>
-            {cabecalho(ShieldCheck, 'Seus direitos (LGPD)', 'O que a lei te garante')}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-              {direitos.map(d => (
-                <div key={d.titulo} style={{ display: 'flex', gap: 10, padding: '12px', border: `1px solid ${T.border.default}`, borderRadius: 10 }}>
-                  <span style={{ color: d.cor, display: 'inline-grid', paddingTop: 1 }}><Icon icon={d.icon} size={16} /></span>
-                  <div style={{ minWidth: 0 }}>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, margin: '0 0 2px' }}>{d.titulo}</p>
-                    <p style={{ fontSize: 12, color: T.text.quaternary, margin: 0, lineHeight: 1.4 }}>{d.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
+        <Bloco titulo="O que você autorizou" descricao="Consentimentos dados no cadastro.">
+          <div className="cfg-lista">
+            {consentimentos.map(c => (
+              <div key={c.label} className="cfg-linha">
+                <span className="corpo"><span className="nome">{c.label}</span><small>{c.desc}</small></span>
+                <span>{c.obrig ? 'Obrigatório' : 'Autorizado'}</span>
+              </div>
+            ))}
+          </div>
+        </Bloco>
 
-          <Card>
-            {cabecalho(Lock, 'Consentimentos ativos', 'O que você autorizou ao se cadastrar')}
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {consentimentos.map((item, i) => (
-                <div key={item.label} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 0', borderTop: i ? `1px solid ${T.border.muted}` : 'none' }}>
-                  <span style={{ width: 18, height: 18, borderRadius: 6, background: T.brand.primary, color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0, marginTop: 1 }}>
-                    <Check size={11} strokeWidth={3} />
-                  </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, margin: '0 0 2px' }}>{item.label}</p>
-                    <p style={{ fontSize: 12, color: T.text.quaternary, margin: 0, lineHeight: 1.4 }}>{item.desc}</p>
-                  </div>
-                  {item.obrig && <Badge tone="neutral">Obrigatório</Badge>}
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
+        <Bloco titulo="Exportar meus dados" descricao="Um arquivo JSON com todos os seus pacientes, consultas e agendamentos. Serve para mudar de sistema ou guardar uma cópia.">
+          <div><Button variant="secondary" icon={Download} onClick={exportarDados} disabled={exportando}>{exportando ? 'Exportando' : 'Exportar meus dados'}</Button></div>
+        </Bloco>
 
-        {/* Coluna direita */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-          <Card>
-            {cabecalho(Download, 'Exportar meus dados', 'Baixe um arquivo com tudo (formato JSON)', T.data.blue)}
-            <p style={{ fontSize: 13, color: T.text.secondary, margin: '0 0 16px', lineHeight: 1.55 }}>
-              O arquivo inclui todos os seus pacientes, consultas e agendamentos. Ideal para migrar de plataforma ou fazer backup pessoal.
-            </p>
-            <Button icon={Download} onClick={exportarDados} disabled={exportando}>
-              {exportando ? 'Exportando…' : 'Exportar meus dados'}
-            </Button>
-          </Card>
-
-          <Card style={{ borderColor: T.status.dangerLight }}>
-            {cabecalho(Trash2, 'Zona de perigo', 'Ação irreversível', T.status.danger, T.status.danger)}
-            <div style={{ display: 'flex', gap: 10, background: T.status.dangerBg, borderRadius: 10, padding: '12px 14px', marginBottom: 16 }}>
-              <span style={{ color: T.status.danger, display: 'inline-grid', paddingTop: 1 }}><Icon icon={TriangleAlert} size={15} /></span>
-              <p style={{ fontSize: 12.5, color: T.status.dangerDark, margin: 0, lineHeight: 1.5 }}>
-                Ao deletar sua conta, <strong>todos os dados</strong> serão apagados permanentemente: pacientes, consultas, agendamentos e configurações. Não há como recuperar.
-              </p>
-            </div>
-
-            <Field label={`Digite ${medico.email} para confirmar`}>
-              <Input
-                value={confirmDelete}
-                onChange={e => setConfirmDelete(e.target.value)}
-                placeholder="seu@email.com"
-              />
-            </Field>
-
-            <div style={{ marginTop: 12 }}>
-              <Button
-                variant={confere ? 'dangerSolid' : 'danger'}
-                icon={Trash2}
-                onClick={deletarConta}
-                disabled={deletando || !confere}
-              >
-                {deletando ? 'Deletando…' : 'Deletar minha conta permanentemente'}
-              </Button>
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        .mc-lgpd-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-        @media (max-width: 900px) { .mc-lgpd-grid { grid-template-columns: minmax(0, 1fr); } }
-      ` }} />
-    </div>
+        <Bloco titulo="Excluir minha conta" descricao={<>Apaga de vez <b style={{ fontWeight: 600, color: 'var(--texto)' }}>todos os dados</b>: pacientes, consultas, agendamentos e configurações. Não há como recuperar.</>}>
+          <Field label={`Digite ${medico.email} para confirmar`} style={{ maxWidth: 352 }}>
+            <Input aria-label="E-mail para confirmar a exclusão" value={confirmDelete} onChange={e => setConfirmDelete(e.target.value)} placeholder="seu@email.com" autoComplete="off" />
+          </Field>
+          <div><Button variant={confere ? 'dangerSolid' : 'danger'} onClick={deletarConta} disabled={deletando || !confere}>{deletando ? 'Excluindo' : 'Excluir minha conta'}</Button></div>
+        </Bloco>
+      </>}
+    </Painel>
   )
 }

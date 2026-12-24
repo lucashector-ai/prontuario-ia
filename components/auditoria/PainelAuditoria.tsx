@@ -1,6 +1,6 @@
 'use client'
 /**
- * Painel "Registro de acessos" (Minha clínica → Privacidade & LGPD).
+ * Painel "Registro de acessos" (Clínica > Privacidade e LGPD).
  *
  *   <PainelAuditoria />                          // escopo do usuário logado
  *   <PainelAuditoria clinicaId={c.id} />         // clínica inteira
@@ -8,31 +8,20 @@
  *   <PainelAuditoria demo />                     // dados de exemplo (também com ?demo=1)
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Download, ShieldCheck, ChevronLeft, ChevronRight, TriangleAlert, RotateCcw } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
-import { Badge, Button, Card, EmptyState, Field, Input, SearchInput, Select, Avatar, Icon } from '@/components/ui'
+import { Download, ShieldCheck, TriangleAlert } from '@/components/icones'
+import { Button, EmptyState, Field, Input, SearchInput, Select } from '@/components/ui'
+import { EsqueletoConfig, Painel } from '@/components/configuracoes/base'
 import { notificar } from '@/components/ui/dialogos'
 import {
   usuarioAtualAuditoria, ROTULO_ACAO, ROTULO_RECURSO, ROTULO_USUARIO, ACOES_AUDITORIA, RECURSOS_AUDITORIA,
   type RegistroAuditoria,
 } from '@/lib/auditoria'
 import {
-  buscarAuditoria, dadosDemoAuditoria, fmtDataHora, gerarCSV, baixarArquivo, resumoUA, TOM_ACAO, type FiltrosAuditoria,
+  buscarAuditoria, dadosDemoAuditoria, fmtDataHora, gerarCSV, baixarArquivo, resumoUA, type FiltrosAuditoria,
 } from './util'
 import { ehDemo } from '@/lib/demo'
 
-const T = tokens
 const POR_PAGINA = 50
-
-function useEstreito(limite = 760) {
-  const [estreito, setEstreito] = useState(false)
-  useEffect(() => {
-    const f = () => setEstreito(window.innerWidth < limite)
-    f(); window.addEventListener('resize', f)
-    return () => window.removeEventListener('resize', f)
-  }, [limite])
-  return estreito
-}
 
 export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo }: {
   clinicaId?: string | null
@@ -40,7 +29,6 @@ export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo 
   pacienteId?: string | null
   demo?: boolean
 }) {
-  const estreito = useEstreito()
   const [modoDemo, setModoDemo] = useState(!!demo)
   const [escopo, setEscopo] = useState<{ clinicaId?: string | null; medicoId?: string | null; pacienteId?: string | null } | null>(null)
   const [registros, setRegistros] = useState<RegistroAuditoria[]>([])
@@ -94,7 +82,7 @@ export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo 
       setRegistros(r.registros); setTotal(r.total); setTabelaAusente(!!r.tabela_ausente)
       if (r.error) setErro(r.error)
     } catch (e: any) {
-      setErro(e?.message || 'Falha ao carregar')
+      setErro(e?.message || 'Confira a conexão e tente de novo.')
     } finally {
       setCarregando(false)
     }
@@ -135,164 +123,95 @@ export default function PainelAuditoria({ clinicaId, medicoId, pacienteId, demo 
       baixarArquivo(gerarCSV(todos), `registro-de-acessos-${hoje}.csv`)
       notificar(`${todos.length} ${todos.length === 1 ? 'registro exportado' : 'registros exportados'}`)
     } catch {
-      notificar('Não foi possível exportar', 'erro')
+      notificar('Não foi possível exportar. Confira a conexão e tente de novo.', 'erro')
     } finally {
       setExportando(false)
     }
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 260px', minWidth: 0 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: T.text.primary }}>Registro de acessos</h3>
-          <p style={{ margin: '4px 0 0', fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.45 }}>
-            Quem abriu, editou ou exportou dados de pacientes. Exigido pela LGPD e pelo CFM; os registros não podem ser alterados.
-          </p>
-        </div>
-        <Button variant="secondary" icon={Download} onClick={exportarCSV} disabled={exportando || carregando || total === 0}>
-          {exportando ? 'Exportando...' : 'Exportar CSV'}
-        </Button>
-      </div>
+    <Painel largo titulo="Registro de acessos"
+      descricao="Quem abriu, editou ou exportou dados de pacientes. Exigido pela LGPD e pelo CFM. Os registros não podem ser alterados."
+      acao={<Button variant="secondary" icon={Download} onClick={exportarCSV} disabled={exportando || carregando || total === 0}>{exportando ? 'Exportando' : 'Exportar CSV'}</Button>}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        .aud-filtros { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+        .aud-filtros > :first-child { grid-column: span 2; }
+        .aud-tab td { height: 58px; }
+        @media (max-width: 760px) {
+          .aud-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .aud-tab thead { display: none; }
+          .aud-tab, .aud-tab tbody, .aud-tab tr, .aud-tab td { display: block; height: auto; }
+          .aud-tab tr { padding: 12px 0; border-bottom: 1px solid var(--linha); }
+          .aud-tab tr:last-child { border-bottom: 0; }
+          .aud-tab td { padding: 1px 0; border: 0; overflow-wrap: anywhere; }
+        }
+      ` }} />
 
-      {modoDemo && <Badge tone="pending" dot style={{ alignSelf: 'flex-start' }}>Modo demonstração — dados de exemplo</Badge>}
+      {tabelaAusente && <p role="status" style={{ margin: 0, fontSize: 13.5, color: 'var(--atencao)' }}>O registro de acessos ainda não está ativo na sua conta. Fale com o suporte do Clinical 360 para liberar.</p>}
 
-      {tabelaAusente && (
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warningText, fontSize: 12.5, lineHeight: 1.45 }}>
-          <Icon icon={TriangleAlert} size={15} />
-          <span>O registro de acessos ainda não está ativo na sua conta. Fale com o suporte do Clinical 360 para liberar.</span>
-        </div>
-      )}
-
-      {/* Filtros */}
-      <div style={{ display: 'grid', gridTemplateColumns: estreito ? '1fr 1fr' : 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10, alignItems: 'end' }}>
-        <div style={{ gridColumn: estreito ? '1 / -1' : 'span 2', minWidth: 0 }}>
-          <Field label="Buscar">
-            <SearchInput value={busca} onChange={setBusca} placeholder="Usuário, paciente ou IP" />
-          </Field>
-        </div>
+      <div className="aud-filtros">
+        <Field label="Buscar"><SearchInput value={busca} onChange={setBusca} placeholder="Pessoa, paciente ou IP" /></Field>
         <Field label="Ação">
-          <Select value={acao} onChange={e => setAcao(e.target.value)}>
+          <Select aria-label="Ação" value={acao} onChange={e => setAcao(e.target.value)}>
             <option value="">Todas</option>
             {ACOES_AUDITORIA.map(a => <option key={a} value={a}>{ROTULO_ACAO[a]}</option>)}
           </Select>
         </Field>
         <Field label="O quê">
-          <Select value={recurso} onChange={e => setRecurso(e.target.value)}>
+          <Select aria-label="O quê" value={recurso} onChange={e => setRecurso(e.target.value)}>
             <option value="">Tudo</option>
             {RECURSOS_AUDITORIA.map(r => <option key={r} value={r}>{ROTULO_RECURSO[r]}</option>)}
           </Select>
         </Field>
         <Field label="Perfil">
-          <Select value={usuarioTipo} onChange={e => setUsuarioTipo(e.target.value)}>
+          <Select aria-label="Perfil" value={usuarioTipo} onChange={e => setUsuarioTipo(e.target.value)}>
             <option value="">Todos</option>
             {Object.entries(ROTULO_USUARIO).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </Select>
         </Field>
-        <Field label="De">
-          <Input type="date" value={de} onChange={e => setDe(e.target.value)} />
-        </Field>
-        <Field label="Até">
-          <Input type="date" value={ate} onChange={e => setAte(e.target.value)} />
-        </Field>
+        <Field label="De"><Input aria-label="De" type="date" value={de} onChange={e => setDe(e.target.value)} /></Field>
+        <Field label="Até"><Input aria-label="Até" type="date" value={ate} onChange={e => setAte(e.target.value)} /></Field>
       </div>
 
-      <Card padding={0} style={{ overflow: 'hidden' }}>
-        {carregando ? (
-          <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {[0, 1, 2, 3, 4].map(i => <div key={i} className="c360-skel" style={{ height: 40, borderRadius: 10 }} />)}
-          </div>
-        ) : erro ? (
-          <EmptyState icon={TriangleAlert} titulo="Não foi possível carregar os registros" descricao={erro}
-            acao={<Button variant="secondary" size="sm" icon={RotateCcw} onClick={carregar}>Tentar de novo</Button>} />
-        ) : visiveis.length === 0 ? (
-          <EmptyState icon={ShieldCheck}
-            titulo={temFiltro ? 'Nenhum acesso com estes filtros' : 'Nenhum acesso registrado ainda'}
-            descricao={temFiltro ? 'Ajuste ou limpe os filtros para ver mais registros.' : 'Cada vez que alguém abrir, editar ou exportar dados de um paciente, o acesso aparece aqui.'}
-            acao={temFiltro ? <Button variant="secondary" size="sm" onClick={limpar}>Limpar filtros</Button> : undefined} />
-        ) : estreito ? (
-          <div>
-            {visiveis.map((r, i) => (
-              <div key={r.id} style={{ display: 'flex', gap: 10, padding: '12px 14px', borderTop: i ? `1px solid ${T.border.muted}` : 'none' }}>
-                <Avatar nome={r.usuario_nome || '?'} size={32} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: T.text.primary }}>{r.usuario_nome || 'Usuário'}</span>
-                    <Badge tone={TOM_ACAO[r.acao] || 'neutral'}>{ROTULO_ACAO[r.acao] || r.acao}</Badge>
-                  </div>
-                  <p style={{ margin: '3px 0 0', fontSize: 12.5, color: T.text.secondary, overflowWrap: 'anywhere' }}>
-                    {ROTULO_RECURSO[r.recurso] || r.recurso}{r.paciente_nome ? ' · ' + r.paciente_nome : ''}
-                  </p>
-                  <p className="mono" style={{ margin: '3px 0 0', fontSize: 12, color: T.text.tertiary }}>
-                    {fmtDataHora(r.criado_em)}{r.ip ? ' · ' + r.ip : ''}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-              <thead>
-                <tr style={{ background: T.bg.page }}>
-                  {['Quando', 'Quem', 'Ação', 'Paciente', 'IP / navegador'].map(h => (
-                    <th key={h} style={{ textAlign: 'left', padding: '10px 14px', fontSize: 12, fontWeight: 600, color: T.text.quaternary, whiteSpace: 'nowrap' }}>{h}</th>
-                  ))}
+      {carregando ? <EsqueletoConfig linhas={5} /> : erro ? (
+        <EmptyState icon={TriangleAlert} titulo="Os registros não carregaram" descricao={erro}
+          acao={<Button variant="secondary" onClick={carregar}>Tentar de novo</Button>} />
+      ) : visiveis.length === 0 ? (
+        <EmptyState icon={ShieldCheck}
+          titulo={temFiltro ? 'Nenhum acesso com estes filtros' : 'Nenhum acesso registrado ainda'}
+          descricao={temFiltro ? 'Ajuste ou limpe os filtros para ver mais registros.' : 'Cada vez que alguém abrir, editar ou exportar dados de um paciente, o acesso aparece aqui.'}
+          acao={temFiltro ? <Button variant="secondary" onClick={limpar}>Limpar filtros</Button> : undefined} />
+      ) : (
+        <table className="cfg-tab aud-tab">
+          <thead><tr><th>Quando</th><th>Quem</th><th>O que fez</th><th>Paciente</th><th>De onde</th></tr></thead>
+          <tbody>
+            {visiveis.map(r => {
+              const det = Object.entries(r.detalhes || {}).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ')
+              return (
+                <tr key={r.id}>
+                  <td style={{ whiteSpace: 'nowrap' }}>{fmtDataHora(r.criado_em)}</td>
+                  <td><span className="nome">{r.usuario_nome || 'Usuário'}</span><small>{ROTULO_USUARIO[r.usuario_tipo] || r.usuario_tipo}</small></td>
+                  <td>{ROTULO_ACAO[r.acao] || r.acao}: {ROTULO_RECURSO[r.recurso] || r.recurso}{det && <small>{det}</small>}</td>
+                  <td>{r.paciente_id && !String(r.paciente_id).startsWith('demo')
+                    ? <a href={'/pacientes/' + r.paciente_id} style={{ color: 'var(--texto)', fontWeight: 500 }}>{r.paciente_nome || 'Paciente'}</a>
+                    : (r.paciente_nome || 'Nenhum')}</td>
+                  <td>{r.ip || 'Sem IP'}{r.user_agent && <small>{resumoUA(r.user_agent)}</small>}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {visiveis.map(r => {
-                  const det = r.detalhes && Object.keys(r.detalhes).length
-                    ? Object.entries(r.detalhes).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ')
-                    : ''
-                  return (
-                    <tr key={r.id} style={{ borderTop: `1px solid ${T.border.muted}` }}>
-                      <td className="mono" style={{ padding: '10px 14px', fontSize: 12, color: T.text.secondary, whiteSpace: 'nowrap', verticalAlign: 'top' }}>{fmtDataHora(r.criado_em)}</td>
-                      <td style={{ padding: '10px 14px', verticalAlign: 'top' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <Avatar nome={r.usuario_nome || '?'} size={26} />
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 600, color: T.text.primary }}>{r.usuario_nome || 'Usuário'}</div>
-                            <div style={{ fontSize: 12, color: T.text.quaternary }}>{ROTULO_USUARIO[r.usuario_tipo] || r.usuario_tipo}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td style={{ padding: '10px 14px', verticalAlign: 'top' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <Badge tone={TOM_ACAO[r.acao] || 'neutral'}>{ROTULO_ACAO[r.acao] || r.acao}</Badge>
-                          <span style={{ color: T.text.strong }}>{ROTULO_RECURSO[r.recurso] || r.recurso}</span>
-                        </div>
-                        {det && <div style={{ marginTop: 4, fontSize: 12, color: T.text.quaternary, maxWidth: 280 }}>{det}</div>}
-                      </td>
-                      <td style={{ padding: '10px 14px', verticalAlign: 'top', color: T.text.strong }}>
-                        {r.paciente_id && !String(r.paciente_id).startsWith('demo') ? (
-                          <a href={'/pacientes/' + r.paciente_id} style={{ color: T.text.strong, textDecoration: 'none', fontWeight: 500 }}>{r.paciente_nome || 'Paciente'}</a>
-                        ) : (r.paciente_nome || <span style={{ color: T.text.tertiary }}>—</span>)}
-                      </td>
-                      <td style={{ padding: '10px 14px', verticalAlign: 'top' }}>
-                        <div className="mono" style={{ fontSize: 12, color: T.text.secondary }}>{r.ip || '—'}</div>
-                        {r.user_agent && <div style={{ fontSize: 12, color: T.text.tertiary }}>{resumoUA(r.user_agent)}</div>}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
 
       {!carregando && !erro && total > POR_PAGINA && !modoDemo && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12.5, color: T.text.quaternary }}>
-            {total} registros · página {pagina} de {totalPaginas}
-          </span>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Button variant="secondary" size="sm" icon={ChevronLeft} disabled={pagina <= 1} onClick={() => setPagina(p => p - 1)}>Anterior</Button>
-            <Button variant="secondary" size="sm" iconRight={ChevronRight} disabled={pagina >= totalPaginas} onClick={() => setPagina(p => p + 1)}>Próxima</Button>
+        <div className="cfg-acoes" style={{ justifyContent: 'space-between' }}>
+          <span className="cfg-apoio">{total} registros, página {pagina} de {totalPaginas}</span>
+          <div className="cfg-acoes">
+            <Button variant="secondary" size="sm" disabled={pagina <= 1} onClick={() => setPagina(p => p - 1)}>Anterior</Button>
+            <Button variant="secondary" size="sm" disabled={pagina >= totalPaginas} onClick={() => setPagina(p => p + 1)}>Próxima</Button>
           </div>
         </div>
       )}
-    </div>
+    </Painel>
   )
 }

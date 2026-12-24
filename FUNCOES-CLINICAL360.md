@@ -10,12 +10,14 @@
 - Planos Grátis, Solo, Clínica e Pro, com itens bloqueados mostrando o plano
 - Pedido de plano por email
 - Recuperação e troca de senha, verificação de email
+- Bloquear a tela sem sair da conta e voltar só com a senha
+- Escolha da clínica ao entrar, para quem trabalha em mais de uma
 
 ## Agenda
 - Agenda por dia, semana e mês, com vários profissionais e cores
 - Encaixes, bloqueios de horário e lista de espera
 - Oferta automática de vaga para a lista de espera quando alguém cancela
-- Agenda online para o paciente marcar sozinho
+- Agenda online para o paciente marcar sozinho, sem oferecer horário bloqueado, com formulário logo depois da marcação e opção de guardar no calendário
 - Confirmação automática pelo WhatsApp (48h, 24h e 2h antes)
 - Risco de falta por paciente, com o motivo escrito, e a lista "Confirmar primeiro"
 - Pedidos da agenda online confirmados na própria agenda
@@ -36,6 +38,7 @@
 - Consentimento do paciente registrado antes de gravar (LGPD)
 - Texto ao vivo durante a gravação (opcional)
 - Salvar o prontuário sem a IA
+- Rascunho até o médico revisar e assinar; depois de assinado, o texto não muda mais
 - Digitar em vez de gravar
 - Ditado livre
 - Dicionário de termos para melhorar a transcrição
@@ -78,6 +81,7 @@
 - Reapresentação do valor glosado
 
 ## Gestão
+- Início com o próximo paciente, a agenda do dia e o que precisa de alguém
 - Indicadores do atendimento do dia
 - Relatórios: visão geral, por médico (com receita estimada), faltas, ocupação e convênios
 - Exportação em CSV

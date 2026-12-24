@@ -5,10 +5,9 @@
  * uma consulta específica pelo Histórico.
  */
 import { useEffect, useState } from 'react'
-import { LockKeyhole } from '@/components/icones'
 import { supabase } from '@/lib/supabase'
-import { tokens as T } from '@/lib/design-tokens'
-import { Card, IconTile, Switch } from '@/components/ui'
+import { Switch } from '@/components/ui'
+import { Bloco } from '@/components/configuracoes/base'
 import { notificar } from '@/components/ui/dialogos'
 import { avisoDemo, ehDemo } from '@/lib/demo'
 
@@ -48,26 +47,14 @@ export function PrivacidadeProntuario() {
 
   if (!gestor) return null
   return (
-    <Card style={{ marginBottom: 16 }}>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-        <IconTile icon={LockKeyhole} size={34} radius={10} />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>Quem vê o prontuário</h3>
-            <p style={{ margin: '2px 0 0', fontSize: 12.5, color: T.text.quaternary, lineHeight: 1.5 }}>
-              Por padrão, cada médico vê só os prontuários das consultas que ele fez. A recepção nunca vê o conteúdo do prontuário.
-              O médico também pode compartilhar uma consulta específica pelo Histórico.
-            </p>
-          </div>
-          {indisponivel ? (
-            <p style={{ margin: 0, fontSize: 12.5, color: T.status.warning }}>Esta opção ainda não está ativa na sua conta. Fale com o suporte do Clinical 360 para liberar.</p>
-          ) : (
-            <Switch checked={!!valor} disabled={valor === null} onChange={mudar}
-              label="Médicos da clínica veem os prontuários uns dos outros"
-              descricao="Útil quando vários médicos acompanham os mesmos pacientes." />
-          )}
-        </div>
-      </div>
-    </Card>
+    <Bloco titulo="Quem vê o prontuário" descricao="Por padrão, cada médico vê só os prontuários das consultas que ele fez. A recepção nunca vê o conteúdo do prontuário. O médico também pode compartilhar uma consulta específica pelo Histórico.">
+      {indisponivel ? (
+        <p style={{ margin: 0, fontSize: 13, color: 'var(--atencao)' }}>Esta opção ainda não está ativa na sua conta. Fale com o suporte do Clinical 360 para liberar.</p>
+      ) : (
+        <Switch checked={!!valor} disabled={valor === null} onChange={mudar}
+          label="Médicos da clínica veem os prontuários uns dos outros"
+          descricao="Útil quando vários médicos acompanham os mesmos pacientes." />
+      )}
+    </Bloco>
   )
 }

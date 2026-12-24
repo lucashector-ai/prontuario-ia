@@ -1,9 +1,9 @@
 'use client'
 /** Editor de guia (Drawer): campos agrupados, busca TUSS, validação inline e pré-visualização para imprimir. */
 import React, { useEffect, useMemo, useState } from 'react'
-import { Plus, Trash2, Printer, CheckCircle2, Save, Pencil, AlertTriangle, History } from '@/components/icones'
+import { Plus, Trash2, Printer, AlertTriangle } from '@/components/icones'
 import { tokens as T } from '@/lib/design-tokens'
-import { Drawer, Button, IconButton, Field, Input, Select, Textarea, SegmentedControl, Overline, Icon } from '@/components/ui'
+import { Drawer, Button, IconButton, Field, Input, Select, Textarea, SegmentedControl, Icon } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import type { Guia, Procedimento } from '@/lib/tiss/tipos'
 import { TIPOS_CONSULTA, TIPOS_ATENDIMENTO, INDICACAO_ACIDENTE, CARATER_ATENDIMENTO, CONSELHOS, UF_IBGE, totalProcedimentos, profissionalDoMedico } from '@/lib/tiss/tipos'
@@ -13,6 +13,8 @@ import { brl, dataBR, ErroCampo, estiloErro, StatusGuiaBadge, TussInput } from '
 import { GuiaImpressao, RaizImpressao } from './GuiaImpressao'
 
 const grade: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }
+/** Título de cada bloco do formulário. */
+const Titulo = ({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) => <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--texto)', ...style }}>{children}</h3>
 const secao: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 18, marginBottom: 18, borderBottom: `1px solid ${T.border.muted}` }
 
 export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; guia: Guia; onClose: () => void }) {
@@ -54,7 +56,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
     setSalvando(false)
     if (!r.ok) {
       setErrosServidor(r.erros || [])
-      notificar(r.mensagem || 'Não foi possível salvar', 'erro')
+      notificar(r.mensagem || 'Não foi possível salvar. Confira os dados e tente de novo.', 'erro')
       return
     }
     if (r.guia) setG(r.guia)
@@ -80,8 +82,8 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
       {editavel && !novo && <IconButton icon={Trash2} tone="danger" variant="outline" onClick={excluir} aria-label="Excluir guia" title="Excluir guia" />}
       <span style={{ flex: 1 }} />
       <Button variant="secondary" icon={Printer} onClick={imprimir}>Imprimir</Button>
-      {editavel && <Button variant="secondary" icon={Save} disabled={salvando} onClick={() => salvar(g.status === 'pronta' ? undefined : 'rascunho')}>Salvar</Button>}
-      {editavel && g.status !== 'pronta' && <Button icon={CheckCircle2} disabled={salvando} onClick={() => salvar('pronta')}>Marcar como pronta</Button>}
+      {editavel && <Button variant="secondary" disabled={salvando} onClick={() => salvar(g.status === 'pronta' ? undefined : 'rascunho')}>Salvar</Button>}
+      {editavel && g.status !== 'pronta' && <Button disabled={salvando} onClick={() => salvar('pronta')}>Marcar como pronta</Button>}
       {!editavel && <Button variant="secondary" onClick={onClose}>Fechar</Button>}
     </>
   )
@@ -101,26 +103,26 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
       ) : (
         <fieldset disabled={!editavel} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0 }}>
           {mostrarErros && v.erros.length > 0 && (
-            <div style={{ display: 'flex', gap: 10, padding: '10px 12px', borderRadius: 10, background: T.status.dangerBg, color: T.status.dangerText, fontSize: 12.5, marginBottom: 16 }}>
+            <div role="alert" style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 10, background: T.status.dangerBg, color: T.status.dangerText, fontSize: 13, lineHeight: 1.5, marginBottom: 18 }}>
               <Icon icon={AlertTriangle} size={16} style={{ flexShrink: 0, marginTop: 1 }} />
               <div>
-                <b>{v.erros.length} pendência{v.erros.length > 1 ? 's' : ''} antes de exportar</b>
-                <ul style={{ margin: '4px 0 0', paddingLeft: 16 }}>{v.erros.slice(0, 6).map((e, i) => <li key={i}>{e.mensagem}</li>)}</ul>
+                <b style={{ fontWeight: 600 }}>{v.erros.length === 1 ? 'Falta acertar 1 item' : `Falta acertar ${v.erros.length} itens`} para enviar esta guia</b>
+                <ul style={{ margin: '4px 0 0', padding: 0, listStyle: 'none' }}>{v.erros.slice(0, 6).map((e, i) => <li key={i}>{e.mensagem}</li>)}</ul>
               </div>
             </div>
           )}
           {!editavel && (
-            <p style={{ fontSize: 12.5, color: T.text.quaternary, margin: '0 0 16px' }}>
-              Guia já está em lote ou enviada — não pode ser editada. Para corrigir uma guia em lote ainda aberto, desfaça o lote.
+            <p style={{ fontSize: 13, lineHeight: 1.5, color: T.text.quaternary, margin: '0 0 18px' }}>
+              Esta guia já está em lote ou foi enviada, por isso não pode ser editada. Se o lote ainda está aberto, desfaça o lote para corrigir.
             </p>
           )}
 
           <section style={secao}>
-            <Overline>Operadora e guia</Overline>
+            <Titulo>Operadora e guia</Titulo>
             <div style={grade}>
               <Field label="Operadora">
                 <Select value={g.operadora_id} disabled={!novo} onChange={(e) => set({ operadora_id: e.target.value })} style={estiloErro(err('operadora_id').length > 0)}>
-                  <option value="">Selecione…</option>
+                  <option value="">Escolha</option>
                   {fat.operadoras.filter(o => o.ativo !== false || o.id === g.operadora_id).map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
                 </Select>
                 <ErroCampo msgs={[...err('operadora_id'), ...err('operadora')]} />
@@ -137,7 +139,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
           </section>
 
           <section style={secao}>
-            <Overline>Beneficiário</Overline>
+            <Titulo>Beneficiário</Titulo>
             <div style={grade}>
               <Field label="Nome do paciente">
                 <Input value={g.nome_beneficiario || ''} onChange={(e) => set({ nome_beneficiario: e.target.value })} />
@@ -150,7 +152,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
           </section>
 
           <section style={secao}>
-            <Overline>Atendimento</Overline>
+            <Titulo>Atendimento</Titulo>
             <div style={grade}>
               <Field label="Data do atendimento">
                 <Input type="date" value={g.data_atendimento} onChange={(e) => set({ data_atendimento: e.target.value })} style={estiloErro(err('data_atendimento').length > 0)} />
@@ -167,7 +169,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
                 <>
                   <Field label="Tipo de atendimento">
                     <Select value={g.tipo_atendimento || '05'} onChange={(e) => set({ tipo_atendimento: e.target.value })}>
-                      {Object.entries(TIPOS_ATENDIMENTO).map(([k, l]) => <option key={k} value={k}>{k} · {l}</option>)}
+                      {Object.entries(TIPOS_ATENDIMENTO).map(([k, l]) => <option key={k} value={k}>{k}, {l}</option>)}
                     </Select>
                   </Field>
                   <Field label="Caráter">
@@ -182,7 +184,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
                   {Object.entries(INDICACAO_ACIDENTE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </Select>
               </Field>
-              <Field label="CID principal" hint="Uso interno — a guia TISS não leva CID">
+              <Field label="CID principal" hint="Só para uso interno. A guia não leva CID.">
                 <Input className="mono" value={g.cid_principal || ''} maxLength={6} placeholder="J06.9"
                   onChange={(e) => set({ cid_principal: e.target.value.toUpperCase() })} style={estiloErro(err('cid_principal').length > 0)} />
                 <ErroCampo msgs={err('cid_principal')} />
@@ -191,7 +193,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
           </section>
 
           <section style={secao}>
-            <Overline>Profissional executante</Overline>
+            <Titulo>Profissional executante</Titulo>
             <div style={grade}>
               <Field label="Nome" style={{ gridColumn: '1 / -1' }}>
                 <div style={{ display: 'flex', gap: 8 }}>
@@ -201,7 +203,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
                       const m = fat.medicos.find(x => x.id === e.target.value)
                       if (m) set({ profissional: profissionalDoMedico(m), medico_id: m.id })
                     }} style={{ width: 150 }}>
-                      <option value="">Preencher de…</option>
+                      <option value="">Preencher com</option>
                       {fat.medicos.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
                     </Select>
                   )}
@@ -218,7 +220,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
               </Field>
               <Field label="UF do conselho">
                 <Select value={g.profissional?.uf || ''} onChange={(e) => setProf({ uf: e.target.value })} style={estiloErro(err('profissional.uf').length > 0)}>
-                  <option value="">—</option>
+                  <option value="">Escolha</option>
                   {Object.entries(UF_IBGE).filter(([s]) => s !== 'EX').sort().map(([s, c]) => <option key={c} value={c}>{s}</option>)}
                 </Select>
                 <ErroCampo msgs={err('profissional.uf')} />
@@ -232,7 +234,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
 
           <section style={secao}>
             <div style={{ display: 'flex', alignItems: 'center' }}>
-              <Overline style={{ flex: 1 }}>Procedimentos</Overline>
+              <Titulo style={{ flex: 1 }}>Procedimentos</Titulo>
               {editavel && (g.tipo === 'sp_sadt' || g.procedimentos.length === 0) && <Button size="sm" variant="ghost" icon={Plus} onClick={addProc}>Adicionar</Button>}
             </div>
             <ErroCampo msgs={err('procedimentos')} />
@@ -268,32 +270,34 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
               <span style={{ fontVariantNumeric: 'tabular-nums' }}>{brl(totalProcedimentos(g.procedimentos))}</span>
             </div>
             {!precosOp.length && g.operadora_id && (
-              <span style={{ fontSize: 12, color: T.text.quaternary }}>Dica: cadastre a tabela de preços da operadora para os valores virem preenchidos.</span>
+              <span style={{ fontSize: 12, color: T.text.quaternary }}>Cadastre a tabela de preços da operadora para os valores virem preenchidos.</span>
             )}
           </section>
 
           <section style={{ ...secao, borderBottom: 'none' }}>
-            <Field label="Observação / justificativa">
+            <Field label="Observação ou justificativa">
               <Textarea rows={2} maxLength={500} value={g.observacao || ''} onChange={(e) => set({ observacao: e.target.value })} />
             </Field>
           </section>
 
           {(g.status === 'glosada' || g.status === 'paga_parcial' || g.status === 'paga') && (
             <section style={secao}>
-              <Overline>Retorno da operadora</Overline>
+              <Titulo>Retorno da operadora</Titulo>
               <div style={{ fontSize: 13, color: T.text.strong, display: 'grid', gap: 4 }}>
-                <span>Pago: <b>{brl(g.valor_pago)}</b> · Glosado: <b style={{ color: Number(g.valor_glosado) > 0 ? T.status.danger : undefined }}>{brl(g.valor_glosado)}</b></span>
+                <span>Pago: <b style={{ fontWeight: 600 }}>{brl(g.valor_pago)}</b></span>
+                <span>Glosado: <b style={{ fontWeight: 600, color: Number(g.valor_glosado) > 0 ? T.status.danger : undefined }}>{brl(g.valor_glosado)}</b></span>
                 {g.motivo_glosa && <span>Motivo: {g.motivo_glosa}</span>}
               </div>
             </section>
           )}
           {!!g.historico?.length && (
             <section>
-              <Overline style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Icon icon={History} size={13} /> Histórico</Overline>
+              <Titulo>Histórico</Titulo>
               <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', display: 'grid', gap: 6 }}>
                 {g.historico.slice().reverse().map((h, i) => (
-                  <li key={i} style={{ fontSize: 12.5, color: T.text.secondary }}>
-                    <span className="mono" style={{ color: T.text.quaternary }}>{dataBR(h.em)}</span> · {h.evento.replace('_', ' ')}{h.detalhe ? ` — ${h.detalhe}` : ''}
+                  <li key={i} style={{ display: 'flex', gap: 14, fontSize: 13, color: T.text.secondary }}>
+                    <span style={{ flex: 'none', color: T.text.quaternary, fontVariantNumeric: 'tabular-nums' }}>{dataBR(h.em)}</span>
+                    <span>{h.evento.charAt(0).toUpperCase() + h.evento.slice(1).replace(/_/g, ' ')}{h.detalhe ? `: ${h.detalhe}` : ''}</span>
                   </li>
                 ))}
               </ul>
@@ -302,7 +306,7 @@ export function EditorGuia({ fat, guia: inicial, onClose }: { fat: Faturamento; 
         </fieldset>
       )}
       {modo === 'previa' && editavel && (
-        <div style={{ marginTop: 12 }}><Button size="sm" variant="ghost" icon={Pencil} onClick={() => setModo('editar')}>Voltar a editar</Button></div>
+        <div style={{ marginTop: 12 }}><Button size="sm" variant="ghost" onClick={() => setModo('editar')}>Voltar a editar</Button></div>
       )}
     </Drawer>
   )

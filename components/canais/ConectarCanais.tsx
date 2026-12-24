@@ -1,6 +1,6 @@
 'use client'
 /**
- * Canais de atendimento — a clínica conecta WhatsApp, Instagram e Messenger sozinha,
+ * Canais de atendimento: a clínica conecta WhatsApp, Instagram e Messenger sozinha,
  * pela janela oficial da Meta (sem copiar tokens).
  *
  *  - WhatsApp: "Cadastro incorporado" (Embedded Signup) → o servidor troca o código pelo
@@ -11,9 +11,10 @@
  * ?demo=1 mostra canais de exemplo e não grava nada.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, CircleAlert, LoaderCircle, Plug, ShieldCheck, Unplug, Clock, Info, Smartphone } from '@/components/icones'
-import { tokens as T, tint } from '@/lib/design-tokens'
-import { Badge, Button, Card, Checkbox, EmptyState, Icon, Modal, Select } from '@/components/ui'
+import { CircleAlert } from '@/components/icones'
+import { tokens as T } from '@/lib/design-tokens'
+import { Badge, Button, Checkbox, EmptyState, Field, Modal, Select } from '@/components/ui'
+import { Bloco, EsqueletoConfig, Painel } from '@/components/configuracoes/base'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { CanalIcone } from '@/app/chat/pecas'
 import { ehDemo } from '@/lib/demo'
@@ -26,32 +27,27 @@ type Estado = {
   app_id: string | null; config_whatsapp: string | null; config_paginas: string | null; instagram_login?: boolean; aviso?: string
 }
 
-const INFO: Record<Canal, { nome: string; cor: string; descricao: string; requisito: string }> = {
+const INFO: Record<Canal, { nome: string; descricao: string; requisito: string }> = {
   whatsapp: {
-    nome: 'WhatsApp', cor: '#25D366',
-    descricao: 'Receba e responda pacientes no Chat, com a Sofia, confirmações e lembretes automáticos.',
+    nome: 'WhatsApp',
+    descricao: 'Receba e responda pacientes em Mensagens, com a Sofia, confirmações e lembretes automáticos.',
     requisito: 'Já usa o WhatsApp Business no celular? Conecte o mesmo número: o app continua funcionando e as conversas aparecem aqui também.',
   },
   instagram: {
-    nome: 'Instagram', cor: '#E1306C',
-    descricao: 'Mensagens diretas (Direct) do perfil da clínica chegam no Chat.',
-    requisito: 'Conta profissional do Instagram (comercial ou de criador).',
+    nome: 'Instagram',
+    descricao: 'As mensagens diretas do perfil da clínica chegam em Mensagens.',
+    requisito: 'Precisa de uma conta profissional do Instagram, comercial ou de criador.',
   },
   messenger: {
-    nome: 'Messenger', cor: '#0084FF',
-    descricao: 'Mensagens da página do Facebook da clínica chegam no Chat.',
-    requisito: 'Ser administrador da página do Facebook da clínica.',
+    nome: 'Messenger',
+    descricao: 'As mensagens da página do Facebook da clínica chegam em Mensagens.',
+    requisito: 'Precisa ser administrador da página do Facebook da clínica.',
   },
 }
 
 const ESCOPOS_PAGINAS = 'pages_show_list,pages_messaging,pages_manage_metadata,pages_read_engagement,instagram_basic,instagram_manage_messages,business_management'
 
 declare global { interface Window { FB?: any; fbAsyncInit?: () => void } }
-
-const linkSecundario: React.CSSProperties = {
-  border: 'none', background: 'transparent', padding: '4px 0', cursor: 'pointer', font: 'inherit',
-  fontSize: 12.5, fontWeight: 600, color: T.brand.primary, textAlign: 'center',
-}
 
 let sdkCarregando: Promise<void> | null = null
 function carregarSdkMeta(appId: string): Promise<void> {
@@ -117,7 +113,7 @@ export default function ConectarCanais() {
 
   // ── WhatsApp: cadastro incorporado ──────────────────────────────────────
   async function conectarWhatsApp(modo: 'coexistencia' | 'novo') {
-    if (demo) { notificar(modo === 'coexistencia' ? 'Modo demonstração: abriria a janela da Meta para conectar o WhatsApp Business do celular' : 'Modo demonstração: abriria a janela oficial da Meta para escolher o número', 'info'); return }
+    if (demo) { notificar(modo === 'coexistencia' ? 'Demonstração: abriria a janela da Meta para conectar o WhatsApp Business do celular' : 'Demonstração: abriria a janela oficial da Meta para escolher o número', 'info'); return }
     if (!estado?.app_id || !estado.config_whatsapp) { notificar('Conexão do WhatsApp ainda não liberada para esta conta', 'erro'); return }
     setOcupado('whatsapp')
     try {
@@ -162,7 +158,7 @@ export default function ConectarCanais() {
       })
       const j = await r.json()
       if (!r.ok) throw new Error(j.error)
-      notificar(j.coexistencia ? `WhatsApp ${j.numero} conectado — continua funcionando no celular também` : `WhatsApp ${j.numero} conectado`)
+      notificar(j.coexistencia ? `WhatsApp ${j.numero} conectado. Ele continua funcionando no celular também.` : `WhatsApp ${j.numero} conectado`)
       carregar()
     } catch (e: any) {
       notificar(e?.message || 'Não foi possível conectar o WhatsApp', 'erro')
@@ -171,7 +167,7 @@ export default function ConectarCanais() {
 
   // ── Instagram: login direto pelo Instagram (sai e volta para esta tela) ──
   function entrarComInstagram() {
-    if (demo) { notificar('Modo demonstração: abriria o login do Instagram', 'info'); return }
+    if (demo) { notificar('Demonstração: abriria o login do Instagram', 'info'); return }
     setOcupado('instagram')
     window.location.href = '/api/canais/instagram/iniciar' + (medicoId ? `?medico_id=${encodeURIComponent(medicoId)}` : '')
   }
@@ -181,7 +177,7 @@ export default function ConectarCanais() {
     if (demo) {
       setPaginas({ token: 'demo', foco, lista: [
         { id: 'p1', nome: 'Clínica Bem Viver', foto: null, instagram: { id: 'i1', username: 'clinicabemviver', foto: null } },
-        { id: 'p2', nome: 'Dra. Helena Duarte — Clínica médica', foto: null, instagram: null },
+        { id: 'p2', nome: 'Dra. Helena Duarte, clínica médica', foto: null, instagram: null },
       ] })
       return
     }
@@ -219,138 +215,89 @@ export default function ConectarCanais() {
   async function desconectar(c: Conectado) {
     const ok = await confirmar({
       titulo: `Desconectar ${c.nome || INFO[c.canal].nome}?`,
-      mensagem: 'As mensagens deste canal deixam de chegar no Chat e a Sofia para de responder por ele. As conversas antigas continuam salvas.',
+      mensagem: 'As mensagens deste canal deixam de chegar em Mensagens e a Sofia para de responder por ele. As conversas antigas continuam salvas.',
       confirmar: 'Desconectar', perigo: true,
     })
     if (!ok) return
-    if (demo) { setEstado(e => e && { ...e, canais: e.canais.filter(x => x.id !== c.id) }); notificar('Modo demonstração: nada foi alterado', 'info'); return }
+    if (demo) { setEstado(e => e && { ...e, canais: e.canais.filter(x => x.id !== c.id) }); notificar('Demonstração: nada foi alterado', 'info'); return }
     const r = await fetch('/api/canais?id=' + c.id, { method: 'DELETE' })
-    if (!r.ok) { notificar('Não foi possível desconectar', 'erro'); return }
+    if (!r.ok) { notificar('Não foi possível desconectar. Confira a conexão e tente de novo.', 'erro'); return }
     notificar('Canal desconectado')
     carregar()
   }
 
-  if (erroCarga) return <EmptyState icon={CircleAlert} titulo="Não foi possível carregar os canais" descricao={erroCarga} acao={<Button variant="secondary" onClick={() => { setErroCarga(''); carregar() }}>Tentar de novo</Button>} />
-  if (!estado) return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
-      {[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 260, borderRadius: 16 }} />)}
-    </div>
-  )
+  const cabecalho = { titulo: 'Canais', descricao: 'Conecte o WhatsApp, o Instagram e o Messenger da clínica. As janelas são oficiais da Meta e o Clinical 360 nunca vê a sua senha.' }
+  if (erroCarga) return <Painel {...cabecalho}><EmptyState icon={CircleAlert} titulo="Os canais não carregaram" descricao={erroCarga} acao={<Button variant="secondary" onClick={() => { setErroCarga(''); carregar() }}>Tentar de novo</Button>} /></Painel>
+  if (!estado) return <Painel {...cabecalho}><EsqueletoConfig /></Painel>
+
+  const detalheDe = (c: Conectado) => c.status === 'erro' ? (c.erro || 'Conecte de novo para voltar a receber mensagens') : [
+    c.canal === 'whatsapp' && c.detalhe?.modo === 'coexistencia_pendente' ? 'Aguardando a Meta confirmar o app do celular' : c.canal === 'whatsapp' && c.detalhe?.modo === 'coexistencia' ? 'No celular e no Clinical 360' : c.canal === 'whatsapp' && c.detalhe?.modo === 'cloud' ? 'Só no Clinical 360' : null,
+    (estado.medicos.length > 1 && nomeMedico(c.medico_id)) || (c.conectado_em ? `desde ${new Date(c.conectado_em).toLocaleDateString('pt-BR')}` : 'configurado manualmente'),
+  ].filter(Boolean).join(', ')
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {estado.aviso && <Badge tone="warning" dot style={{ alignSelf: 'flex-start' }}>{estado.aviso}</Badge>}
-      {demo && <Badge tone="pending" dot style={{ alignSelf: 'flex-start' }}>Modo demonstração — dados de exemplo</Badge>}
+    <>
+      <Painel {...cabecalho}>
+        {estado.aviso && <p role="status" style={{ margin: 0, fontSize: 13.5, color: 'var(--atencao)' }}>{estado.aviso}</p>}
+        {!estado.configurado && <p role="status" className="cfg-apoio">A conexão com a Meta está sendo ativada para a sua conta. Até lá, os botões de conectar ficam desligados.</p>}
+        {estado.medicos.length > 1 && (
+          <Field label="As novas conexões atendem" style={{ maxWidth: 352 }}>
+            <Select aria-label="As novas conexões atendem" value={medicoId} onChange={e => setMedicoId(e.target.value)}>
+              {estado.medicos.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
+            </Select>
+          </Field>
+        )}
 
-      <Card>
-        <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: T.brand.primarySubtle, color: T.brand.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-            <Icon icon={Plug} size={20} />
-          </div>
-          <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Conecte seus canais em poucos minutos</div>
-            <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.6, color: T.text.secondary }}>
-              WhatsApp do celular (o app continua funcionando), Instagram com a própria conta do Instagram e Messenger com o Facebook. As janelas são oficiais da Meta — o Clinical 360 nunca vê sua senha.
-            </p>
-          </div>
-          {estado.medicos.length > 1 && (
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 600, color: T.text.secondary, minWidth: 220 }}>
-              As novas conexões atendem
-              <Select value={medicoId} onChange={e => setMedicoId(e.target.value)}>
-                {estado.medicos.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
-              </Select>
-            </label>
-          )}
-        </div>
-      </Card>
-
-      {!estado.configurado && (
-        <div role="status" style={{ display: 'flex', gap: 10, padding: '12px 14px', borderRadius: 10, background: T.status.infoBg, color: T.status.info, fontSize: 13, lineHeight: 1.55 }}>
-          <Icon icon={Clock} size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>A conexão automática com a Meta está sendo ativada para a sua conta. Enquanto isso, o botão de conectar fica indisponível.</span>
-        </div>
-      )}
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))', gap: 14 }}>
         {(['whatsapp', 'instagram', 'messenger'] as Canal[]).map(canal => {
           const info = INFO[canal]
           const lista = conectadosDe(canal)
-          const carregando = ocupado === canal
           const indisponivel = !estado.configurado || (canal === 'whatsapp' && !estado.config_whatsapp)
           return (
-            <Card key={canal} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <CanalIcone canal={canal} size={36} />
+            <div key={canal} className="cfg-bloco" style={{ borderTop: '1px solid var(--linha)', paddingTop: 22, marginTop: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+                <CanalIcone canal={canal} size={32} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>{info.nome}</div>
-                  {lista.length
-                    ? <span style={{ fontSize: 12, fontWeight: 600, color: T.status.success }}>{lista.length === 1 ? '1 conta conectada' : `${lista.length} contas conectadas`}</span>
-                    : <span style={{ fontSize: 12, color: T.text.tertiary }}>Não conectado</span>}
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{info.nome}</h3>
+                  <p className="cfg-apoio" style={{ marginTop: 2 }}>{info.descricao} {info.requisito}</p>
                 </div>
               </div>
-              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: T.text.secondary }}>{info.descricao}</p>
 
               {lista.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="cfg-lista">
                   {lista.map(c => (
-                    <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, border: `1px solid ${c.status === 'erro' ? tint(T.status.danger, 0.4) : T.border.default}`, background: c.status === 'erro' ? T.status.dangerBg : T.bg.card }}>
-                      <Icon icon={c.status === 'erro' ? CircleAlert : CheckCircle2} size={16} color={c.status === 'erro' ? T.status.danger : T.status.success} />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nome || c.conta_id}</div>
-                        <div style={{ fontSize: 12, color: c.status === 'erro' ? T.status.danger : T.text.tertiary }}>
-                          {c.status === 'erro' ? (c.erro || 'Precisa reconectar') : [
-                            c.canal === 'whatsapp' && c.detalhe?.modo === 'coexistencia_pendente' ? 'Aguardando a Meta confirmar o app do celular' : c.canal === 'whatsapp' && c.detalhe?.modo === 'coexistencia' ? 'No celular e no Clinical 360' : c.canal === 'whatsapp' && c.detalhe?.modo === 'cloud' ? 'Só no Clinical 360' : null,
-                            (estado.medicos.length > 1 && nomeMedico(c.medico_id)) || (c.conectado_em ? `desde ${new Date(c.conectado_em).toLocaleDateString('pt-BR')}` : 'configurado manualmente'),
-                          ].filter(Boolean).join(' · ')}
-                        </div>
-                      </div>
-                      <Button size="sm" variant="ghost" icon={Unplug} onClick={() => desconectar(c)} aria-label={`Desconectar ${c.nome}`}>Desconectar</Button>
+                    <div key={c.id} className="cfg-linha" style={{ flexWrap: 'wrap' }}>
+                      <span className="corpo" style={{ flexBasis: 190 }}><span className="nome">{c.nome || c.conta_id}</span><small style={c.status === 'erro' ? { color: 'var(--erro)' } : undefined}>{detalheDe(c)}</small></span>
+                      {c.status === 'erro' ? <Badge tone="danger" dot>Com problema</Badge> : <Badge tone="success" dot>Conectado</Badge>}
+                      <button type="button" className="cfg-link" onClick={() => desconectar(c)} aria-label={`Desconectar ${c.nome || info.nome}`}>Desconectar</button>
                     </div>
                   ))}
                 </div>
               )}
 
-              <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <span style={{ display: 'flex', gap: 6, fontSize: 12, lineHeight: 1.5, color: T.text.tertiary }}>
-                  <Icon icon={Info} size={13} style={{ flexShrink: 0, marginTop: 2 }} />{info.requisito}
-                </span>
-                {carregando ? (
-                  <Button variant="secondary" disabled style={{ width: '100%' }}>
-                    <Icon icon={LoaderCircle} size={16} style={{ animation: 'spin 1s linear infinite' }} />Aguardando a Meta…
-                  </Button>
-                ) : canal === 'whatsapp' ? (
+              <div className="cfg-acoes" style={{ gap: '8px 16px' }}>
+                {ocupado === canal ? <Button variant="secondary" disabled>Aguardando a Meta</Button> : canal === 'whatsapp' ? (
                   <>
-                    <Button variant={lista.length ? 'secondary' : 'primary'} icon={Smartphone} disabled={indisponivel} onClick={() => setGuiaWhatsApp(true)} style={{ width: '100%' }}>
+                    <Button variant={lista.length ? 'secondary' : 'primary'} disabled={indisponivel} onClick={() => setGuiaWhatsApp(true)}>
                       {lista.length ? 'Conectar outro número do celular' : 'Conectar o WhatsApp do celular'}
                     </Button>
-                    <button type="button" disabled={indisponivel} onClick={() => conectarWhatsApp('novo')} style={linkSecundario}>
-                      Usar um número novo, que não está no celular
-                    </button>
+                    {!indisponivel && <button type="button" className="cfg-link" onClick={() => conectarWhatsApp('novo')}>Usar um número novo, que não está no celular</button>}
                   </>
                 ) : canal === 'instagram' && estado.instagram_login ? (
                   <>
-                    <Button variant={lista.length ? 'secondary' : 'primary'} onClick={entrarComInstagram} style={{ width: '100%' }}>
-                      {lista.length ? 'Conectar outra conta' : 'Entrar com Instagram'}
-                    </Button>
-                    <button type="button" disabled={!estado.configurado} onClick={() => conectarPagina('instagram')} style={linkSecundario}>
-                      Ou conectar pela página do Facebook
-                    </button>
+                    <Button variant="secondary" onClick={entrarComInstagram}>{lista.length ? 'Conectar outra conta' : 'Entrar com Instagram'}</Button>
+                    {estado.configurado && <button type="button" className="cfg-link" onClick={() => conectarPagina('instagram')}>Conectar pela página do Facebook</button>}
                   </>
                 ) : (
-                  <Button variant={lista.length ? 'secondary' : 'primary'} disabled={indisponivel} onClick={() => conectarPagina(canal)} style={{ width: '100%' }}>
+                  <Button variant="secondary" disabled={indisponivel} onClick={() => conectarPagina(canal)}>
                     {lista.length ? 'Conectar outra conta' : canal === 'messenger' ? 'Entrar com Facebook' : `Conectar ${info.nome}`}
                   </Button>
                 )}
               </div>
-            </Card>
+            </div>
           )
         })}
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: T.text.tertiary }}>
-        <Icon icon={ShieldCheck} size={14} />
-        Os acessos ficam guardados com segurança e você pode desconectar quando quiser — também pelo painel da Meta.
-      </div>
+        <p className="cfg-apoio">Você pode desconectar quando quiser, aqui ou pelo painel da Meta.</p>
+      </Painel>
 
       {paginas && (
         <EscolherPagina
@@ -358,7 +305,7 @@ export default function ConectarCanais() {
           foco={paginas.foco}
           onFechar={() => setPaginas(null)}
           onConfirmar={async (pageId, canais) => {
-            if (demo) { setPaginas(null); notificar('Modo demonstração: nada foi conectado', 'info'); return }
+            if (demo) { setPaginas(null); notificar('Demonstração: nada foi conectado', 'info'); return }
             const r = await fetch('/api/canais/meta/conectar', {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ token_usuario: paginas.token, page_id: pageId, canais, medico_id: medicoId }),
@@ -375,23 +322,23 @@ export default function ConectarCanais() {
       {guiaWhatsApp && (
         <GuiaWhatsApp onFechar={() => setGuiaWhatsApp(false)} onContinuar={() => { setGuiaWhatsApp(false); conectarWhatsApp('coexistencia') }} />
       )}
-    </div>
+    </>
   )
 }
 
 /** Antes de abrir a janela da Meta: o que vai acontecer, em 4 passos (diminui desistência e erro). */
 function GuiaWhatsApp({ onFechar, onContinuar }: { onFechar: () => void; onContinuar: () => void }) {
   const passos = [
-    { t: 'Atualize o WhatsApp Business no celular', d: 'Precisa da versão 2.24.17 ou mais nova (Play Store / App Store).' },
+    { t: 'Atualize o WhatsApp Business no celular', d: 'Precisa da versão 2.24.17 ou mais nova (Play Store ou App Store).' },
     { t: 'Entre com o Facebook da clínica', d: 'Na janela da Meta, use a conta que administra o negócio.' },
     { t: 'Escolha conectar o app WhatsApp Business', d: 'Informe o número que está no celular. A Meta manda uma mensagem no app WhatsApp Business.' },
-    { t: 'Confirme no celular', d: 'Abra a mensagem da Meta no WhatsApp Business, toque em “Conectar” e aceite compartilhar o histórico — assim as conversas dos últimos 6 meses aparecem no Chat.' },
+    { t: 'Confirme no celular', d: 'Abra a mensagem da Meta no WhatsApp Business, toque em “Conectar” e aceite compartilhar o histórico. Assim as conversas dos últimos 6 meses aparecem em Mensagens.' },
   ]
   return (
     <Modal titulo="Conectar o WhatsApp do celular" onClose={onFechar} largura={520} rodape={
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
         <Button variant="secondary" onClick={onFechar}>Agora não</Button>
-        <Button icon={Smartphone} onClick={onContinuar}>Continuar na Meta</Button>
+        <Button onClick={onContinuar}>Continuar na Meta</Button>
       </div>
     }>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -401,18 +348,17 @@ function GuiaWhatsApp({ onFechar, onContinuar }: { onFechar: () => void; onConti
         <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
           {passos.map((p, i) => (
             <li key={i} style={{ display: 'flex', gap: 12 }}>
-              <span style={{ width: 26, height: 26, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', background: T.brand.primarySubtle, color: T.brand.primary, fontSize: 13, fontWeight: 600 }}>{i + 1}</span>
+              <span style={{ width: 18, flexShrink: 0, fontSize: 13.5, fontWeight: 500, color: 'var(--texto-3)', fontVariantNumeric: 'tabular-nums' }}>{i + 1}.</span>
               <span>
-                <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{p.t}</span>
+                <span style={{ display: 'block', fontSize: 13.5, fontWeight: 500, color: T.text.primary }}>{p.t}</span>
                 <span style={{ display: 'block', fontSize: 12.5, color: T.text.secondary, lineHeight: 1.5, marginTop: 2 }}>{p.d}</span>
               </span>
             </li>
           ))}
         </ol>
-        <div style={{ display: 'flex', gap: 8, padding: '10px 12px', borderRadius: 10, background: T.bg.page, fontSize: 12.5, color: T.text.secondary, lineHeight: 1.5 }}>
-          <Icon icon={Info} size={15} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>Se a janela só pedir um <b>número novo</b> (sem a opção de conectar o app), a Meta ainda não liberou essa opção para a sua conta. Feche e tente mais tarde, ou use um número novo só para o sistema.</span>
-        </div>
+        <p className="cfg-apoio">
+          Se a janela só pedir um número novo, sem a opção de conectar o app, a Meta ainda não liberou essa opção para a sua conta. Feche e tente mais tarde, ou use um número novo só para o sistema.
+        </p>
       </div>
     </Modal>
   )
@@ -437,7 +383,7 @@ function EscolherPagina({ paginas, foco, onFechar, onConfirmar }: {
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
         <Button variant="secondary" onClick={onFechar}>Cancelar</Button>
         <Button disabled={!sel || !canais.length || enviando} onClick={async () => { setEnviando(true); await onConfirmar(sel, canais); setEnviando(false) }}>
-          {enviando ? 'Conectando…' : 'Conectar'}
+          {enviando ? 'Conectando' : 'Conectar'}
         </Button>
       </div>
     }>
@@ -445,13 +391,13 @@ function EscolherPagina({ paginas, foco, onFechar, onConfirmar }: {
         {paginas.map(p => {
           const ativa = p.id === sel
           return (
-            <button key={p.id} type="button" onClick={() => setSel(p.id)} style={{
+            <button key={p.id} type="button" aria-pressed={ativa} onClick={() => setSel(p.id)} style={{
               display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, cursor: 'pointer', textAlign: 'left',
-              border: `1px solid ${ativa ? T.brand.primary : T.border.default}`, background: ativa ? '#F7F9FD' : T.bg.card, font: 'inherit',
+              border: `1px solid ${ativa ? T.brand.primary : T.border.default}`, background: ativa ? 'var(--azul-suave)' : T.bg.card, font: 'inherit',
             }}>
               {p.foto ? <img src={p.foto} alt="" width={36} height={36} style={{ borderRadius: 10, objectFit: 'cover' }} /> : <CanalIcone canal="messenger" size={36} />}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>{p.nome}</div>
+                <div style={{ fontSize: 13.5, fontWeight: 500, color: T.text.primary }}>{p.nome}</div>
                 <div style={{ fontSize: 12, color: p.instagram ? T.text.secondary : T.text.tertiary }}>
                   {p.instagram ? `Instagram @${p.instagram.username}` : 'Sem Instagram vinculado'}
                 </div>
@@ -464,11 +410,11 @@ function EscolherPagina({ paginas, foco, onFechar, onConfirmar }: {
         })}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16, paddingTop: 14, borderTop: `1px solid ${T.border.muted}` }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: T.text.secondary }}>Receber mensagens de</span>
+        <span style={{ fontSize: 13, fontWeight: 500 }}>Receber mensagens de</span>
         <Checkbox checked={msg} onChange={setMsg} label="Messenger da página" />
         {pagina?.instagram
           ? <Checkbox checked={ig} onChange={setIg} label={`Instagram @${pagina.instagram.username}`} />
-          : <span style={{ fontSize: 12.5, lineHeight: 1.5, color: T.text.tertiary }}>Esta página não tem Instagram profissional vinculado. Vincule no app do Instagram (Configurações → Conta → Compartilhamento com o Facebook) e conecte de novo.</span>}
+          : <span style={{ fontSize: 12.5, lineHeight: 1.5, color: T.text.tertiary }}>Esta página não tem Instagram profissional vinculado. Vincule no app do Instagram (Configurações, Conta, Compartilhamento com o Facebook) e conecte de novo.</span>}
       </div>
     </Modal>
   )

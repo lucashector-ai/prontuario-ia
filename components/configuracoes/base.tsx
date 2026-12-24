@@ -39,6 +39,7 @@ const CSS = `
 .cfg-tab tbody tr:last-child td { border-bottom: 0; }
 .cfg-tab .nome { font-weight: 500; color: var(--texto); }
 .cfg-tab .num { text-align: right; }
+.cfg-tab .so-curto { display: none; }
 .cfg-tab .fim { text-align: right; white-space: nowrap; }
 .cfg-apoio { margin: 0; font-size: 13px; line-height: 1.5; color: var(--texto-3); }
 .cfg-link { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--azul-texto); cursor: pointer; }
@@ -57,7 +58,7 @@ const CSS = `
   .cfg-painel { padding: 18px 16px 20px; }
   .cfg-cab h2 { font-size: 18px; }
   .cfg-duas, .cfg-tres { grid-template-columns: minmax(0,1fr); gap: 16px; }
-  .cfg-tab .so-largo { display: none; }
+  .cfg-tab .so-largo { display: none; } .cfg-tab .so-curto { display: inline; }
   .cfg-link { min-height: 40px; }
 }
 `

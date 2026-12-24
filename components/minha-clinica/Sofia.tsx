@@ -2,14 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import type { LucideIcon } from '@/components/icones'
-import {
-  SlidersHorizontal, ClipboardList, Stethoscope, Clock, Wallet, Hand, BarChart3, Check, Bot,
-  Building2, Monitor, Repeat, MessageCircle, Mail, Send, X, Plus,
-} from '@/components/icones'
-import { useToast } from '@/components/Toast'
-import { tokens } from '@/lib/design-tokens'
-import { Badge, Button, Card, Chip, Field, Icon, IconButton, Input, Switch, Textarea } from '@/components/ui'
+import { MessageCircle, Mail, X } from '@/components/icones'
+import { notificar } from '@/components/ui/dialogos'
+import { Badge, Button, Chip, Field, IconButton, Input, SegmentedControl, Switch, Textarea } from '@/components/ui'
+import { EsqueletoConfig, Painel } from '@/components/configuracoes/base'
 import { avisoDemo, ehDemo, MEDICO_DEMO } from '@/lib/demo'
 
 // Demonstração: configuração de exemplo da Sofia (nada é gravado)
@@ -24,8 +20,6 @@ const CONFIG_DEMO = {
   tipos_consulta_aceitos: ['presencial', 'online'],
 }
 
-const T = tokens
-
 const DIAS = [
   { key: 'seg', label: 'Segunda' },
   { key: 'ter', label: 'Terça' },
@@ -36,27 +30,30 @@ const DIAS = [
   { key: 'dom', label: 'Domingo' },
 ]
 
-const SECOES: Array<{ id: string; label: string; icon: LucideIcon }> = [
-  { id: 'comportamento', label: 'Comportamento', icon: SlidersHorizontal },
-  { id: 'pre-atendimento', label: 'Pré-atendimento', icon: ClipboardList },
-  { id: 'tipos', label: 'Tipos de consulta', icon: Stethoscope },
-  { id: 'horarios', label: 'Horários', icon: Clock },
-  { id: 'precos', label: 'Valores', icon: Wallet },
-  { id: 'saudacao', label: 'Saudação', icon: Hand },
-  { id: 'relatorio', label: 'Relatório diário', icon: BarChart3 },
+type IdSecao = 'comportamento' | 'pre-atendimento' | 'tipos' | 'horarios' | 'precos' | 'saudacao' | 'relatorio'
+const SECOES: Array<{ value: IdSecao; label: string }> = [
+  { value: 'comportamento', label: 'Comportamento' },
+  { value: 'pre-atendimento', label: 'Pré-atendimento' },
+  { value: 'tipos', label: 'Tipos de consulta' },
+  { value: 'horarios', label: 'Horários' },
+  { value: 'precos', label: 'Valores' },
+  { value: 'saudacao', label: 'Saudação' },
+  { value: 'relatorio', label: 'Relatório' },
 ]
 
 const FAIXA = /^\s*(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*$/
 
 export function Sofia() {
   const router = useRouter()
-  const { toast } = useToast()
+  const toast = (texto: string, tipo?: 'error') => notificar(texto, tipo ? 'erro' : 'ok')
   const [medico, setMedico] = useState<any>(null)
   const [config, setConfig] = useState<any>(null)
+  const [erro, setErro] = useState(false)
   const [salvando, setSalvando] = useState(false)
+  const [testando, setTestando] = useState(false)
   const [novoPrecoLabel, setNovoPrecoLabel] = useState('')
   const [novoPrecoValor, setNovoPrecoValor] = useState('')
-  const [secaoAtiva, setSecaoAtiva] = useState('comportamento')
+  const [secaoAtiva, setSecaoAtiva] = useState<IdSecao>('comportamento')
   // Lembra o último horário de cada dia para restaurar ao religar o switch
   const horariosAnteriores = useRef<Record<string, string>>({})
 
@@ -69,7 +66,8 @@ export function Sofia() {
     setMedico(med)
     fetch(`/api/sofia/config?medico_id=${med.id}`)
       .then(r => r.json())
-      .then(d => setConfig(d.config))
+      .then(d => d.config ? setConfig(d.config) : setErro(true))
+      .catch(() => setErro(true))
   }, [router])
 
   const salvar = async () => {
@@ -84,7 +82,7 @@ export function Sofia() {
     const data = await res.json()
     setSalvando(false)
     if (data.error) toast(data.error, 'error')
-    else toast('Configurações salvas!')
+    else toast('Configurações salvas')
   }
 
   const addPreco = () => {
@@ -105,19 +103,22 @@ export function Sofia() {
     })
   }
 
-  const irParaSecao = (id: string) => {
-    setSecaoAtiva(id)
-    const el = document.getElementById(`secao-${id}`)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const enviarTeste = async () => {
+    if (!medico) return
+    if (ehDemo()) { avisoDemo('Demonstração: nenhuma mensagem foi enviada.'); return }
+    setTestando(true)
+    try {
+      const r = await fetch('/api/sofia/relatorio-diario', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ medico_id: medico.id }) })
+      const d = await r.json()
+      if (d.error) toast('O relatório não foi enviado. ' + d.error, 'error')
+      else toast('Relatório de teste enviado')
+    } catch { toast('Sem conexão com a internet. Confira e tente de novo.', 'error') }
+    finally { setTestando(false) }
   }
 
-  if (!medico || !config) {
-    return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
-        {[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 120, borderRadius: 16 }} />)}
-      </div>
-    )
-  }
+  const cabecalho = { titulo: 'Sofia', descricao: 'A atendente virtual que responde os pacientes no WhatsApp.' }
+  if (erro) return <Painel {...cabecalho}><p role="alert" className="cfg-apoio">Não foi possível carregar as configurações da Sofia. Recarregue a página para tentar de novo.</p></Painel>
+  if (!medico || !config) return <Painel {...cabecalho}><EsqueletoConfig /></Painel>
 
   const setHorario = (dia: string, valor: string | null) => setConfig((c: any) => ({
     ...c,
@@ -125,89 +126,30 @@ export function Sofia() {
   }))
 
   return (
-    <div className="mc-sofia-grid">
-      {/* Coluna esquerda — status + navegação */}
-      <div className="mc-sofia-nav" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Card padding={16}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{
-              width: 44, height: 44, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center',
-              background: config.ativa ? T.brand.primary : T.border.strong, color: '#fff',
-            }}><Icon icon={Bot} size={22} /></span>
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 15, fontWeight: 600, color: T.text.primary }}>Sofia</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <Badge tone={config.ativa ? 'success' : 'neutral'} dot>{config.ativa ? 'Ativa' : 'Inativa'}</Badge>
-                <span style={{ fontSize: 12, color: T.text.quaternary }}>{config.autonomia === 'auto' ? 'Automática' : 'Supervisionada'}</span>
-              </span>
-            </div>
-          </div>
-        </Card>
-
-        <Card padding={6}>
-          {SECOES.map(s => {
-            const on = secaoAtiva === s.id
-            return (
-              <button
-                key={s.id}
-                onClick={() => irParaSecao(s.id)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px',
-                  borderRadius: 10, border: 'none', fontFamily: 'inherit', textAlign: 'left',
-                  background: on ? T.brand.primarySubtle : 'transparent',
-                  color: on ? T.brand.primary : T.text.strong,
-                  fontSize: 13, fontWeight: on ? 600 : 500, cursor: 'pointer', transition: 'background .12s',
-                }}
-                onMouseEnter={e => { if (!on) e.currentTarget.style.background = T.bg.hover }}
-                onMouseLeave={e => { if (!on) e.currentTarget.style.background = 'transparent' }}
-              >
-                <Icon icon={s.icon} size={16} active={on} />
-                {s.label}
-              </button>
-            )
-          })}
-        </Card>
-
-        <Button icon={Check} block onClick={salvar} disabled={salvando}>
-          {salvando ? 'Salvando…' : 'Salvar tudo'}
-        </Button>
-      </div>
-
-      {/* Coluna direita — seções */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-
-        <Secao id="comportamento" titulo="Comportamento geral" descricao="Define se a Sofia está ativa e como ela age">
+    <Painel {...cabecalho} acao={<Badge tone={config.ativa ? 'success' : 'neutral'} dot>{config.ativa ? (config.autonomia === 'auto' ? 'Ativa, responde sozinha' : 'Ativa, com a sua confirmação') : 'Desligada'}</Badge>}>
+      <SegmentedControl value={secaoAtiva} onChange={setSecaoAtiva} options={SECOES} />
+      <form style={{ display: 'flex', flexDirection: 'column', gap: 20 }} onSubmit={e => { e.preventDefault(); salvar() }}>
+        <Secao aberta={secaoAtiva === 'comportamento'} titulo="Comportamento" descricao="Se a Sofia responde e quanto ela decide sozinha.">
           <Linha>
             <Switch label="Sofia ativa" descricao="Quando desligada, a Sofia não responde no WhatsApp"
               checked={!!config.ativa} onChange={v => setConfig({ ...config, ativa: v })} />
           </Linha>
           <Field label="Autonomia" style={{ marginTop: 14 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-              {[['auto', 'Automática', 'Sofia age sozinha'], ['supervisionado', 'Supervisionada', 'Você confirma cada ação']].map(([v, t, d]) => {
-                const sel = config.autonomia === v
-                return (
-                  <button key={v} onClick={() => setConfig({ ...config, autonomia: v })}
-                    style={{
-                      padding: '12px 14px', borderRadius: 10, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer',
-                      border: `1px solid ${sel ? T.brand.primary : T.border.default}`,
-                      background: sel ? T.brand.primarySoftBg : '#fff', transition: 'all .15s',
-                    }}>
-                    <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: sel ? T.brand.primary : T.text.primary }}>{t}</span>
-                    <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: T.text.quaternary }}>{d}</span>
-                  </button>
-                )
-              })}
+            <div className="cfg-opcoes">
+              {[['auto', 'Automática', 'A Sofia age sozinha'], ['supervisionado', 'Supervisionada', 'Você confirma cada ação']].map(([v, t, d]) => (
+                <button key={v} type="button" className="cfg-opcao" aria-pressed={config.autonomia === v} onClick={() => setConfig({ ...config, autonomia: v })}><b>{t}</b><span>{d}</span></button>
+              ))}
             </div>
           </Field>
         </Secao>
 
-        <Secao id="pre-atendimento" titulo="Pré-atendimento" descricao="Sofia coleta informações antes da consulta para agilizar">
+        <Secao aberta={secaoAtiva === 'pre-atendimento'} titulo="Pré-atendimento" descricao="A Sofia coleta informações antes da consulta.">
           <Linha>
-            <Switch label="Pré-atendimento ativo" descricao="Sofia pode coletar informações antes da consulta"
+            <Switch label="Pré-atendimento ativo" descricao="A Sofia pode fazer perguntas ao paciente antes da consulta"
               checked={!!config.pre_atendimento_ativo} onChange={v => setConfig({ ...config, pre_atendimento_ativo: v })} />
           </Linha>
           <Linha>
-            <Switch label="Disparo automático após agendamento" descricao="Quando um agendamento é criado, Sofia pergunta se pode fazer pré-atendimento"
+            <Switch label="Oferecer logo após o agendamento" descricao="Quando a consulta é marcada, a Sofia pergunta se pode fazer o pré-atendimento"
               checked={!!config.pre_atendimento_automatico} onChange={v => setConfig({ ...config, pre_atendimento_automatico: v })} />
           </Linha>
           <Field label="Instruções extras para a IA gerar perguntas" hint='Ex.: "sempre pergunte sobre ciclo menstrual para consultas ginecológicas"' style={{ marginTop: 14 }}>
@@ -219,13 +161,13 @@ export function Sofia() {
           </Field>
         </Secao>
 
-        <Secao id="tipos" titulo="Tipos de consulta oferecidos" descricao="Sofia pergunta ao paciente qual ele prefere">
+        <Secao aberta={secaoAtiva === 'tipos'} titulo="Tipos de consulta oferecidos" descricao="A Sofia pergunta ao paciente qual ele prefere.">
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {([['presencial', 'Presencial', Building2], ['online', 'Online', Monitor], ['hibrido', 'Híbrido', Repeat]] as const).map(([tipo, label, ic]) => {
+            {([['presencial', 'Presencial'], ['online', 'Online'], ['hibrido', 'Híbrido']] as const).map(([tipo, label]) => {
               const tipos: string[] = config.tipos_consulta_aceitos || ['presencial']
               const ativo = tipos.includes(tipo)
               return (
-                <Chip key={tipo} ativo={ativo} icon={ic}
+                <Chip key={tipo} ativo={ativo}
                   onClick={() => {
                     const novos = ativo ? tipos.filter(t => t !== tipo) : [...tipos, tipo]
                     if (novos.length === 0) return
@@ -236,25 +178,25 @@ export function Sofia() {
               )
             })}
           </div>
-          <Field label="Lembrete da teleconsulta" hint="Sofia envia o link da sala esse tanto de minutos antes" style={{ marginTop: 16 }}>
+          <Field label="Lembrete da teleconsulta" hint="A Sofia envia o link da sala esse tanto de minutos antes" style={{ marginTop: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Input type="number" min={5} max={60}
                 value={config.lembrete_teleconsulta_min || 10}
                 onChange={e => setConfig({ ...config, lembrete_teleconsulta_min: Number(e.target.value) })}
                 style={{ width: 100 }} />
-              <span style={{ fontSize: 13, color: T.text.quaternary }}>minutos antes</span>
+              <span style={{ fontSize: 13.5, color: 'var(--texto-2)' }}>minutos antes</span>
             </div>
           </Field>
         </Secao>
 
-        <Secao id="horarios" titulo="Horário de funcionamento" descricao="Sofia só oferece agendamento nesses horários.">
+        <Secao aberta={secaoAtiva === 'horarios'} titulo="Horário de funcionamento" descricao="A Sofia só oferece consulta nesses horários.">
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {DIAS.map((d, i) => {
               const valor: string = config.horario_funcionamento?.[d.key] || ''
               const aberto = !!valor
               const m = valor.match(FAIXA)
               return (
-                <div key={d.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: i ? `1px solid ${T.border.muted}` : 'none', flexWrap: 'wrap', minHeight: 34 }}>
+                <div key={d.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 0', borderBottom: '1px solid var(--linha)', flexWrap: 'wrap', minHeight: 34 }}>
                   <Switch
                     checked={aberto}
                     onChange={v => {
@@ -262,23 +204,23 @@ export function Sofia() {
                       else { horariosAnteriores.current[d.key] = valor; setHorario(d.key, null) }
                     }}
                   />
-                  <span style={{ width: 80, fontSize: 13.5, fontWeight: 600, color: aberto ? T.text.primary : T.text.tertiary }}>{d.label}</span>
+                  <span style={{ width: 80, fontSize: 13.5, fontWeight: 500, color: aberto ? undefined : 'var(--texto-3)' }}>{d.label}</span>
                   {!aberto ? (
-                    <span style={{ fontSize: 13, color: T.text.tertiary }}>Fechado</span>
+                    <span style={{ fontSize: 13.5, color: 'var(--texto-3)' }}>Fechado</span>
                   ) : m ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <Input type="time" className="mono" value={m[1].padStart(5, '0')}
+                      <Input aria-label={`${d.label}, abre às`} type="time" value={m[1].padStart(5, '0')}
                         onChange={e => setHorario(d.key, `${e.target.value}-${m[2]}`)}
-                        style={{ width: 104, minHeight: 34, padding: '5px 10px', textAlign: 'center', fontSize: 12.5, fontFamily: T.font.mono }} />
-                      <span style={{ color: T.text.tertiary }}>–</span>
-                      <Input type="time" value={m[2].padStart(5, '0')}
+                        style={{ width: 112, minHeight: 34, padding: '5px 10px', fontSize: 13.5 }} />
+                      <span style={{ fontSize: 13, color: 'var(--texto-3)' }}>às</span>
+                      <Input aria-label={`${d.label}, fecha às`} type="time" value={m[2].padStart(5, '0')}
                         onChange={e => setHorario(d.key, `${m[1]}-${e.target.value}`)}
-                        style={{ width: 104, minHeight: 34, padding: '5px 10px', textAlign: 'center', fontSize: 12.5, fontFamily: T.font.mono }} />
+                        style={{ width: 112, minHeight: 34, padding: '5px 10px', fontSize: 13.5 }} />
                     </div>
                   ) : (
                     <Input value={valor} placeholder="08:00-18:00"
                       onChange={e => setHorario(d.key, e.target.value)}
-                      style={{ flex: 1, minWidth: 160, minHeight: 34, padding: '5px 10px', fontSize: 12.5, fontFamily: T.font.mono }} />
+                      style={{ flex: 1, minWidth: 160, minHeight: 34, padding: '5px 10px', fontSize: 13.5 }} />
                   )}
                 </div>
               )
@@ -291,7 +233,7 @@ export function Sofia() {
           </Field>
         </Secao>
 
-        <Secao id="precos" titulo="Valores de consulta" descricao="Sofia cita esses valores quando o paciente perguntar">
+        <Secao aberta={secaoAtiva === 'precos'} titulo="Valores de consulta" descricao="A Sofia informa esses valores quando o paciente pergunta.">
           <Field label="Consulta padrão (R$)">
             <Input type="number" value={config.preco_consulta || ''}
               onChange={e => setConfig({ ...config, preco_consulta: Number(e.target.value) || null })}
@@ -300,29 +242,29 @@ export function Sofia() {
 
           <Field label="Valores por tipo (opcional)" style={{ marginTop: 16 }}>
             {Object.keys(config.precos_tipos || {}).length > 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', border: `1px solid ${T.border.default}`, borderRadius: 10, overflow: 'hidden' }}>
-                {Object.entries(config.precos_tipos || {}).map(([k, v], i) => (
-                  <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px 8px 14px', borderTop: i ? `1px solid ${T.border.muted}` : 'none' }}>
-                    <span style={{ flex: 1, fontSize: 13.5, fontWeight: 600, color: T.text.strong }}>{k}</span>
-                    <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>R$ {v as number}</span>
-                    <IconButton icon={X} size={28} tone="danger" onClick={() => removePreco(k)} aria-label="Remover" />
+              <div className="cfg-lista">
+                {Object.entries(config.precos_tipos || {}).map(([k, v]) => (
+                  <div key={k} className="cfg-linha">
+                    <span className="corpo nome">{k}</span>
+                    <span style={{ color: 'var(--texto)', fontVariantNumeric: 'tabular-nums' }}>{Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
+                    <IconButton icon={X} size={32} onClick={() => removePreco(k)} aria-label={`Remover ${k}`} />
                   </div>
                 ))}
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Input value={novoPrecoLabel} onChange={e => setNovoPrecoLabel(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') addPreco() }}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addPreco() } }}
                 placeholder="Ex.: Retorno" style={{ flex: 1, minWidth: 140 }} />
               <Input type="number" value={novoPrecoValor} onChange={e => setNovoPrecoValor(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') addPreco() }}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addPreco() } }}
                 placeholder="Valor" style={{ width: 120 }} />
-              <Button variant="secondary" icon={Plus} onClick={addPreco} style={{ height: 40 }}>Adicionar</Button>
+              <Button type="button" variant="secondary" onClick={addPreco} style={{ height: 38 }}>Adicionar</Button>
             </div>
           </Field>
         </Secao>
 
-        <Secao id="saudacao" titulo="Saudação personalizada" descricao="Mensagem inicial que a Sofia envia ao abrir conversa">
+        <Secao aberta={secaoAtiva === 'saudacao'} titulo="Saudação personalizada" descricao="A primeira mensagem que a Sofia envia em cada conversa.">
           <Field label="Mensagem" hint="Deixe em branco para a Sofia usar a saudação padrão.">
             <Textarea
               value={config.saudacao || ''}
@@ -333,23 +275,22 @@ export function Sofia() {
           </Field>
         </Secao>
 
-        <Secao id="relatorio" titulo="Relatório diário" descricao="Sofia envia um resumo das consultas do dia toda manhã">
+        <Secao aberta={secaoAtiva === 'relatorio'} titulo="Relatório diário" descricao="A Sofia envia um resumo das consultas do dia no horário escolhido">
           <Linha>
-            <Switch label="Relatório diário ativo" descricao="Sofia envia resumo das consultas do dia"
+            <Switch label="Relatório diário ativo" descricao="Enviado no horário e nos canais abaixo"
               checked={config.relatorio_diario_ativo !== false} onChange={v => setConfig({ ...config, relatorio_diario_ativo: v })} />
           </Linha>
           <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-            <Field label="Horário de envio" hint="Envio aproximado (pode variar em até 30 min)">
+            <Field label="Horário de envio" hint="Envio aproximado (pode variar em até 30 minutos)">
               <Input type="time" value={config.relatorio_diario_horario || '07:00'}
-                onChange={e => setConfig({ ...config, relatorio_diario_horario: e.target.value })}
-                style={{ fontFamily: T.font.mono }} />
+                onChange={e => setConfig({ ...config, relatorio_diario_horario: e.target.value })} />
             </Field>
             <Field label="WhatsApp do médico">
               <Input type="tel" value={config.relatorio_whatsapp || ''}
                 onChange={e => setConfig({ ...config, relatorio_whatsapp: e.target.value })}
                 placeholder="+55 47 99999-9999" />
             </Field>
-            <Field label="Email do médico" style={{ gridColumn: '1 / -1' }}>
+            <Field label="E-mail do médico" style={{ gridColumn: '1 / -1' }}>
               <Input type="email" value={config.relatorio_email || ''}
                 onChange={e => setConfig({ ...config, relatorio_email: e.target.value })}
                 placeholder="medico@clinica.com" />
@@ -367,7 +308,7 @@ export function Sofia() {
                       const novos = ativo ? canais.filter(c => c !== canal) : [...canais, canal]
                       setConfig({ ...config, relatorio_diario_canais: novos })
                     }}>
-                    {canal === 'whatsapp' ? 'WhatsApp' : 'Email'}
+                    {canal === 'whatsapp' ? 'WhatsApp' : 'E-mail'}
                   </Chip>
                 )
               })}
@@ -375,50 +316,26 @@ export function Sofia() {
           </Field>
 
           <div style={{ marginTop: 16 }}>
-            <Button variant="secondary" icon={Send} onClick={async () => {
-              if (!medico) return
-              const r = await fetch('/api/sofia/relatorio-diario', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ medico_id: medico.id }),
-              })
-              const d = await r.json()
-              if (d.error) toast('Erro: ' + d.error, 'error')
-              else toast('Relatório de teste enviado!')
-            }}>
-              Enviar relatório de teste agora
-            </Button>
+            <Button type="button" variant="secondary" disabled={testando} onClick={enviarTeste}>{testando ? 'Enviando' : 'Enviar um relatório de teste'}</Button>
           </div>
         </Secao>
-      </div>
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        .mc-sofia-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
-        .mc-sofia-nav { position: sticky; top: 0; }
-        @media (max-width: 860px) {
-          .mc-sofia-grid { grid-template-columns: minmax(0, 1fr); }
-          .mc-sofia-nav { position: static; }
-        }
-      ` }} />
-    </div>
+        <div className="cfg-acoes"><Button type="submit" disabled={salvando}>{salvando ? 'Salvando' : 'Salvar alterações'}</Button></div>
+      </form>
+    </Painel>
   )
 }
 
-/** Seção da Sofia: Card com título 15/700 + subtítulo, âncora para a navegação lateral. */
-function Secao({ id, titulo, descricao, children }: { id: string; titulo: string; descricao?: string; children: React.ReactNode }) {
+/** Uma parte das configurações da Sofia; só a escolhida nas abas aparece. */
+function Secao({ aberta, titulo, descricao, children }: { aberta: boolean; titulo: string; descricao?: string; children: React.ReactNode }) {
+  if (!aberta) return null
   return (
-    <div id={`secao-${id}`} style={{ scrollMarginTop: 12 }}>
-      <Card>
-        <div style={{ marginBottom: 14, marginTop: -2 }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, letterSpacing: '-.01em', color: T.text.primary }}>{titulo}</h3>
-          {descricao && <p style={{ margin: '3px 0 0', fontSize: 12.5, color: T.text.quaternary }}>{descricao}</p>}
-        </div>
-        {children}
-      </Card>
+    <div className="cfg-bloco" style={{ border: 0, padding: 0, margin: 0 }}>
+      <div className="cfg-bloco-cab"><div><h3>{titulo}</h3>{descricao && <p>{descricao}</p>}</div></div>
+      <div>{children}</div>
     </div>
   )
 }
 
 function Linha({ children }: { children: React.ReactNode }) {
-  return <div style={{ padding: '10px 0', borderTop: `1px solid ${T.border.muted}` }}>{children}</div>
+  return <div style={{ padding: '10px 0', borderBottom: '1px solid var(--linha)' }}>{children}</div>
 }

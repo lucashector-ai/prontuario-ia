@@ -1,18 +1,20 @@
 'use client'
 import React, { useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2, Upload, Building2, Tag } from '@/components/icones'
-import { tokens as T, tint } from '@/lib/design-tokens'
-import { Button, Card, IconButton, Modal, Field, Input, Select, Textarea, Badge, EmptyState } from '@/components/ui'
+import { Plus, Pencil, Trash2, Upload } from '@/components/icones'
+import { AcoesDoCabecalho, Button, IconButton, Modal, Field, Input, Select, Textarea, Badge } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
-import { CONVENIOS, corConvenio } from '@/lib/convenios'
+import { CONVENIOS } from '@/lib/convenios'
 import type { Operadora } from '@/lib/tiss/tipos'
 import { validarOperadora, errosDoCampo, type ResultadoValidacao } from '@/lib/tiss/validar'
 import type { Faturamento } from './useFaturamento'
-import { brl, ErroCampo, estiloErro, PassosFluxo, TussInput } from './comum'
+import { brl, ErroCampo, estiloErro, PassosFluxo, TussInput, CartaoLista, EsqueletoLista } from './comum'
+
+const COLS = 'minmax(0,1.3fr) minmax(0,.7fr) minmax(0,.8fr) minmax(0,1fr) 80px 72px'
+const COLS_PRECO = '120px minmax(0,1fr) 120px 40px'
 
 const VAZIA: Partial<Operadora> = { nome: '', registro_ans: '', codigo_prestador: '', cnes: '9999999', nome_contratado: '', cnpj_operadora: '', prazo_pagamento_dias: 30, versao_tiss: '4.01.00' }
 
-export function AbaOperadoras({ fat }: { fat: Faturamento }) {
+export function AbaOperadoras({ fat, abas }: { fat: Faturamento; abas: React.ReactNode }) {
   const [form, setForm] = useState<Partial<Operadora> | null>(null)
   const [vForm, setVForm] = useState<ResultadoValidacao | null>(null)
   const [selId, setSelId] = useState<string | null>(null)
@@ -35,53 +37,40 @@ export function AbaOperadoras({ fat }: { fat: Faturamento }) {
   }
   const e = (c: string) => errosDoCampo(vForm, c)
 
+  const nova = () => { setForm({ ...VAZIA }); setVForm(null) }
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {fat.carregando ? (
-        <Card padding={16}>{[0, 1].map(i => <div key={i} className="c360-skel" style={{ height: 64, borderRadius: 10, marginBottom: 8 }} />)}</Card>
-      ) : !fat.operadoras.length ? (
-        <Card padding={0}>
-          <PassosFluxo atual={1} acao={<Button icon={Plus} onClick={() => { setForm({ ...VAZIA }); setVForm(null) }}>Cadastrar operadora</Button>} />
-        </Card>
-      ) : (
-        <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 12.5, color: T.text.quaternary }}>Dados do credenciamento: estão no contrato ou no portal do prestador de cada operadora.</span>
-            <Button icon={Plus} onClick={() => { setForm({ ...VAZIA }); setVForm(null) }}>Nova operadora</Button>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
-            {fat.operadoras.map(o => {
-              const ativa = sel?.id === o.id
-              const cor = corConvenio(o.nome)
-              return (
-                <Card key={o.id} padding={16} onClick={() => setSelId(o.id)}
-                  style={ativa ? { borderColor: T.brand.primaryAccent, background: T.brand.primarySoftBg } : undefined}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                    <span style={{ width: 38, height: 38, borderRadius: 10, background: tint(cor, 0.14), color: cor, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                      <Building2 size={18} strokeWidth={1.6} />
-                    </span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary }}>{o.nome}</span>
-                        {o.ativo === false && <Badge>inativa</Badge>}
-                      </div>
-                      <div style={{ fontSize: 12, color: T.text.quaternary, marginTop: 4, lineHeight: 1.6 }}>
-                        ANS <span className="mono" style={{ color: T.text.strong }}>{o.registro_ans}</span> · Prestador <span className="mono" style={{ color: T.text.strong }}>{o.codigo_prestador || '—'}</span>
-                        <br />TISS {o.versao_tiss || '4.01.00'} · paga em {o.prazo_pagamento_dias || 30} dias
-                      </div>
-                    </div>
-                    <span onClick={(ev) => ev.stopPropagation()} style={{ display: 'flex', gap: 2 }}>
-                      <IconButton icon={Pencil} size={30} aria-label="Editar operadora" onClick={() => { setForm({ ...o }); setVForm(null) }} />
-                      <IconButton icon={Trash2} size={30} tone="danger" aria-label="Excluir operadora" onClick={() => excluir(o)} />
-                    </span>
-                  </div>
-                </Card>
-              )
-            })}
-          </div>
-          {sel && <TabelaPrecos fat={fat} op={sel} />}
-        </>
-      )}
+    <>
+      <AcoesDoCabecalho>
+        {!fat.carregando && fat.operadoras.length > 0 && <Button icon={Plus} onClick={nova}>Nova operadora</Button>}
+      </AcoesDoCabecalho>
+
+      <CartaoLista abas={abas}>
+        {fat.carregando ? <EsqueletoLista linhas={3} /> : !fat.operadoras.length ? (
+          <PassosFluxo atual={1} acao={<Button onClick={nova}>Cadastrar operadora</Button>} />
+        ) : (
+          <>
+            <div className="fat-cab" style={{ gridTemplateColumns: COLS }}>
+              <span>Operadora</span><span>Registro ANS</span><span>Seu código</span><span>Prazo de pagamento</span><span>Situação</span><span />
+            </div>
+            {fat.operadoras.map(o => (
+              <div key={o.id} className={`fat-linha clicavel${sel?.id === o.id ? ' selecionada' : ''}`} style={{ gridTemplateColumns: COLS }} onClick={() => setSelId(o.id)}>
+                <span className="fat-largo"><button type="button" className="fat-nome" aria-pressed={sel?.id === o.id} title="Ver tabela de preços">{o.nome}</button></span>
+                <span><span className="fat-rotulo">Registro ANS</span>{o.registro_ans}</span>
+                <span><span className="fat-rotulo">Seu código</span>{o.codigo_prestador || 'Não informado'}</span>
+                <span><span className="fat-rotulo">Prazo de pagamento</span>{o.prazo_pagamento_dias || 30} dias</span>
+                <span><span className="fat-rotulo">Situação</span>{o.ativo === false ? <Badge dot>Inativa</Badge> : <Badge tone="success" dot>Ativa</Badge>}</span>
+                <span onClick={(ev) => ev.stopPropagation()} className="fat-acoes" style={{ gap: 2, flexWrap: 'nowrap' }}>
+                  <IconButton icon={Pencil} size={32} title="Editar" aria-label={`Editar ${o.nome}`} onClick={() => { setForm({ ...o }); setVForm(null) }} />
+                  <IconButton icon={Trash2} size={32} title="Excluir" aria-label={`Excluir ${o.nome}`} onClick={() => excluir(o)} />
+                </span>
+              </div>
+            ))}
+            <p style={{ margin: 0, padding: '14px 8px 10px', fontSize: 13, color: 'var(--texto-3)' }}>Esses dados estão no contrato ou no portal do prestador de cada operadora.</p>
+          </>
+        )}
+      </CartaoLista>
+      {!fat.carregando && sel && <TabelaPrecos key={sel.id} fat={fat} op={sel} />}
 
       {form && (
         <Modal titulo={form.id ? `Editar ${form.nome}` : 'Nova operadora'} onClose={() => setForm(null)} largura={560}
@@ -128,7 +117,7 @@ export function AbaOperadoras({ fat }: { fat: Faturamento }) {
           </div>
         </Modal>
       )}
-    </div>
+    </>
   )
 }
 
@@ -141,8 +130,8 @@ function TabelaPrecos({ fat, op }: { fat: Faturamento; op: Operadora }) {
 
   async function adicionar() {
     const valor = Number(String(novo.valor).replace(',', '.'))
-    if (!/^\d{8}$/.test(novo.codigo_tuss)) { notificar('Código TUSS deve ter 8 dígitos', 'erro'); return }
-    if (!(valor > 0)) { notificar('Informe um valor maior que zero', 'erro'); return }
+    if (!/^\d{8}$/.test(novo.codigo_tuss)) { notificar('O código TUSS tem 8 dígitos. Confira e tente de novo.', 'erro'); return }
+    if (!(valor > 0)) { notificar('Informe um valor maior que zero.', 'erro'); return }
     const r = await fat.salvarPreco(op.id, { codigo_tuss: novo.codigo_tuss, descricao: novo.descricao || novo.codigo_tuss, valor })
     if (r.ok) setNovo({ codigo_tuss: '', descricao: '', valor: '' })
   }
@@ -150,48 +139,45 @@ function TabelaPrecos({ fat, op }: { fat: Faturamento; op: Operadora }) {
     const r = await fat.importarCsv(op.id, csv)
     if (!r) return
     setResultado(r)
-    if (r.importados) notificar(`${r.importados} preço(s) importado(s)`)
+    if (r.importados) notificar(r.importados === 1 ? '1 preço importado' : `${r.importados} preços importados`)
   }
 
   return (
-    <Card padding={0} style={{ overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 18px', flexWrap: 'wrap' }}>
-        <Tag size={16} strokeWidth={1.6} color={T.brand.primary} />
-        <h3 style={{ margin: 0, flex: 1, fontSize: 15, fontWeight: 600 }}>Tabela de preços · {op.nome}</h3>
-        <Button size="sm" variant="secondary" icon={Upload} onClick={() => { setImportar(true); setResultado(null); setCsv('') }}>Importar CSV</Button>
+    <section className="fat-cartao" aria-label={`Tabela de preços de ${op.nome}`}>
+      <div className="fat-topo" style={{ paddingLeft: 8 }}>
+        <h2 className="fat-tit">Tabela de preços de {op.nome}</h2>
+        <div className="fat-filtros"><Button size="sm" variant="secondary" icon={Upload} onClick={() => { setImportar(true); setResultado(null); setCsv('') }}>Importar planilha</Button></div>
       </div>
-      <div className="fat-cab" style={{ gridTemplateColumns: '120px 1fr 120px 40px' }}>
+      <div className="fat-cab" style={{ gridTemplateColumns: COLS_PRECO }}>
         <span>Código TUSS</span><span>Descrição</span><span className="fat-num">Valor</span><span />
       </div>
-      {!itens ? (
-        <div style={{ padding: 16 }}><div className="c360-skel" style={{ height: 40, borderRadius: 10 }} /></div>
-      ) : itens.length === 0 ? (
-        <EmptyState icon={Tag} titulo="Sem preços cadastrados" descricao="Cadastre ao menos a consulta (10101012) para as guias virem com valor." />
-      ) : itens.map(i => (
-        <div key={i.id} className="fat-linha" style={{ gridTemplateColumns: '120px 1fr 120px 40px' }}>
-          <span className="mono" style={{ color: T.brand.primary, fontWeight: 600 }}>{i.codigo_tuss}</span>
-          <span className="fat-largo">{i.descricao}</span>
-          <span className="fat-num">{brl(i.valor)}</span>
-          <IconButton icon={Trash2} size={30} tone="danger" aria-label="Remover preço" onClick={async () => {
-            if (await confirmar({ titulo: 'Remover este preço?', mensagem: `${i.codigo_tuss} · ${i.descricao}`, confirmar: 'Remover', perigo: true })) fat.excluirPreco(op.id, i.id)
-          }} />
-        </div>
-      ))}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, padding: 14, borderTop: `1px solid ${T.border.muted}`, background: T.bg.cardSubtle, alignItems: 'start' }}>
+      {!itens ? <div style={{ paddingTop: 10 }}><EsqueletoLista linhas={3} /></div>
+        : itens.length === 0 ? <p className="fat-vazio">Nenhum preço ainda. Cadastre ao menos a consulta (10101012) para as guias virem com valor.</p>
+          : itens.map(i => (
+            <div key={i.id} className="fat-linha" style={{ gridTemplateColumns: COLS_PRECO }}>
+              <span><span className="fat-rotulo">Código TUSS</span>{i.codigo_tuss}</span>
+              <span className="fat-largo forte">{i.descricao}</span>
+              <span className="fat-num forte"><span className="fat-rotulo" style={{ fontWeight: 400 }}>Valor</span>{brl(i.valor)}</span>
+              <IconButton icon={Trash2} size={32} title="Remover" aria-label={`Remover ${i.descricao}`} onClick={async () => {
+                if (await confirmar({ titulo: 'Remover este preço?', mensagem: `${i.codigo_tuss}, ${i.descricao}`, confirmar: 'Remover', perigo: true })) fat.excluirPreco(op.id, i.id)
+              }} />
+            </div>
+          ))}
+      <form className="fat-novo" onSubmit={(ev) => { ev.preventDefault(); adicionar() }}>
         <TussInput codigo={novo.codigo_tuss} extras={[]} onDigitar={(c) => setNovo(n => ({ ...n, codigo_tuss: c }))}
           onEscolher={(t) => setNovo(n => ({ ...n, codigo_tuss: t.codigo, descricao: t.descricao }))} />
-        <Input placeholder="Descrição" value={novo.descricao} onChange={(ev) => setNovo({ ...novo, descricao: ev.target.value })} style={{ minWidth: 0 }} />
-        <Input placeholder="Valor" type="number" min={0} step="0.01" value={novo.valor} onChange={(ev) => setNovo({ ...novo, valor: ev.target.value })} />
-        <Button icon={Plus} onClick={adicionar}>Adicionar</Button>
-      </div>
+        <Input aria-label="Descrição" placeholder="Descrição" value={novo.descricao} onChange={(ev) => setNovo({ ...novo, descricao: ev.target.value })} style={{ minWidth: 0 }} />
+        <Input aria-label="Valor em reais" placeholder="Valor (R$)" type="number" min={0} step="0.01" value={novo.valor} onChange={(ev) => setNovo({ ...novo, valor: ev.target.value })} />
+        <Button type="submit" variant="secondary" style={{ height: 38 }}>Adicionar</Button>
+      </form>
 
       {importar && (
-        <Modal titulo={`Importar preços · ${op.nome}`} onClose={() => setImportar(false)} largura={560}
-          rodape={<><Button variant="secondary" onClick={() => setImportar(false)}>Fechar</Button><Button icon={Upload} disabled={!csv.trim()} onClick={enviarCsv}>Importar</Button></>}>
-          <p style={{ fontSize: 13, color: T.text.secondary, margin: '0 0 12px', lineHeight: 1.5 }}>
+        <Modal titulo={`Importar preços de ${op.nome}`} onClose={() => setImportar(false)} largura={560}
+          rodape={<><Button variant="secondary" onClick={() => setImportar(false)}>Fechar</Button><Button disabled={!csv.trim()} onClick={enviarCsv}>Importar</Button></>}>
+          <p style={{ fontSize: 13.5, color: 'var(--texto-2)', margin: '0 0 12px', lineHeight: 1.5 }}>
             Uma linha por item no formato <span className="mono">codigo;descricao;valor</span>. Aceita cabeçalho e vírgula decimal. Códigos já cadastrados têm o preço atualizado.
           </p>
-          <input type="file" accept=".csv,.txt" style={{ fontSize: 12.5, marginBottom: 10 }} onChange={async (ev) => {
+          <input type="file" accept=".csv,.txt" aria-label="Arquivo CSV" style={{ fontSize: 12.5, marginBottom: 10 }} onChange={async (ev) => {
             const f = ev.target.files?.[0]
             if (!f) return
             const buf = await f.arrayBuffer()
@@ -202,11 +188,11 @@ function TabelaPrecos({ fat, op }: { fat: Faturamento; op: Operadora }) {
           <Textarea rows={8} className="mono" value={csv} onChange={(ev) => setCsv(ev.target.value)}
             placeholder={'codigo;descricao;valor\n10101012;Consulta em consultório;150,00\n40304361;Hemograma completo;15,80'} style={{ fontSize: 12.5 }} />
           {resultado && (
-            <div style={{ marginTop: 12, fontSize: 12.5, color: T.text.secondary }}>
-              <b style={{ color: T.status.success }}>{resultado.importados} importado(s)</b>
+            <div role="status" style={{ marginTop: 12, fontSize: 13, color: 'var(--texto-2)' }}>
+              <Badge tone="success" dot>{resultado.importados === 1 ? '1 preço importado' : `${resultado.importados} preços importados`}</Badge>
               {resultado.ignorados.length > 0 && <>
-                {' · '}<b style={{ color: T.status.danger }}>{resultado.ignorados.length} ignorado(s)</b>
-                <ul style={{ margin: '6px 0 0', paddingLeft: 16, maxHeight: 120, overflowY: 'auto' }}>
+                <div style={{ marginTop: 4 }}><Badge tone="danger" dot>{resultado.ignorados.length === 1 ? '1 linha não entrou' : `${resultado.ignorados.length} linhas não entraram`}</Badge></div>
+                <ul style={{ margin: '6px 0 0', padding: 0, listStyle: 'none', maxHeight: 120, overflowY: 'auto', lineHeight: 1.6 }}>
                   {resultado.ignorados.slice(0, 30).map(i => <li key={i.linha}>Linha {i.linha}: {i.motivo}</li>)}
                 </ul>
               </>}
@@ -214,6 +200,6 @@ function TabelaPrecos({ fat, op }: { fat: Faturamento; op: Operadora }) {
           )}
         </Modal>
       )}
-    </Card>
+    </section>
   )
 }

@@ -4,6 +4,15 @@
 - [ ] **Pagar a fatura da Vercel** (vercel.com → Settings → Billing → Pay Invoices). Em 20/10 o painel avisa "Payment failed, pay any open invoices before your account is shut down". Se desligarem a conta, o clinical360.vercel.app sai do ar.
 - [ ] **Recarregar os créditos da Anthropic** (console.anthropic.com → Plans & Billing). Desde 20/10 a IA do prontuário responde "credit balance is too low": nenhum médico consegue gerar prontuário com IA. Enquanto isso, o sistema já oferece "Salvar o texto sem a IA".
 
+## Design novo e publicação (24/12/2026)
+- [ ] **Trocar os tokens do WhatsApp/Meta das clínicas conectadas.** Antes da migration 0033 uma regra do banco deixava esses dados legíveis por fora do sistema. A regra foi corrigida; trocar os tokens fecha o que possa ter sido copiado antes.
+- [ ] **Fazer uma chamada de vídeo real, com dois aparelhos**, antes de usar com paciente. A reconexão mudou e só foi vista em demonstração.
+- [ ] Autorizar a migration `0035_trava_assinatura.sql`: faz o próprio banco recusar mudança em prontuário assinado. Hoje a regra vale só pelo sistema.
+- [ ] Testar com a sua conta: entrar, bloquear a tela e voltar com a senha, trocar de clínica, assinar um prontuário e enviar uma mensagem.
+- [ ] Conferir o rodapé do site: Clinical Lab Ltda, CNPJ 47.206.210/0001-02, Avenida Ibirapuera, 2907, São Paulo/SP.
+- [ ] Conferir as promessas do site: migração em 48 horas sem custo, sem fidelidade, backup, telefone e email de contato.
+- [ ] Trocar as fotos do site que ainda mostram, bem pequeno, alergia e QR code.
+
 Lista viva: o Claude vai acrescentando à medida que o trabalho avança. Risque o que já fez.
 
 ## Banco de dados (Supabase → SQL Editor, rodar na ordem)
@@ -24,6 +33,7 @@ _Conferido em 20/10: 0021 a 0024 aplicadas (4 organizações, 10 pessoas, 10 ví
 - [x] Plano Grátis: 1 usuário, 10 consultas com IA por mês (feito).
 
 ## Vercel (Settings → Environment Variables)
+- [ ] `ADMIN_TOKEN`: código do /superadmin, longo e só seu. A senha padrão que ficava no código foi removida; sem essa variável o painel fica fechado. Se o valor atual for o antigo, troque.
 - [ ] `EMAIL_PEDIDOS_PLANO`: email que recebe os pedidos de plano completo (sem ela, vai para contato@clinical360.app).
 - [ ] `RESEND_API_KEY` e `RESEND_FROM` (ex.: `Clinical 360 <nao-responda@seudominio.com.br>`, com o domínio verificado no Resend). Sem a chave o email não sai; o pedido fica guardado no banco mesmo assim.
 

@@ -1,22 +1,19 @@
 'use client'
 /**
- * Aba "Confirmações" de Minha clínica → Automações: liga/desliga os envios automáticos
+ * Parte "Confirmações" de Clínica > Mensagens automáticas: liga/desliga os envios automáticos
  * (48h, 24h, 2h, oferta de vaga), edita os modelos com pré-visualização, envia teste
  * e mostra os números dos últimos 30 dias. `?demo=1` usa dados de exemplo e não grava.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { BellRing, CalendarCheck, CalendarClock, CheckCircle2, Clock, Hourglass, MessageCircle, RotateCcw, Send, TriangleAlert, UserX } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
 import { supabase } from '@/lib/supabase'
-import { Badge, Button, Card, Field, Icon, IconTile, ProgressBar, SegmentedControl, Select, Switch, Textarea } from '@/components/ui'
+import { Badge, Button, Field, SegmentedControl, Select, Switch, Textarea } from '@/components/ui'
+import { Bloco, EsqueletoConfig } from '@/components/configuracoes/base'
 import { notificar } from '@/components/ui/dialogos'
 import { ehApoio } from '@/lib/cargos'
 import {
   BOTOES_CONFIRMACAO_24H, CONFIG_PADRAO, MODELOS_PADRAO, dataHoraSP, preencher, type ConfirmacaoConfig,
 } from './modelos'
 import { ehDemo } from '@/lib/demo'
-
-const T = tokens
 
 type Estatisticas = { enviados: number; confirmados: number; sem_resposta: number; faltas: number; taxa_comparecimento: number | null }
 type TipoModelo = '48h' | '24h' | '2h'
@@ -88,7 +85,7 @@ export function ConfiguracaoConfirmacoes() {
         setTemWhatsapp(d.tem_whatsapp !== false)
         setAviso(d.aviso || '')
       })
-      .catch(() => notificar('Não foi possível carregar as configurações', 'erro'))
+      .catch(() => notificar('As configurações não carregaram. Recarregue a página para tentar de novo.', 'erro'))
       .finally(() => setCarregando(false))
   }, [medicoId, demo])
 
@@ -97,7 +94,7 @@ export function ConfiguracaoConfirmacoes() {
   const medicoNome = medicos.find(m => m.id === medicoId)?.nome || 'Dra. Helena Duarte'
 
   const salvar = async () => {
-    if (demo) { setSalvo(config); notificar('Modo demonstração: nada foi gravado', 'info'); return }
+    if (demo) { setSalvo(config); notificar('Demonstração: nada foi gravado.', 'info'); return }
     setSalvando(true)
     try {
       const r = await fetch('/api/confirmacoes/config', {
@@ -113,7 +110,7 @@ export function ConfiguracaoConfirmacoes() {
   }
 
   const enviarTeste = async () => {
-    if (demo) { notificar('Modo demonstração: o teste não foi enviado', 'info'); return }
+    if (demo) { notificar('Demonstração: o teste não foi enviado.', 'info'); return }
     setEnviandoTeste(true)
     try {
       const r = await fetch('/api/confirmacoes/config', {
@@ -123,7 +120,7 @@ export function ConfiguracaoConfirmacoes() {
       const d = await r.json()
       if (r.ok) notificar('Teste enviado para o seu WhatsApp')
       else if (d.error === 'sem_telefone') notificar('Cadastre seu celular em Meu perfil para receber o teste', 'info')
-      else notificar(d.error || 'Não foi possível enviar o teste', 'erro')
+      else notificar(d.error || 'O teste não foi enviado. Tente de novo em alguns minutos.', 'erro')
     } catch { notificar('Sem conexão com a internet. Confira e tente de novo.', 'erro') }
     finally { setEnviandoTeste(false) }
   }
@@ -141,153 +138,86 @@ export function ConfiguracaoConfirmacoes() {
   const set = <K extends keyof ConfirmacaoConfig>(k: K, v: ConfirmacaoConfig[K]) => setConfig(c => ({ ...c, [k]: v }))
   const tipoLigado = tipo === '48h' ? config.lembrete_48h : tipo === '24h' ? config.confirmacao_24h : config.lembrete_2h
 
-  if (carregando) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {[180, 320, 140].map((h, i) => <div key={i} className="c360-skel" style={{ height: h, borderRadius: 16 }} />)}
-      </div>
-    )
-  }
+  if (carregando) return <EsqueletoConfig linhas={6} />
+  if (!medicoId) return <p className="cfg-apoio">Nenhum médico ativo na clínica. Cadastre um em Equipe para configurar as confirmações.</p>
 
-  if (!medicoId) {
-    return (
-      <Card><p style={{ margin: 0, fontSize: 13, color: T.text.secondary }}>Nenhum médico ativo encontrado na clínica.</p></Card>
-    )
-  }
-
-  const linhaSep = <div style={{ height: 1, background: T.border.muted }} />
+  const numeros: [string, string | number][] = estat ? [
+    ['Enviadas', estat.enviados], ['Confirmadas', estat.confirmados], ['Sem resposta', estat.sem_resposta], ['Faltas', estat.faltas],
+    ['Comparecimento', estat.taxa_comparecimento === null ? 'Sem dados' : `${estat.taxa_comparecimento}%`],
+  ] : []
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {aviso && (
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 14px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 12.5, fontWeight: 600 }}>
-          <Icon icon={TriangleAlert} size={15} />{aviso}
-        </div>
-      )}
+    <>
+      <style dangerouslySetInnerHTML={{ __html: `
+        .cnf-msg { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+        .cnf-campo { padding: 4px 8px; border-radius: 8px; border: 1px solid var(--linha); background: #fff; font: inherit; font-size: 12.5px; color: var(--texto-2); cursor: pointer; }
+        .cnf-campo:hover { background: var(--passar); }
+        .cnf-previa { border-radius: 12px; background: var(--apagado); padding: 14px; min-width: 0; }
+        .cnf-balao { margin-top: 8px; max-width: 94%; background: #fff; border: 1px solid var(--linha); border-radius: 4px 12px 12px 12px; font-size: 13.5px; line-height: 1.5; overflow: hidden; }
+        .cnf-balao p { margin: 0; padding: 9px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .cnf-balao div { border-top: 1px solid var(--linha); padding: 8px 12px; text-align: center; font-weight: 500; color: var(--azul-texto); }
+        .cnf-num { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 14px 16px; margin: 0; }
+        .cnf-num dt { font-size: 13px; color: var(--texto-2); }
+        .cnf-num dd { margin: 2px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+        @media (max-width: 760px) { .cnf-campo { min-height: 36px; } }
+      ` }} />
+      {aviso && <p role="status" style={{ margin: 0, fontSize: 13.5, color: 'var(--atencao)' }}>{aviso}</p>}
 
-      {medicos.length > 1 && (
-        <Field label="Profissional">
-          <Select value={medicoId} onChange={e => setMedicoId(e.target.value)} style={{ maxWidth: 320 }}>
-            {medicos.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
-          </Select>
-        </Field>
-      )}
+      <Bloco titulo="Envios automáticos" descricao="Conferidos a cada 15 minutos. As mensagens só saem entre 8h e 20h, no horário de Brasília."
+        acao={temWhatsapp ? <Badge tone="success" dot>WhatsApp conectado</Badge> : <Badge tone="warning" dot>WhatsApp não conectado</Badge>}>
+        {medicos.length > 1 && (
+          <Field label="Profissional" style={{ maxWidth: 352 }}>
+            <Select aria-label="Profissional" value={medicoId} onChange={e => setMedicoId(e.target.value)}>
+              {medicos.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
+            </Select>
+          </Field>
+        )}
+        <Switch checked={config.lembrete_48h} onChange={v => set('lembrete_48h', v)}
+          label="Lembrete 48 horas antes" descricao="Lembra a consulta dois dias antes." />
+        <Switch checked={config.confirmacao_24h} onChange={v => set('confirmacao_24h', v)}
+          label="Confirmação 24 horas antes" descricao="O paciente responde se vem, se quer remarcar ou se não poderá ir. A resposta atualiza a agenda." />
+        <Switch checked={config.lembrete_2h} onChange={v => set('lembrete_2h', v)}
+          label="Lembrete 2 horas antes" descricao="Aviso curto no dia, só para consultas que não foram canceladas." />
+        <Switch checked={config.oferecer_vaga_lista} onChange={v => set('oferecer_vaga_lista', v)}
+          label="Oferecer vaga da lista de espera" descricao="Quando alguém cancela ou falta, a agenda sugere pacientes da lista para o horário que abriu." />
+      </Bloco>
 
-      {/* Envios automáticos */}
-      <Card titulo="Envios automáticos" acao={temWhatsapp
-        ? <Badge tone="success" dot>WhatsApp conectado</Badge>
-        : <Badge tone="warning" dot>WhatsApp não conectado</Badge>}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <Switch checked={config.lembrete_48h} onChange={v => set('lembrete_48h', v)}
-            label="Lembrete 48h antes" descricao="Mensagem informativa dois dias antes da consulta." />
-          {linhaSep}
-          <Switch checked={config.confirmacao_24h} onChange={v => set('confirmacao_24h', v)}
-            label="Confirmação 24h antes" descricao="Pede confirmação com os botões Sim confirmo, Preciso remarcar e Não poderei ir. A resposta atualiza a Agenda." />
-          {linhaSep}
-          <Switch checked={config.lembrete_2h} onChange={v => set('lembrete_2h', v)}
-            label="Lembrete 2h antes" descricao="Aviso curto no dia, só para consultas que não foram canceladas." />
-          {linhaSep}
-          <Switch checked={config.oferecer_vaga_lista} onChange={v => set('oferecer_vaga_lista', v)}
-            label="Oferecer vaga da lista de espera" descricao="Quando alguém cancela ou falta, a Agenda sugere pacientes compatíveis da lista para o horário liberado." />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: T.text.quaternary }}>
-            <Icon icon={Clock} size={14} />
-            Verificação a cada 15 minutos, com envios só entre 8h e 20h (horário de Brasília).
-          </div>
-        </div>
-      </Card>
-
-      {/* Modelos de mensagem */}
-      <Card titulo="Mensagens" acao={
+      <Bloco titulo="Texto das mensagens" acao={
         <SegmentedControl size="sm" value={tipo} onChange={setTipo}
-          options={[{ value: '48h', label: '48h' }, { value: '24h', label: '24h' }, { value: '2h', label: '2h' }]} />
+          options={[{ value: '48h', label: '48 horas' }, { value: '24h', label: '24 horas' }, { value: '2h', label: '2 horas' }]} />
       }>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+        <div className="cnf-msg">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
             <Textarea value={config[chaveModelo]} onChange={e => set(chaveModelo, e.target.value)}
-              style={{ minHeight: 150 }} maxLength={1000} aria-label={`Modelo da mensagem de ${tipo}`} />
+              style={{ minHeight: 160 }} maxLength={1000} aria-label={`Texto da mensagem de ${tipo}`} />
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-              <span style={{ fontSize: 12, color: T.text.quaternary, marginRight: 2 }}>Inserir</span>
-              {PLACEHOLDERS.map(p => (
-                <button key={p} type="button" className="mono" onClick={() => set(chaveModelo, config[chaveModelo] + p)} style={{
-                  fontSize: 12, padding: '3px 8px', borderRadius: 8, cursor: 'pointer', fontFamily: undefined,
-                  border: `1px solid ${T.border.default}`, background: '#fff', color: T.text.strong,
-                }}>{p}</button>
-              ))}
+              <span style={{ fontSize: 13, color: 'var(--texto-3)' }}>Inserir</span>
+              {PLACEHOLDERS.map(p => <button key={p} type="button" className="cnf-campo" onClick={() => set(chaveModelo, config[chaveModelo] + p)}>{p}</button>)}
             </div>
-            {tipo === '24h' && (
-              <p style={{ margin: 0, fontSize: 12, color: T.text.quaternary, lineHeight: 1.45 }}>
-                Os botões de resposta são fixos para a Agenda reconhecer a confirmação.
-              </p>
-            )}
-            {!tipoLigado && <Badge tone="neutral" style={{ alignSelf: 'flex-start' }}>Envio desligado</Badge>}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 'auto' }}>
-              <Button variant="ghost" size="sm" icon={RotateCcw} onClick={() => set(chaveModelo, MODELOS_PADRAO[chaveModelo])}
-                disabled={config[chaveModelo] === MODELOS_PADRAO[chaveModelo]}>Restaurar padrão</Button>
-              <Button variant="secondary" size="sm" icon={Send} onClick={enviarTeste} disabled={enviandoTeste}>
-                {enviandoTeste ? 'Enviando…' : 'Enviar teste para mim'}
-              </Button>
+            {tipo === '24h' && <p className="cfg-apoio">Os botões de resposta são fixos, para a agenda reconhecer a confirmação.</p>}
+            {!tipoLigado && <p className="cfg-apoio">Este envio está desligado.</p>}
+            <div className="cfg-acoes">
+              <Button variant="secondary" size="sm" onClick={enviarTeste} disabled={enviandoTeste}>{enviandoTeste ? 'Enviando' : 'Enviar teste para mim'}</Button>
+              {config[chaveModelo] !== MODELOS_PADRAO[chaveModelo] && <Button variant="ghost" size="sm" onClick={() => set(chaveModelo, MODELOS_PADRAO[chaveModelo])}>Voltar ao texto padrão</Button>}
             </div>
           </div>
-
-          {/* Pré-visualização estilo WhatsApp */}
-          <div style={{ borderRadius: 12, background: T.bg.chatBg, border: `1px solid ${T.border.default}`, padding: 14, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: T.text.tertiary }}>Pré-visualização</span>
-            <div style={{ alignSelf: 'flex-start', maxWidth: '92%', background: '#fff', borderRadius: '4px 12px 12px 12px', boxShadow: '0 1px 1px rgba(0,0,0,.06)', overflow: 'hidden' }}>
-              <p style={{ margin: 0, padding: '8px 10px', fontSize: 13, lineHeight: 1.45, color: T.text.chatPrimary, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                {previa || <span style={{ color: T.text.tertiary }}>Mensagem vazia</span>}
-              </p>
-              {tipo === '24h' && BOTOES_CONFIRMACAO_24H.map(b => (
-                <div key={b} style={{ borderTop: `1px solid ${T.border.muted}`, padding: '7px 10px', textAlign: 'center', fontSize: 13, fontWeight: 600, color: T.whatsapp.green }}>{b}</div>
-              ))}
+          <div className="cnf-previa">
+            <span style={{ fontSize: 13, color: 'var(--texto-2)' }}>Como o paciente recebe</span>
+            <div className="cnf-balao">
+              <p>{previa || 'Mensagem vazia'}</p>
+              {tipo === '24h' && BOTOES_CONFIRMACAO_24H.map(b => <div key={b}>{b}</div>)}
             </div>
           </div>
         </div>
-      </Card>
+        <div className="cfg-acoes">
+          <Button onClick={salvar} disabled={!alterado || salvando}>{salvando ? 'Salvando' : 'Salvar alterações'}</Button>
+          {alterado && <Button variant="secondary" onClick={() => setConfig(salvo)} disabled={salvando}>Descartar</Button>}
+        </div>
+      </Bloco>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-        {alterado && <Button variant="secondary" onClick={() => setConfig(salvo)}>Descartar</Button>}
-        <Button icon={CheckCircle2} onClick={salvar} disabled={!alterado || salvando}>{salvando ? 'Salvando…' : 'Salvar alterações'}</Button>
-      </div>
-
-      {/* Últimos 30 dias */}
-      <Card titulo="Últimos 30 dias">
-        {estat ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
-              {([
-                { label: 'Enviados', valor: estat.enviados, icon: MessageCircle, cor: T.data.purple },
-                { label: 'Confirmados', valor: estat.confirmados, icon: CalendarCheck, cor: T.data.green },
-                { label: 'Sem resposta', valor: estat.sem_resposta, icon: Hourglass, cor: T.data.orange },
-                { label: 'Faltas', valor: estat.faltas, icon: UserX, cor: T.data.pink },
-              ]).map(m => (
-                <div key={m.label} style={{ border: `1px solid ${T.border.default}`, borderRadius: 10, padding: 12, display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                  <IconTile icon={m.icon} color={m.cor} size={32} radius={10} />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 12, color: T.text.secondary, fontWeight: 600 }}>{m.label}</div>
-                    <div style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-.02em', color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>{m.valor}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: T.text.strong, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <Icon icon={BellRing} size={14} color={T.brand.primary} />Taxa de comparecimento
-                </span>
-                <span style={{ fontSize: 18, fontWeight: 600, color: T.text.primary, fontVariantNumeric: 'tabular-nums' }}>
-                  {estat.taxa_comparecimento === null ? '—' : estat.taxa_comparecimento + '%'}
-                </span>
-              </div>
-              <ProgressBar valor={estat.taxa_comparecimento ?? 0} cor={T.status.success} trilho={T.status.successBg} />
-              <span style={{ fontSize: 12, color: T.text.quaternary }}>Consultas realizadas sobre realizadas + faltas no período.</span>
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: T.text.quaternary }}>
-            <Icon icon={CalendarClock} size={16} />Sem dados no período.
-          </div>
-        )}
-      </Card>
-    </div>
+      <Bloco titulo="Últimos 30 dias" descricao="Comparecimento é o número de consultas realizadas dividido por realizadas mais faltas.">
+        {estat ? <dl className="cnf-num">{numeros.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl> : <p className="cfg-apoio">Sem dados no período.</p>}
+      </Bloco>
+    </>
   )
 }

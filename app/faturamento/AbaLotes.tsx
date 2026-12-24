@@ -1,15 +1,17 @@
 'use client'
 import React, { useState } from 'react'
-import { Download, Send, Undo2, ChevronDown, ChevronRight, Layers, Pencil } from '@/components/icones'
-import { tokens as T } from '@/lib/design-tokens'
-import { Button, Card, IconButton, Modal, Field, Input, Icon } from '@/components/ui'
+import { Download, Undo2, ChevronDown, ChevronRight } from '@/components/icones'
+import { Button, IconButton, Modal, Field, Input } from '@/components/ui'
 import { confirmar, notificar } from '@/components/ui/dialogos'
 import { ConvenioBadge } from '@/components/ConvenioBadge'
 import type { Guia, Lote } from '@/lib/tiss/tipos'
 import type { Faturamento } from './useFaturamento'
-import { brl, dataBR, competenciaBR, StatusLoteBadge, StatusGuiaBadge, AvisoEnvio, PassosFluxo } from './comum'
+import { brl, dataBR, competenciaBR, StatusLoteBadge, StatusGuiaBadge, AvisoEnvio, PassosFluxo, CartaoLista, EsqueletoLista, AcaoLinha, RodapeLista } from './comum'
 
-export function AbaLotes({ fat, abrirGuia, irPara }: { fat: Faturamento; abrirGuia: (g: Guia) => void; irPara: (aba: string) => void }) {
+const COLS = '30px 40px minmax(0,1.2fr) minmax(0,.8fr) 48px 96px 106px 174px'
+const guias = (n: number) => `${n} guia${n === 1 ? '' : 's'}`
+
+export function AbaLotes({ fat, abas, abrirGuia, irPara }: { fat: Faturamento; abas: React.ReactNode; abrirGuia: (g: Guia) => void; irPara: (aba: string) => void }) {
   const [aberto, setAberto] = useState<string | null>(null)
   const [envio, setEnvio] = useState<{ lote: Lote; modo: 'enviar' | 'protocolo' } | null>(null)
   const [protocolo, setProtocolo] = useState('')
@@ -19,10 +21,10 @@ export function AbaLotes({ fat, abrirGuia, irPara }: { fat: Faturamento; abrirGu
     setOcupado(l.id)
     const r = await fat.exportarXml(l)
     setOcupado(null)
-    if (!r.ok) notificar(r.mensagem || 'Erro ao exportar', 'erro')
+    if (!r.ok) notificar(r.mensagem || 'Não foi possível baixar o XML. Confira as guias do lote e tente de novo.', 'erro')
   }
   async function desfazer(l: Lote) {
-    if (!(await confirmar({ titulo: `Desfazer o lote ${l.numero_lote}?`, mensagem: 'As guias voltam para "pronta" e podem ser editadas.', confirmar: 'Desfazer lote', perigo: true }))) return
+    if (!(await confirmar({ titulo: `Desfazer o lote ${l.numero_lote}?`, mensagem: 'As guias voltam para "Pronta" e podem ser editadas.', confirmar: 'Desfazer lote', perigo: true }))) return
     fat.desfazerLote(l)
   }
   async function confirmarEnvio() {
@@ -33,89 +35,94 @@ export function AbaLotes({ fat, abrirGuia, irPara }: { fat: Faturamento; abrirGu
     setEnvio(null)
   }
 
-  if (fat.carregando) return <Card padding={16}>{[0, 1, 2].map(i => <div key={i} className="c360-skel" style={{ height: 56, borderRadius: 10, marginBottom: 8 }} />)}</Card>
-
-  if (!fat.lotes.length) {
-    const temProntas = fat.guias.some(g => g.status === 'pronta')
-    return (
-      <Card padding={0}>
-        <PassosFluxo atual={!fat.operadoras.length ? 1 : temProntas ? 3 : 2}
-          acao={<Button icon={Layers} onClick={() => irPara('guias')}>{temProntas ? 'Selecionar guias prontas' : 'Ir para guias'}</Button>} />
-        <AvisoEnvio style={{ padding: '0 20px 20px', justifyContent: 'center' }} />
-      </Card>
-    )
-  }
+  const temProntas = fat.guias.some(g => g.status === 'pronta')
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <AvisoEnvio />
-      {fat.lotes.map(l => {
-        const op = fat.opMap[l.operadora_id]
-        const gs = fat.guias.filter(g => g.lote_id === l.id)
-        const exp = aberto === l.id
-        return (
-          <Card key={l.id} padding={0} style={{ overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', flexWrap: 'wrap' }}>
-              <IconButton icon={exp ? ChevronDown : ChevronRight} size={30} onClick={() => setAberto(exp ? null : l.id)} aria-label="Ver guias do lote" />
-              <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 14.5, fontWeight: 600, color: T.text.primary }}>Lote {l.numero_lote}</span>
-                  <ConvenioBadge convenio={op?.nome} size="sm" />
-                  <StatusLoteBadge status={l.status} />
-                </div>
-                <div style={{ fontSize: 12.5, color: T.text.quaternary, marginTop: 4, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <span>{l.tipo_guia === 'sp_sadt' ? 'SP/SADT' : 'Consulta'} · {competenciaBR(l.competencia)}</span>
-                  <span>{l.quantidade_guias} guia{l.quantidade_guias === 1 ? '' : 's'}</span>
-                  {l.enviado_em && <span>Enviado em {dataBR(l.enviado_em)}</span>}
-                  {l.protocolo && <span>Protocolo <span className="mono" style={{ color: T.text.strong }}>{l.protocolo}</span></span>}
-                  {l.xml_hash && <span title="Hash MD5 do epílogo TISS">Hash <span className="mono">{l.xml_hash.slice(0, 8)}…</span></span>}
-                </div>
-              </div>
-              <span style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: T.text.primary }}>{brl(l.valor_total)}</span>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Button size="sm" variant="secondary" icon={Download} disabled={ocupado === l.id} onClick={() => exportar(l)}>Exportar XML</Button>
-                {l.status === 'aberto' && <Button size="sm" icon={Send} onClick={() => { setProtocolo(l.protocolo || ''); setEnvio({ lote: l, modo: 'enviar' }) }}>Marcar enviado</Button>}
-                {l.status !== 'aberto' && <Button size="sm" variant="ghost" icon={Pencil} onClick={() => { setProtocolo(l.protocolo || ''); setEnvio({ lote: l, modo: 'protocolo' }) }}>Protocolo</Button>}
-                {l.status === 'aberto' && <IconButton icon={Undo2} variant="outline" size={32} title="Desfazer lote" aria-label="Desfazer lote" onClick={() => desfazer(l)} />}
-              </div>
+    <>
+      <CartaoLista abas={abas}>
+        {fat.carregando ? <EsqueletoLista linhas={3} /> : !fat.lotes.length ? (
+          <>
+            <PassosFluxo atual={!fat.operadoras.length ? 1 : temProntas ? 3 : 2}
+              acao={<Button onClick={() => irPara('guias')}>{temProntas ? 'Escolher guias prontas' : 'Ver guias'}</Button>} />
+            <AvisoEnvio style={{ padding: '0 8px 12px' }} />
+          </>
+        ) : (
+          <>
+            <div className="fat-cab" style={{ gridTemplateColumns: COLS }}>
+              <span /><span>Lote</span><span>Convênio</span><span>Tipo e mês</span><span className="fat-num">Guias</span><span className="fat-num">Valor</span><span>Situação</span><span />
             </div>
-            {exp && (
-              <div style={{ borderTop: `1px solid ${T.border.muted}`, background: T.bg.cardSubtle }}>
-                {gs.length === 0 && <p style={{ margin: 0, padding: 16, fontSize: 12.5, color: T.text.quaternary }}>Nenhuma guia carregada para este lote.</p>}
-                {gs.map(g => (
-                  <div key={g.id} onClick={() => abrirGuia(g)} className="fat-linha clicavel" style={{ gridTemplateColumns: '0.6fr 1.6fr 0.9fr 0.9fr 0.9fr' }}>
-                    <span className="mono"><span className="fat-rotulo">Guia</span>{g.numero_guia_prestador}</span>
-                    <span className="fat-largo" style={{ fontWeight: 600 }}>{g.nome_beneficiario}</span>
-                    <span className="mono"><span className="fat-rotulo">Data</span>{dataBR(g.data_atendimento)}</span>
-                    <span className="fat-num"><span className="fat-rotulo">Valor</span>{brl(g.valor_total)}</span>
-                    <span><StatusGuiaBadge status={g.status} /></span>
+            {fat.lotes.map(l => {
+              const op = fat.opMap[l.operadora_id]
+              const gs = fat.guias.filter(g => g.lote_id === l.id)
+              const exp = aberto === l.id
+              const detalhes = [
+                l.enviado_em && `Enviado em ${dataBR(l.enviado_em)}`,
+                l.protocolo && `protocolo ${l.protocolo}`,
+              ].filter(Boolean).join(', ')
+              return (
+                <React.Fragment key={l.id}>
+                  <div className="fat-linha" style={{ gridTemplateColumns: COLS, minHeight: 56 }}>
+                    <span className="fat-esconde-mobile"><IconButton icon={exp ? ChevronDown : ChevronRight} size={30} onClick={() => setAberto(exp ? null : l.id)} aria-expanded={exp} aria-label={`Ver guias do lote ${l.numero_lote}`} /></span>
+                    <span className="forte"><span className="fat-rotulo" style={{ fontWeight: 400 }}>Lote</span>{l.numero_lote}</span>
+                    <span>
+                      <span className="fat-rotulo">Convênio</span><ConvenioBadge convenio={op?.nome} style={{ fontSize: 13.5 }} />
+                      {detalhes && <small title={l.xml_hash ? `Código de conferência do XML: ${l.xml_hash}` : undefined}>{detalhes}</small>}
+                    </span>
+                    <span><span className="fat-rotulo">Tipo e mês</span>{l.tipo_guia === 'sp_sadt' ? 'SP/SADT' : 'Consulta'}, {competenciaBR(l.competencia)}</span>
+                    <span className="fat-num"><span className="fat-rotulo">Guias</span>{l.quantidade_guias}</span>
+                    <span className="fat-num forte"><span className="fat-rotulo" style={{ fontWeight: 400 }}>Valor</span>{brl(l.valor_total)}</span>
+                    <span><span className="fat-rotulo">Situação</span><StatusLoteBadge status={l.status} /></span>
+                    <span className="fat-acoes" style={{ alignItems: 'center' }}>
+                      <span className="fat-so-celular"><AcaoLinha aria-expanded={exp} onClick={() => setAberto(exp ? null : l.id)}>{exp ? 'Fechar guias' : 'Ver guias'}</AcaoLinha></span>
+                      {l.status === 'aberto'
+                        ? <AcaoLinha onClick={() => { setProtocolo(l.protocolo || ''); setEnvio({ lote: l, modo: 'enviar' }) }}>Marcar enviado</AcaoLinha>
+                        : <AcaoLinha onClick={() => { setProtocolo(l.protocolo || ''); setEnvio({ lote: l, modo: 'protocolo' }) }}>Protocolo</AcaoLinha>}
+                      <span style={{ display: 'inline-flex', gap: 2 }}>
+                        <IconButton icon={Download} size={32} disabled={ocupado === l.id} title="Baixar XML" aria-label={`Baixar XML do lote ${l.numero_lote}`} onClick={() => exportar(l)} />
+                        {l.status === 'aberto' && <IconButton icon={Undo2} size={32} title="Desfazer lote" aria-label={`Desfazer lote ${l.numero_lote}`} onClick={() => desfazer(l)} />}
+                      </span>
+                    </span>
                   </div>
-                ))}
-              </div>
-            )}
-          </Card>
-        )
-      })}
+                  {exp && (
+                    <div className="fat-dentro">
+                      {gs.length === 0 && <p className="fat-vazio" style={{ padding: 16 }}>Nenhuma guia neste lote.</p>}
+                      {gs.map(g => (
+                        <div key={g.id} onClick={() => abrirGuia(g)} className="fat-linha clicavel" style={{ gridTemplateColumns: '40px minmax(0,1.6fr) 100px 96px 122px' }}>
+                          <span><span className="fat-rotulo">Guia</span>{g.numero_guia_prestador}</span>
+                          <span className="fat-largo" style={{ order: 0 }}><button type="button" className="fat-nome">{g.nome_beneficiario}</button></span>
+                          <span><span className="fat-rotulo">Data</span>{dataBR(g.data_atendimento)}</span>
+                          <span className="fat-num forte"><span className="fat-rotulo" style={{ fontWeight: 400 }}>Valor</span>{brl(g.valor_total)}</span>
+                          <span><span className="fat-rotulo">Situação</span><StatusGuiaBadge status={g.status} /></span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </React.Fragment>
+              )
+            })}
+            <RodapeLista nome="lote" n={fat.lotes.length} total={fat.lotes.reduce((s, l) => s + (Number(l.valor_total) || 0), 0)} />
+          </>
+        )}
+      </CartaoLista>
+      {fat.lotes.length > 0 && <AvisoEnvio style={{ padding: '0 4px' }} />}
 
       {envio && (
         <Modal titulo={envio.modo === 'enviar' ? `Marcar lote ${envio.lote.numero_lote} como enviado` : 'Protocolo do lote'} onClose={() => setEnvio(null)}
           rodape={<>
             <Button variant="secondary" onClick={() => setEnvio(null)}>Cancelar</Button>
-            <Button icon={envio.modo === 'enviar' ? Send : undefined} onClick={confirmarEnvio}>{envio.modo === 'enviar' ? 'Confirmar envio' : 'Salvar'}</Button>
+            <Button onClick={confirmarEnvio}>{envio.modo === 'enviar' ? 'Confirmar envio' : 'Salvar'}</Button>
           </>}>
           {envio.modo === 'enviar' && (
-            <p style={{ fontSize: 13, color: T.text.secondary, margin: '0 0 14px', lineHeight: 1.5 }}>
-              Use depois de enviar o XML no portal ou webservice da <b>{fat.opMap[envio.lote.operadora_id]?.nome}</b>. As guias passam para “enviada” e entram em Recebimentos.
+            <p style={{ fontSize: 13.5, color: 'var(--texto-2)', margin: '0 0 16px', lineHeight: 1.5 }}>
+              Use depois de enviar o XML no portal da operadora ({fat.opMap[envio.lote.operadora_id]?.nome}). As guias passam para “Enviada” e entram em Recebimentos.
             </p>
           )}
           <Field label="Protocolo de recebimento" hint="Número que o portal da operadora devolve ao receber o lote (opcional)">
             <Input className="mono" value={protocolo} onChange={(e) => setProtocolo(e.target.value)} autoFocus />
           </Field>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, fontSize: 12, color: T.text.quaternary }}>
-            <Icon icon={Layers} size={13} /> {envio.lote.quantidade_guias} guia(s) · {brl(envio.lote.valor_total)}
-          </div>
+          <p style={{ margin: '14px 0 0', fontSize: 13, color: 'var(--texto-3)' }}>{guias(envio.lote.quantidade_guias)}, {brl(envio.lote.valor_total)}</p>
         </Modal>
       )}
-    </div>
+    </>
   )
 }

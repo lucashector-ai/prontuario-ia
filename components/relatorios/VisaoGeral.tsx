@@ -1,8 +1,9 @@
 'use client'
-import { Stethoscope, CircleCheck, UserX, CalendarX, UserPlus, Repeat, TriangleAlert } from '@/components/icones'
+import { Stethoscope, CircleCheck, UserX, CalendarX, UserPlus, Repeat, Info } from '@/components/icones'
 import type { Resumo } from '@/lib/relatorios/calculos'
 import { variacao } from '@/lib/relatorios/calculos'
-import { KpiRel, Secao, T, nf, pctTxt } from './comuns'
+import { Numero, Numeros, Secao, nf, pctTxt } from './comuns'
+import { textoVariacao, type Base } from './texto'
 
 export interface DadosVisao {
   atual: Resumo
@@ -12,55 +13,41 @@ export interface DadosVisao {
   retornosAntes: { previstos: number; concluidos: number }
 }
 
-export function VisaoGeral({ d, comparacao, carregando, onCsv }: {
+export function VisaoGeral({ d, base, carregando, onCsv }: {
   d: DadosVisao | null
-  comparacao: string
+  base: Base
   carregando: boolean
   onCsv: () => void
 }) {
   const a = d?.atual, b = d?.antes
-  const v = (x: number | null | undefined, y: number | null | undefined, pp = false) => variacao(x ?? null, y ?? null, pp) ?? undefined
-  const real = v(a?.realizados, b?.realizados)
-  const comp = v(a?.taxaComparecimento, b?.taxaComparecimento, true)
-  const falta = v(a?.taxaFalta, b?.taxaFalta, true)
-  const canc = v(a?.cancelados, b?.cancelados)
-  const novos = v(d?.novos[0], d?.novos[1])
-  const ret = v(d?.retornos.concluidos, d?.retornosAntes.concluidos)
+  const v = (x: number | null | undefined, y: number | null | undefined, pp = false) => textoVariacao(variacao(x ?? null, y ?? null, pp), base)
+  const min = (t: string) => t.charAt(0).toLowerCase() + t.slice(1)
+  const plural = (n: number, um: string, varios: string) => `${nf(n)} ${n === 1 ? um : varios}`
   return (
-    <Secao id="visao" titulo="Visão geral" descricao="Indicadores do período comparados ao período anterior de mesmo tamanho." onCsv={onCsv}>
-      <style dangerouslySetInnerHTML={{ __html: `@media (max-width: 759px) {
-        .rel-kpis > .rel-kpi { flex: 1 1 calc(50% - 6px) !important; padding: 13px !important; }
-        .rel-kpis .rel-kpi-cmp { display: none; }
-      }` }} />
-      <div className="rel-kpis" style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-        <KpiRel label="Atendimentos realizados" icon={Stethoscope} cor={T.data.purple} carregando={carregando}
-          valor={nf(a?.realizados ?? 0)} delta={real?.delta} sinal={real?.sinal} comparacao={comparacao} />
-        <KpiRel label="Comparecimento" icon={CircleCheck} cor={T.data.green} carregando={carregando}
-          valor={pctTxt(a?.taxaComparecimento ?? null, 1)} delta={comp?.delta} sinal={comp?.sinal} comparacao={comparacao}
-          dica="Realizados ÷ (realizados + faltas). Cancelamentos e agendamentos sem desfecho marcado ficam de fora." />
-        <KpiRel label="Taxa de falta" icon={UserX} cor={T.data.pink} carregando={carregando} bomQuando="menor"
-          valor={pctTxt(a?.taxaFalta ?? null, 1)} sub={a ? `${nf(a.faltas)} faltas` : undefined}
-          delta={falta?.delta} sinal={falta?.sinal} comparacao={comparacao} />
-        <KpiRel label="Cancelamentos" icon={CalendarX} cor={T.data.orange} carregando={carregando} bomQuando="menor"
-          valor={nf(a?.cancelados ?? 0)} sub={a ? `${pctTxt(a.taxaCancelamento)} da agenda` : undefined}
-          delta={canc?.delta} sinal={canc?.sinal} comparacao={comparacao} />
-        <KpiRel label="Pacientes novos" icon={UserPlus} cor={T.data.blue} carregando={carregando}
-          valor={nf(d?.novos[0] ?? 0)} delta={novos?.delta} sinal={novos?.sinal} comparacao={comparacao} />
-        <KpiRel label="Retornos" icon={Repeat} cor={T.data.purple} carregando={carregando}
-          valor={nf(d?.retornos.concluidos ?? 0)} sub={d ? `de ${nf(d.retornos.previstos)} previstos` : undefined}
-          delta={ret?.delta} sinal={ret?.sinal} comparacao={comparacao}
+    <Secao id="visao" titulo="Visão geral" onCsv={onCsv} solta>
+      <Numeros colunas={3}>
+        <Numero label="Consultas realizadas" icon={Stethoscope} carregando={carregando} valor={nf(a?.realizados ?? 0)} apoio={v(a?.realizados, b?.realizados)} />
+        <Numero label="Presença" icon={CircleCheck} carregando={carregando} valor={pctTxt(a?.taxaComparecimento ?? null, 1)} apoio={v(a?.taxaComparecimento, b?.taxaComparecimento, true)}
+          dica="Realizadas ÷ (realizadas + faltas). Cancelamentos e horários sem resultado marcado ficam de fora." />
+        <Numero label="Faltas" icon={UserX} carregando={carregando} valor={pctTxt(a?.taxaFalta ?? null, 1)}
+          apoio={<>{a && <>{plural(a.faltas, 'falta', 'faltas')}, </>}{min(v(a?.taxaFalta, b?.taxaFalta, true))}</>} />
+        <Numero label="Cancelamentos" icon={CalendarX} carregando={carregando} valor={nf(a?.cancelados ?? 0)}
+          apoio={<>{a && a.taxaCancelamento !== null && <>{pctTxt(a.taxaCancelamento)} da agenda, </>}{min(v(a?.cancelados, b?.cancelados))}</>} />
+        <Numero label="Pacientes novos" icon={UserPlus} carregando={carregando} valor={nf(d?.novos[0] ?? 0)} apoio={v(d?.novos[0], d?.novos[1])} />
+        <Numero label="Retornos concluídos" icon={Repeat} carregando={carregando} valor={nf(d?.retornos.concluidos ?? 0)}
+          apoio={<>{d && <>de {plural(d.retornos.previstos, 'previsto', 'previstos')}, </>}{min(v(d?.retornos.concluidos, d?.retornosAntes.concluidos))}</>}
           dica={d?.retornos.fonte === 'tabela'
-            ? 'Retornos com data prevista no período (lista de retornos). Concluídos = marcados como concluídos.'
-            : 'Agendamentos do tipo retorno no período. Concluídos = marcados como realizados.'} />
-      </div>
+            ? 'Retornos com data prevista no período, da lista de Retornos. Concluídos são os marcados como concluídos.'
+            : 'Agendamentos do tipo retorno no período. Concluídos são os marcados como realizados.'} />
+      </Numeros>
       {!carregando && a && a.semDesfecho > 0 && (
-        <div role="note" style={{ display: 'flex', gap: 9, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 10, background: T.status.warningBg, color: T.status.warning, fontSize: 12.5, lineHeight: 1.45 }}>
-          <TriangleAlert size={15} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden />
+        <p role="note" style={{ display: 'flex', gap: 8, margin: 0, color: 'var(--atencao)', fontSize: 13, lineHeight: 1.5 }}>
+          <Info size={16} strokeWidth={1.6} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden />
           <span>
-            <b>{nf(a.semDesfecho)}</b> {a.semDesfecho === 1 ? 'agendamento passado está' : 'agendamentos passados estão'} sem desfecho (realizado ou faltou) e não {a.semDesfecho === 1 ? 'entra' : 'entram'} nas taxas.
-            Marque na agenda para deixar o relatório mais preciso.
+            {nf(a.semDesfecho)} {a.semDesfecho === 1 ? 'horário que já passou está' : 'horários que já passaram estão'} sem resultado e não {a.semDesfecho === 1 ? 'entra' : 'entram'} nas taxas.
+            Marque como realizado ou faltou na agenda para deixar o relatório mais preciso.
           </span>
-        </div>
+        </p>
       )}
     </Secao>
   )

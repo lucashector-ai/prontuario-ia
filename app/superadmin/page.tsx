@@ -1,275 +1,223 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useToast } from '@/components/Toast'
-import { tokens } from '@/lib/design-tokens'
-
-const TOKEN = 'media_superadmin_2026'
-
-async function api(action: string, extra?: any) {
-  const r = await fetch('/api/superadmin', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: TOKEN, action, ...extra }),
-  })
-  return r.json()
-}
+import { useEffect, useState } from 'react'
+import { Badge, Button, Field, Input, Modal, SearchInput, SegmentedControl, Select } from '@/components/ui'
+import { confirmar, notificar } from '@/components/ui/dialogos'
+import { usePageHeader } from '@/components/shell/header-context'
+import { Bloco, EsqueletoConfig, PaginaConfig, Painel } from '@/components/configuracoes/base'
 
 type Aba = 'stats' | 'clinicas' | 'medicos'
+type Clinica = { id: string; nome: string | null; plano: string | null; criado_em: string; ativo: boolean; email_admin: string | null; medicos: number | null }
+type Medico = { id: string; nome: string | null; email: string | null; crm: string | null; especialidade: string | null; cargo: string | null; ativo: boolean; criado_em: string }
+
+// '' = sem plano (contas antigas: sem limite de créditos)
+const PLANOS = [['', 'Sem plano'], ['gratis', 'Grátis'], ['solo', 'Solo'], ['clinica', 'Clínica'], ['pro', 'Pro']]
+
+/** O código de acesso é o que a pessoa digitou: ele não fica escrito na página. */
+async function chamar(token: string, action: string, extra?: Record<string, unknown>) {
+  try {
+    const r = await fetch('/api/superadmin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, action, ...extra }),
+    })
+    const d = await r.json().catch(() => ({}))
+    return r.ok && !d.error ? { ok: true as const, d } : { ok: false as const, negado: r.status === 401, erro: String(d.error || '') }
+  } catch {
+    return { ok: false as const, negado: false, erro: '' }
+  }
+}
+
+const fmt = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+const nomePlano = (p: string | null) => PLANOS.find(x => x[0] === (p || ''))?.[1] || p || 'Sem plano'
 
 export default function SuperAdmin() {
-  const { toast } = useToast()
-  const [autenticado, setAutenticado] = useState(false)
-  const [senha, setSenha] = useState('')
+  usePageHeader('Administração geral')
+  const [token, setToken] = useState('')
+  const [dentro, setDentro] = useState(false)
+  const [entrando, setEntrando] = useState(false)
+  const [erroEntrada, setErroEntrada] = useState('')
   const [aba, setAba] = useState<Aba>('stats')
   const [stats, setStats] = useState<any>(null)
-  const [clinicas, setClinicas] = useState<any[]>([])
-  const [medicos, setMedicos] = useState<any[]>([])
+  const [clinicas, setClinicas] = useState<Clinica[]>([])
+  const [medicos, setMedicos] = useState<Medico[]>([])
   const [carregando, setCarregando] = useState(false)
+  const [falhou, setFalhou] = useState(false)
   const [busca, setBusca] = useState('')
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [creditosPara, setCreditosPara] = useState<Clinica | null>(null)
+  const [creditos, setCreditos] = useState('100')
 
-  const login = () => {
-    if (senha === TOKEN) { setAutenticado(true); carregarStats() }
-    else toast('Token incorreto', 'error')
+  async function entrar(e: React.FormEvent) {
+    e.preventDefault()
+    if (!token || entrando) return
+    setEntrando(true); setErroEntrada('')
+    const r = await chamar(token, 'stats')
+    setEntrando(false)
+    if (r.ok) { setStats(r.d); setDentro(true) }
+    else setErroEntrada(r.negado ? 'Código incorreto. Confira e tente de novo.' : r.erro || 'Não foi possível entrar. Verifique a conexão e tente de novo.')
   }
 
-  const carregarStats = async () => {
-    setCarregando(true)
-    const d = await api('stats')
-    setStats(d)
+  async function carregar(qual: Aba) {
+    setCarregando(true); setFalhou(false)
+    const r = await chamar(token, qual === 'stats' ? 'stats' : qual === 'clinicas' ? 'list_clinicas' : 'list_medicos')
     setCarregando(false)
-  }
-
-  const carregarClinicas = async () => {
-    setCarregando(true)
-    const d = await api('list_clinicas')
-    setClinicas(d.clinicas || [])
-    setCarregando(false)
-  }
-
-  const carregarMedicos = async () => {
-    setCarregando(true)
-    const d = await api('list_medicos')
-    setMedicos(d.medicos || [])
-    setCarregando(false)
+    if (!r.ok) { setFalhou(true); return }
+    if (qual === 'stats') setStats(r.d)
+    if (qual === 'clinicas') setClinicas(r.d.clinicas || [])
+    if (qual === 'medicos') setMedicos(r.d.medicos || [])
   }
 
   useEffect(() => {
-    if (!autenticado) return
-    if (aba === 'stats') carregarStats()
-    if (aba === 'clinicas') carregarClinicas()
-    if (aba === 'medicos') carregarMedicos()
-  }, [aba, autenticado])
+    if (!dentro) return
+    setBusca('')
+    carregar(aba)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aba, dentro])
 
-  const deletarMedico = async (id: string) => {
-    await api('delete_medico', { medico_id: id })
-    setMedicos(prev => prev.filter(m => m.id !== id))
-    setConfirmDelete(null)
-    toast('Médico removido')
+  const avisarErro = (texto: string, erro: string) => notificar(erro ? `${texto} Motivo: ${erro}` : `${texto} Tente de novo.`, 'erro')
+
+  async function excluirMedico(m: Medico) {
+    if (!await confirmar({ titulo: `Excluir ${m.nome || 'este cadastro'}?`, mensagem: 'As consultas, os pacientes e os agendamentos deste cadastro também serão apagados. Não dá para desfazer.', confirmar: 'Excluir', perigo: true })) return
+    const r = await chamar(token, 'delete_medico', { medico_id: m.id })
+    if (!r.ok) return avisarErro('O cadastro não foi excluído.', r.erro)
+    setMedicos(l => l.filter(x => x.id !== m.id))
+    notificar('Cadastro excluído')
   }
 
-  const deletarClinica = async (id: string) => {
-    await api('delete_clinica', { clinica_id: id })
-    setClinicas(prev => prev.filter(c => c.id !== id))
-    setConfirmDelete(null)
-    toast('Clínica removida')
+  async function excluirClinica(c: Clinica) {
+    if (!await confirmar({ titulo: `Excluir ${c.nome || 'esta clínica'}?`, mensagem: 'Todos os médicos da clínica, com suas consultas, pacientes e agendamentos, também serão apagados. Não dá para desfazer.', confirmar: 'Excluir', perigo: true })) return
+    const r = await chamar(token, 'delete_clinica', { clinica_id: c.id })
+    if (!r.ok) return avisarErro('A clínica não foi excluída.', r.erro)
+    setClinicas(l => l.filter(x => x.id !== c.id))
+    notificar('Clínica excluída')
   }
 
-  const alterarPlano = async (clinica_id: string, plano: string) => {
-    await api('change_plano', { clinica_id, plano })
-    setClinicas(prev => prev.map(c => c.id === clinica_id ? { ...c, plano } : c))
-    toast('Plano atualizado')
+  async function alterarPlano(c: Clinica, plano: string) {
+    const r = await chamar(token, 'change_plano', { clinica_id: c.id, plano })
+    if (!r.ok) return avisarErro('O plano não foi alterado.', r.erro)
+    setClinicas(l => l.map(x => x.id === c.id ? { ...x, plano } : x))
+    notificar('Plano atualizado')
   }
 
-  const adicionarCreditos = async (clinica_id: string) => {
-    const n = Number(window.prompt('Quantos créditos de IA adicionar? (pacote vale 60 dias)', '100'))
-    if (!(n > 0)) return
-    const r = await api('add_creditos', { clinica_id, creditos: n })
-    toast(r?.error ? 'Erro: ' + r.error : `${n} créditos adicionados`)
+  async function adicionarCreditos(e: React.FormEvent) {
+    e.preventDefault()
+    const n = Number(creditos)
+    if (!creditosPara || !(n > 0)) return
+    const r = await chamar(token, 'add_creditos', { clinica_id: creditosPara.id, creditos: n })
+    if (!r.ok) return avisarErro('Os créditos não foram adicionados.', r.erro)
+    setCreditosPara(null)
+    notificar(`${n} créditos adicionados`)
   }
 
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+  function sair() { setDentro(false); setToken(''); setStats(null); setClinicas([]); setMedicos([]); setAba('stats') }
 
-  if (!autenticado) return (
-    <div style={{ minHeight: '100vh', background: tokens.text.slate900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ background: tokens.text.slate800, border: `1px solid ${tokens.text.slate700}`, borderRadius: 16, padding: 40, width: 360 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28 }}>
-          <div style={{ width: 36, height: 36, borderRadius: 10, background: tokens.brand.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          </div>
-          <div>
-            <p style={{ fontSize: 15, fontWeight: 600, color: 'white', margin: 0 }}>Clinical 360 SuperAdmin</p>
-            <p style={{ fontSize: 12, color: tokens.text.slate500, margin: 0 }}>Acesso restrito</p>
-          </div>
-        </div>
-        <p style={{ fontSize: 12, fontWeight: 600, color: tokens.text.slate400, margin: '0 0 8px', }}>Token de acesso</p>
-        <input
-          type="password"
-          value={senha}
-          onChange={e => setSenha(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && login()}
-          placeholder="••••••••••••••••"
-          style={{ width: '100%', padding: '10px 14px', fontSize: 14, borderRadius: 10, border: `1px solid ${tokens.text.slate700}`, background: tokens.text.slate900, color: 'white', outline: 'none', marginBottom: 16, boxSizing: 'border-box' as const, fontFamily: 'monospace' }}
-        />
-        <button onClick={login} style={{ width: '100%', padding: 12, borderRadius: 10, border: 'none', background: tokens.brand.primary, color: 'white', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-          Entrar
-        </button>
-      </div>
+  if (!dentro) return (
+    <div style={{ minHeight: '100%', display: 'grid', placeItems: 'center', padding: 16, boxSizing: 'border-box' }}>
+      <form onSubmit={entrar} style={{ width: '100%', maxWidth: 380, boxSizing: 'border-box', padding: 32, borderRadius: 16, border: '1px solid var(--linha)', background: '#fff', display: 'grid', gap: 20 }}>
+        <p style={{ margin: 0, fontSize: 13.5, color: 'var(--texto-2)' }}>Acesso só da equipe do Clinical 360.</p>
+        <Field label="Código de acesso">
+          <Input type="password" autoComplete="off" aria-label="Código de acesso" value={token} onChange={e => { setToken(e.target.value); setErroEntrada('') }} />
+        </Field>
+        {erroEntrada && <p role="alert" style={{ margin: '-8px 0 0', fontSize: 13, color: 'var(--erro)' }}>{erroEntrada}</p>}
+        <Button type="submit" block disabled={!token || entrando}>{entrando ? 'Entrando' : 'Entrar'}</Button>
+      </form>
     </div>
   )
 
-  // '' = sem plano (contas antigas: sem limite de créditos)
-  const PLANOS = ['', 'gratis', 'solo', 'clinica', 'pro']
-  const corPlano: Record<string, string> = { starter: tokens.brand.primary, pro: tokens.status.infoTeal, enterprise: tokens.status.warningAlt }
+  const q = busca.trim().toLowerCase()
+  const acha = (...v: (string | null)[]) => !q || v.some(x => x?.toLowerCase().includes(q))
+  const clinicasVistas = clinicas.filter(c => acha(c.nome, c.email_admin))
+  const medicosVistos = medicos.filter(m => acha(m.nome, m.email))
+  const planos = Object.entries((stats?.planoMap || {}) as Record<string, number>)
 
   return (
-    <div style={{ minHeight: '100vh', background: tokens.text.slate900, color: 'white', fontFamily: 'inherit' }}>
-
-      {/* Header */}
-      <div style={{ background: tokens.text.slate800, borderBottom: `1px solid ${tokens.text.slate700}`, padding: '0 32px', height: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 28, height: 28, borderRadius: 8, background: tokens.brand.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          </div>
-          <span style={{ fontSize: 14, fontWeight: 600, color: 'white' }}>Clinical 360 SuperAdmin</span>
-          <span style={{ fontSize: 12, color: tokens.text.slate500, background: tokens.text.slate700, padding: '2px 8px', borderRadius: 10 }}>v1.0</span>
-        </div>
-        <div style={{ display: 'flex', gap: 4 }}>
-          {(['stats', 'clinicas', 'medicos'] as Aba[]).map(t => (
-            <button key={t} onClick={() => setAba(t)} style={{ padding: '6px 14px', borderRadius: 8, border: 'none', fontSize: 12, fontWeight: 500, cursor: 'pointer', background: aba === t ? tokens.brand.primary : 'transparent', color: aba === t ? 'white' : tokens.text.slate400 }}>
-              {t === 'stats' ? '📊 Visão geral' : t === 'clinicas' ? '🏥 Clínicas' : '👨‍⚕️ Médicos'}
-            </button>
-          ))}
-          <button onClick={() => setAutenticado(false)} style={{ padding: '6px 14px', borderRadius: 8, border: `1px solid ${tokens.text.slate700}`, fontSize: 12, background: 'transparent', color: tokens.text.slate500, cursor: 'pointer', marginLeft: 8 }}>Sair</button>
-        </div>
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px 16px', flexWrap: 'wrap', padding: '16px 24px 0 16px' }}>
+        <SegmentedControl<Aba> value={aba} onChange={setAba} options={[{ value: 'stats', label: 'Resumo' }, { value: 'clinicas', label: 'Clínicas' }, { value: 'medicos', label: 'Médicos' }]} />
+        <Button variant="secondary" onClick={sair} style={{ marginLeft: 'auto' }}>Sair</Button>
       </div>
 
-      <div style={{ padding: 32, maxWidth: 1200, margin: '0 auto' }}>
-
-        {/* STATS */}
-        {aba === 'stats' && stats && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16 }}>
-              {[
-                { label: 'Clínicas', valor: stats.totalClinicas || 0, icon: '🏥', cor: tokens.brand.primary },
-                { label: 'Médicos', valor: stats.totalMedicos || 0, icon: '👨‍⚕️', cor: tokens.status.infoTeal },
-                { label: 'Consultas', valor: stats.totalConsultas || 0, icon: '📋', cor: tokens.status.infoStrong },
-                { label: 'Pacientes', valor: stats.totalPacientes || 0, icon: '👥', cor: tokens.status.warningAlt },
-              ].map(m => (
-                <div key={m.label} style={{ background: tokens.text.slate800, border: `1px solid ${tokens.text.slate700}`, borderRadius: 12, padding: '20px 24px' }}>
-                  <p style={{ fontSize: 13, color: tokens.text.slate500, margin: '0 0 10px' }}>{m.icon} {m.label}</p>
-                  <p style={{ fontSize: 32, fontWeight: 600, color: m.cor, margin: 0, lineHeight: 1 }}>{m.valor}</p>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ background: tokens.text.slate800, border: `1px solid ${tokens.text.slate700}`, borderRadius: 12, padding: '20px 24px' }}>
-              <p style={{ fontSize: 13, fontWeight: 600, color: tokens.text.slate400, margin: '0 0 16px', }}>Clínicas por plano</p>
-              <div style={{ display: 'flex', gap: 12 }}>
-                {Object.entries(stats.planoMap || {}).map(([plano, total]: any) => (
-                  <div key={plano} style={{ background: tokens.text.slate900, border: `1px solid ${corPlano[plano] || tokens.text.slate700}`, borderRadius: 10, padding: '12px 20px', minWidth: 100, textAlign: 'center' }}>
-                    <p style={{ fontSize: 24, fontWeight: 600, color: corPlano[plano] || 'white', margin: '0 0 4px' }}>{total}</p>
-                    <p style={{ fontSize: 12, color: tokens.text.slate500, margin: 0, textTransform: 'capitalize' }}>{plano}</p>
-                  </div>
-                ))}
-                {Object.keys(stats.planoMap || {}).length === 0 && <p style={{ color: tokens.text.slate500, fontSize: 13 }}>Nenhuma clínica cadastrada</p>}
-              </div>
-            </div>
-
-            <div style={{ background: tokens.text.slate800, border: `1px solid ${tokens.text.slate700}`, borderRadius: 12, overflow: 'hidden' }}>
-              <div style={{ padding: '16px 24px', borderBottom: `1px solid ${tokens.text.slate700}` }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: tokens.text.slate400, margin: 0, }}>Últimos cadastros</p>
-              </div>
-              {(stats.ultimosCadastros || []).map((m: any) => (
-                <div key={m.id} style={{ padding: '12px 24px', borderBottom: `1px solid ${tokens.text.slate800}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: 'white', margin: 0 }}>{m.nome}</p>
-                    <p style={{ fontSize: 12, color: tokens.text.slate500, margin: '2px 0 0' }}>{m.email}</p>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    {m.cargo === 'admin' && <span style={{ fontSize: 11.5, color: tokens.brand.primary, background: tokens.brand.primaryDeep, padding: '2px 8px', borderRadius: 10, fontWeight: 600 }}>admin</span>}
-                    <span style={{ fontSize: 12, color: tokens.text.slate500 }}>{fmt(m.criado_em)}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* CLÍNICAS */}
-        {aba === 'clinicas' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <p style={{ color: tokens.text.slate500, fontSize: 13, margin: 0 }}>{clinicas.length} clínicas cadastradas</p>
-              <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar clínica..." style={{ padding: '7px 12px', fontSize: 12, borderRadius: 8, border: `1px solid ${tokens.text.slate700}`, background: tokens.text.slate800, color: 'white', outline: 'none', width: 220 }} />
-            </div>
-            {carregando ? <p style={{ color: tokens.text.slate500 }}>Carregando...</p> : clinicas.filter(c => !busca || c.nome?.toLowerCase().includes(busca.toLowerCase()) || c.email_admin?.toLowerCase().includes(busca.toLowerCase())).map(cl => (
-              <div key={cl.id} style={{ background: tokens.text.slate800, border: `1px solid ${tokens.text.slate700}`, borderRadius: 10, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <p style={{ fontSize: 14, fontWeight: 600, color: 'white', margin: 0 }}>{cl.nome || 'Sem nome'}</p>
-                    <span style={{ fontSize: 11.5, fontWeight: 600, color: corPlano[cl.plano] || 'white', background: tokens.text.slate900, padding: '1px 8px', borderRadius: 10, border: `1px solid ${corPlano[cl.plano] || tokens.text.slate700}` }}>{cl.plano || 'free'}</span>
-                    {!cl.ativo && <span style={{ fontSize: 11.5, color: tokens.status.danger, background: tokens.external.grayApple, padding: '1px 8px', borderRadius: 10 }}>inativa</span>}
-                  </div>
-                  <p style={{ fontSize: 12, color: tokens.text.slate500, margin: 0 }}>{cl.email_admin} · {cl.medicos || 0} médicos · desde {fmt(cl.criado_em)}</p>
-                </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
-                  <select value={cl.plano || ''} onChange={e => alterarPlano(cl.id, e.target.value)}
-                    style={{ padding: '5px 10px', borderRadius: 8, border: `1px solid ${tokens.text.slate700}`, background: tokens.text.slate900, color: 'white', fontSize: 12, cursor: 'pointer' }}>
-                    {PLANOS.map(p => <option key={p} value={p}>{p || 'sem plano'}</option>)}
-                  </select>
-                  <button onClick={() => adicionarCreditos(cl.id)} style={{ padding: '5px 10px', borderRadius: 8, border: `1px solid ${tokens.text.slate700}`, background: 'transparent', color: 'white', fontSize: 12, cursor: 'pointer' }}>+ créditos</button>
-                  {confirmDelete === cl.id ? (
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button onClick={() => deletarClinica(cl.id)} style={{ padding: '5px 12px', borderRadius: 8, border: 'none', background: tokens.status.danger, color: 'white', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Confirmar</button>
-                      <button onClick={() => setConfirmDelete(null)} style={{ padding: '5px 10px', borderRadius: 8, border: `1px solid ${tokens.text.slate700}`, background: 'transparent', color: tokens.text.slate500, fontSize: 12, cursor: 'pointer' }}>Cancelar</button>
+        <PaginaConfig>
+          {falhou ? (
+            <Painel largo titulo="Não foi possível carregar" descricao="Verifique a conexão e tente de novo." acao={<Button variant="secondary" onClick={() => carregar(aba)}>Tentar de novo</Button>} />
+          ) : aba === 'stats' ? (
+            <Painel largo titulo="Resumo" descricao={stats ? `${stats.totalClinicas || 0} clínicas, ${stats.totalMedicos || 0} médicos, ${stats.totalPacientes || 0} pacientes e ${stats.totalConsultas || 0} consultas no total.` : undefined}>
+              {!stats ? <EsqueletoConfig /> : <>
+                {planos.length > 0 && (
+                  <Bloco titulo="Clínicas por plano">
+                    <div className="cfg-lista">{planos.map(([p, n]) => <div key={p} className="cfg-linha"><span className="corpo">{nomePlano(p)}</span>{n}</div>)}</div>
+                  </Bloco>
+                )}
+                <Bloco titulo="Últimos cadastros">
+                  <table className="cfg-tab">
+                    <thead><tr><th>Nome</th><th className="so-largo">Função</th><th className="fim">Cadastro</th></tr></thead>
+                    <tbody>
+                      {(stats.ultimosCadastros || []).map((m: Medico) => (
+                        <tr key={m.id}><td><span className="nome">{m.nome}</span><small>{m.email}</small></td><td className="so-largo">{m.cargo === 'admin' ? 'Administração' : 'Médico'}</td><td className="fim">{fmt(m.criado_em)}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Bloco>
+              </>}
+            </Painel>
+          ) : aba === 'clinicas' ? (
+            <Painel largo titulo="Clínicas" descricao={carregando ? undefined : `${clinicas.length} cadastradas`} acao={<SearchInput value={busca} onChange={setBusca} placeholder="Buscar por nome ou e-mail" style={{ width: 260 }} />}>
+              {carregando ? <EsqueletoConfig /> : clinicasVistas.length === 0 ? <p className="cfg-apoio">Nenhuma clínica encontrada.</p> : (
+                <div className="cfg-lista">
+                  {clinicasVistas.map(c => (
+                    <div key={c.id} className="cfg-linha" style={{ flexWrap: 'wrap' }}>
+                      <div className="corpo" style={{ flex: '1 1 240px' }}>
+                        <span className="nome">{c.nome || 'Sem nome'}</span>
+                        <small>{c.email_admin}</small>
+                        <small>{c.medicos || 0} médicos, desde {fmt(c.criado_em)}</small>
+                      </div>
+                      {!c.ativo && <Badge tone="danger" dot>Inativa</Badge>}
+                      <div className="cfg-acoes">
+                        <Select aria-label={`Plano de ${c.nome || 'clínica sem nome'}`} value={c.plano || ''} onChange={e => alterarPlano(c, e.target.value)} style={{ width: 130 }}>
+                          {PLANOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                        </Select>
+                        <Button variant="secondary" onClick={() => { setCreditos('100'); setCreditosPara(c) }}>Adicionar créditos</Button>
+                        <Button variant="ghost" onClick={() => excluirClinica(c)}>Excluir</Button>
+                      </div>
                     </div>
-                  ) : (
-                    <button onClick={() => setConfirmDelete(cl.id)} style={{ padding: '5px 12px', borderRadius: 8, border: `1px solid ${tokens.status.dangerDarker}`, background: tokens.external.grayApple, color: tokens.status.dangerSoft, fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>Excluir</button>
-                  )}
+                  ))}
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* MÉDICOS */}
-        {aba === 'medicos' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <p style={{ color: tokens.text.slate500, fontSize: 13, margin: 0 }}>{medicos.length} médicos cadastrados</p>
-              <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar médico..." style={{ padding: '7px 12px', fontSize: 12, borderRadius: 8, border: `1px solid ${tokens.text.slate700}`, background: tokens.text.slate800, color: 'white', outline: 'none', width: 220 }} />
-            </div>
-            {carregando ? <p style={{ color: tokens.text.slate500 }}>Carregando...</p> : medicos.filter(m => !busca || m.nome?.toLowerCase().includes(busca.toLowerCase()) || m.email?.toLowerCase().includes(busca.toLowerCase())).map(m => (
-              <div key={m.id} style={{ background: tokens.text.slate800, border: `1px solid ${tokens.text.slate700}`, borderRadius: 10, padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div style={{ width: 40, height: 40, borderRadius: '50%', background: tokens.brand.primaryDeep, border: `1px solid ${tokens.brand.primary}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 600, color: tokens.brand.primary, flexShrink: 0 }}>
-                  {m.nome?.split(' ').map((n: string) => n[0]).slice(0,2).join('') || '?'}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: 'white', margin: 0 }}>{m.nome}</p>
-                    {m.cargo === 'admin' && <span style={{ fontSize: 11.5, color: tokens.brand.primary, background: tokens.brand.primaryDeep, padding: '1px 7px', borderRadius: 10, fontWeight: 600 }}>admin</span>}
-                    {!m.ativo && <span style={{ fontSize: 11.5, color: tokens.status.danger, background: tokens.external.grayApple, padding: '1px 7px', borderRadius: 10 }}>inativo</span>}
-                  </div>
-                  <p style={{ fontSize: 12, color: tokens.text.slate500, margin: 0 }}>{m.email} · {m.especialidade || 'Sem especialidade'} {m.crm ? '· ' + m.crm : ''} · cadastrado {fmt(m.criado_em)}</p>
-                </div>
-                <div style={{ flexShrink: 0 }}>
-                  {confirmDelete === m.id ? (
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button onClick={() => deletarMedico(m.id)} style={{ padding: '5px 12px', borderRadius: 8, border: 'none', background: tokens.status.danger, color: 'white', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Confirmar</button>
-                      <button onClick={() => setConfirmDelete(null)} style={{ padding: '5px 10px', borderRadius: 8, border: `1px solid ${tokens.text.slate700}`, background: 'transparent', color: tokens.text.slate500, fontSize: 12, cursor: 'pointer' }}>Cancelar</button>
+              )}
+            </Painel>
+          ) : (
+            <Painel largo titulo="Médicos" descricao={carregando ? undefined : `${medicos.length} cadastrados`} acao={<SearchInput value={busca} onChange={setBusca} placeholder="Buscar por nome ou e-mail" style={{ width: 260 }} />}>
+              {carregando ? <EsqueletoConfig /> : medicosVistos.length === 0 ? <p className="cfg-apoio">Nenhum cadastro encontrado.</p> : (
+                <div className="cfg-lista">
+                  {medicosVistos.map(m => (
+                    <div key={m.id} className="cfg-linha" style={{ flexWrap: 'wrap' }}>
+                      <div className="corpo" style={{ flex: '1 1 240px' }}>
+                        <span className="nome">{m.nome || 'Sem nome'}</span>
+                        <small>{m.email}</small>
+                        <small>{[m.especialidade || 'Sem especialidade', m.crm, m.cargo === 'admin' && 'Administração', `desde ${fmt(m.criado_em)}`].filter(Boolean).join(', ')}</small>
+                      </div>
+                      {!m.ativo && <Badge tone="danger" dot>Inativo</Badge>}
+                      <Button variant="ghost" onClick={() => excluirMedico(m)}>Excluir</Button>
                     </div>
-                  ) : (
-                    <button onClick={() => setConfirmDelete(m.id)} style={{ padding: '5px 12px', borderRadius: 8, border: `1px solid ${tokens.status.dangerDarker}`, background: tokens.external.grayApple, color: tokens.status.dangerSoft, fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>Excluir</button>
-                  )}
+                  ))}
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              )}
+            </Painel>
+          )}
+        </PaginaConfig>
 
-      </div>
+      {creditosPara && (
+        <Modal titulo="Adicionar créditos de IA" largura={400} onClose={() => setCreditosPara(null)}>
+          <form onSubmit={adicionarCreditos} style={{ display: 'grid', gap: 18 }}>
+            <Field label={`Créditos para ${creditosPara.nome || 'a clínica'}`} hint="Valem por 60 dias.">
+              <Input type="number" min={1} max={100000} autoFocus aria-label="Quantidade de créditos" value={creditos} onChange={e => setCreditos(e.target.value)} />
+            </Field>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <Button variant="secondary" onClick={() => setCreditosPara(null)}>Cancelar</Button>
+              <Button type="submit" disabled={!(Number(creditos) > 0)}>Adicionar</Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }

@@ -26,18 +26,18 @@ export async function POST(req: NextRequest) {
       { count: totalClinicas },
       { count: totalConsultas },
       { count: totalPacientes },
-      { data: medicosPorPlano },
+      { data: clinicasPorPlano },
       { data: ultimosCadastros },
     ] = await Promise.all([
       supabaseAdmin.from('medicos').select('*', { count: 'exact', head: true }),
       supabaseAdmin.from('clinicas').select('*', { count: 'exact', head: true }),
       supabaseAdmin.from('consultas').select('*', { count: 'exact', head: true }),
       supabaseAdmin.from('pacientes').select('*', { count: 'exact', head: true }),
-      supabaseAdmin.from('medicos').select('id').limit(1).then(() => ({ data: [] })) as any,
+      supabaseAdmin.from('clinicas').select('plano'),
       supabaseAdmin.from('medicos').select('id, nome, email, criado_em, cargo').order('criado_em', { ascending: false }).limit(10),
     ])
     const planoMap: Record<string, number> = {}
-    medicosPorPlano?.forEach((c: any) => { planoMap[c.plano] = (planoMap[c.plano] || 0) + 1 })
+    clinicasPorPlano?.forEach((c: any) => { const p = c.plano || 'gratis'; planoMap[p] = (planoMap[p] || 0) + 1 })
     return NextResponse.json({ totalMedicos, totalClinicas, totalConsultas, totalPacientes, planoMap, ultimosCadastros })
   }
 

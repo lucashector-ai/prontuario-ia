@@ -1,18 +1,24 @@
 'use client'
 import React, { useMemo, useState } from 'react'
-import { FileText, Layers, Send, CircleSlash, Plus, CheckCircle2, Wand2, X } from '@/components/icones'
-import { tokens as T } from '@/lib/design-tokens'
-import { KpiCard, Button, Card, Select, SearchInput, Checkbox, Badge } from '@/components/ui'
+import { FileText, Layers, Send, CircleSlash, Plus } from '@/components/icones'
+import { AcoesDoCabecalho, Button, Card, Select, SearchInput, Checkbox, Badge } from '@/components/ui'
+import { Numero, Numeros } from '@/components/relatorios/comuns'
 import { notificar } from '@/components/ui/dialogos'
 import { ConvenioBadge } from '@/components/ConvenioBadge'
 import type { Guia, StatusGuia } from '@/lib/tiss/tipos'
 import { STATUS_GUIA, competenciaDe } from '@/lib/tiss/tipos'
 import type { Faturamento, Pendente } from './useFaturamento'
-import { brl, dataBR, competenciaBR, StatusGuiaBadge, PassosFluxo } from './comum'
+import { brl, dataBR, competenciaBR, StatusGuiaBadge, PassosFluxo, CartaoLista, EsqueletoLista, AcaoLinha, RodapeLista } from './comum'
 
-const COLS = '36px 1.6fr 1.1fr 0.8fr 0.9fr 0.9fr 0.9fr'
+const guias = (n: number) => `${n} guia${n === 1 ? '' : 's'}`
+const procedimento = (g: Guia) => {
+  const [p, ...resto] = g.procedimentos || []
+  return p ? `${p.descricao || p.codigo_tuss}${resto.length ? ` e mais ${resto.length}` : ''}` : 'Sem procedimento'
+}
 
-export function AbaGuias({ fat, abrirGuia, irPara }: { fat: Faturamento; abrirGuia: (g: Guia) => void; irPara: (aba: string) => void }) {
+export function AbaGuias({ fat, abas, abrirGuia, irPara, recorrer }: {
+  fat: Faturamento; abas: React.ReactNode; abrirGuia: (g: Guia) => void; irPara: (aba: string) => void; recorrer: (g: Guia) => void
+}) {
   const [busca, setBusca] = useState('')
   const [fOp, setFOp] = useState('')
   const [fStatus, setFStatus] = useState<string>('')
@@ -51,7 +57,7 @@ export function AbaGuias({ fat, abrirGuia, irPara }: { fat: Faturamento; abrirGu
 
   async function montar() {
     const r = await fat.montarLote(Array.from(sel))
-    if (!r.ok) { notificar(r.mensagem || 'Não foi possível montar o lote', 'erro'); return }
+    if (!r.ok) { notificar(r.mensagem || 'Não foi possível montar o lote. Confira as guias e tente de novo.', 'erro'); return }
     setSel(new Set())
     irPara('lotes')
   }
@@ -71,123 +77,121 @@ export function AbaGuias({ fat, abrirGuia, irPara }: { fat: Faturamento; abrirGu
       else if (r.mensagem && !erros.includes(r.mensagem)) erros.push(r.mensagem)
     }
     setGerando(false)
-    if (ok) notificar(`${ok} guia(s) gerada(s) em rascunho`)
+    if (ok) notificar(ok === 1 ? 'Guia gerada em rascunho' : `${ok} guias geradas em rascunho`)
     if (erros.length) notificar(erros[0], 'erro')
   }
 
   const semOperadora = fat.operadoras.length === 0
 
+  const filtrando = !!(busca || fOp || fStatus || fComp)
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="c360-kpis" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <KpiCard label="A faturar" icon={FileText} cor={T.data.purple} carregando={fat.carregando}
-          valor={brl(soma(kpi.aFaturar))} delta={`${kpi.aFaturar.length} guia${kpi.aFaturar.length === 1 ? '' : 's'}`} tendencia="flat" comparacao="rascunho e prontas" />
-        <KpiCard label="Em lote" icon={Layers} cor={T.data.blue} carregando={fat.carregando}
-          valor={brl(soma(kpi.emLote))} delta={`${kpi.emLote.length}`} tendencia="flat" comparacao="aguardando envio" />
-        <KpiCard label="Enviadas" icon={Send} cor={T.data.orange} carregando={fat.carregando}
-          valor={brl(soma(kpi.enviadas))} delta={`${kpi.enviadas.length}`} tendencia="flat" comparacao="aguardando retorno" />
-        <KpiCard label="Glosado no mês" icon={CircleSlash} cor={T.data.pink} carregando={fat.carregando}
-          valor={brl(kpi.glosado)} delta={`${kpi.nGlosas}`} tendencia={kpi.nGlosas ? 'down' : 'flat'} comparacao="guias com glosa" />
-      </div>
+    <>
+      <AcoesDoCabecalho>
+        {!fat.carregando && !semOperadora && <Button icon={Plus} onClick={() => abrirGuia(fat.novaGuia(fOp || undefined))}>Nova guia</Button>}
+      </AcoesDoCabecalho>
+
+      <Numeros>
+        <Numero label="A faturar" icon={FileText} carregando={fat.carregando} valor={brl(soma(kpi.aFaturar))} apoio={`${guias(kpi.aFaturar.length)} em rascunho ou prontas`} />
+        <Numero label="Em lote" icon={Layers} carregando={fat.carregando} valor={brl(soma(kpi.emLote))} apoio={`${guias(kpi.emLote.length)} para enviar`} />
+        <Numero label="Enviadas" icon={Send} carregando={fat.carregando} valor={brl(soma(kpi.enviadas))} apoio={`${guias(kpi.enviadas.length)} sem resposta da operadora`} />
+        <Numero label="Glosado no mês" icon={CircleSlash} carregando={fat.carregando} valor={brl(kpi.glosado)} apoio={kpi.nGlosas ? `${guias(kpi.nGlosas)} com glosa` : 'Nenhuma glosa'} />
+      </Numeros>
 
       {fat.pendentes.length > 0 && !semOperadora && (
-        <Card padding={16} titulo={`Consultas de convênio sem guia (${fat.pendentes.length})`}
-          acao={<Button size="sm" icon={Wand2} disabled={gerando} onClick={() => gerarTodas(fat.pendentes)}>{gerando ? 'Gerando…' : 'Gerar todas'}</Button>}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {fat.pendentes.slice(0, 5).map(p => (
-              <div key={p.consulta_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: `1px solid ${T.border.muted}`, flexWrap: 'wrap' }}>
-                <span style={{ flex: 1, minWidth: 140, fontSize: 13, fontWeight: 600, color: T.text.strong }}>{p.paciente}</span>
-                <ConvenioBadge convenio={p.convenio} size="sm" />
-                <span className="mono" style={{ fontSize: 12, color: T.text.quaternary }}>{dataBR(p.data)}</span>
-                {!p.carteira && <Badge tone="warning">sem carteirinha</Badge>}
-                <Button size="sm" variant="secondary" disabled={gerando} onClick={async () => {
+        <Card titulo="Consultas de convênio sem guia" padding="14px 20px 8px"
+          acao={<Button size="sm" variant="secondary" disabled={gerando} onClick={() => gerarTodas(fat.pendentes)}>{gerando ? 'Gerando' : `Gerar ${fat.pendentes.length === 1 ? 'a guia' : `as ${fat.pendentes.length} guias`}`}</Button>}>
+          {fat.pendentes.slice(0, 5).map(p => (
+            <div key={p.consulta_id} className="fat-linha" style={{ gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr) 100px 140px 90px', padding: '5px 0' }}>
+              <span className="forte corta">{p.paciente}</span>
+              <span><ConvenioBadge convenio={p.convenio} /></span>
+              <span>{dataBR(p.data)}</span>
+              <span>{!p.carteira && <Badge tone="warning" dot>Sem carteirinha</Badge>}</span>
+              <span className="fat-acoes">
+                <AcaoLinha disabled={gerando} aria-label={`Gerar guia de ${p.paciente}`} onClick={async () => {
                   const r = await fat.gerarDaConsulta(p)
                   if (r.ok && r.guia) abrirGuia(r.guia)
-                  else notificar(r.mensagem || 'Erro ao gerar guia', 'erro')
-                }}>Gerar guia</Button>
-              </div>
-            ))}
-            {fat.pendentes.length > 5 && <span style={{ fontSize: 12, color: T.text.quaternary, paddingTop: 8 }}>e mais {fat.pendentes.length - 5}…</span>}
-          </div>
+                  else notificar(r.mensagem || 'Não foi possível gerar a guia. Tente de novo.', 'erro')
+                }}>Gerar guia</AcaoLinha>
+              </span>
+            </div>
+          ))}
+          {fat.pendentes.length > 5 && <p style={{ margin: 0, padding: '12px 0 8px', fontSize: 13, color: 'var(--texto-3)' }}>E mais {fat.pendentes.length - 5}.</p>}
         </Card>
       )}
 
-      {fat.carregando ? (
-        <Card padding={16}>{[0, 1, 2, 3].map(i => <div key={i} className="c360-skel" style={{ height: 44, borderRadius: 10, marginBottom: 8 }} />)}</Card>
-      ) : fat.guias.length === 0 ? (
-        <Card padding={0}>
-          <PassosFluxo atual={semOperadora ? 1 : 2} acao={semOperadora
-            ? <Button icon={Plus} onClick={() => irPara('operadoras')}>Cadastrar operadora</Button>
-            : <Button icon={Plus} onClick={() => abrirGuia(fat.novaGuia())}>Nova guia</Button>} />
-        </Card>
-      ) : (
+      <CartaoLista abas={abas} filtros={!fat.carregando && fat.guias.length > 0 && (
         <>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-            <SearchInput value={busca} onChange={setBusca} placeholder="Buscar paciente, nº da guia ou carteirinha" style={{ flex: '1 1 240px' }} />
-            <Select value={fOp} onChange={(e) => setFOp(e.target.value)} style={{ width: 170, flex: '0 1 170px' }}>
-              <option value="">Todas as operadoras</option>
-              {fat.operadoras.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
-            </Select>
-            <Select value={fStatus} onChange={(e) => setFStatus(e.target.value)} style={{ width: 150, flex: '0 1 150px' }}>
-              <option value="">Todos os status</option>
-              {(Object.keys(STATUS_GUIA) as StatusGuia[]).map(s => <option key={s} value={s}>{STATUS_GUIA[s].label}</option>)}
-            </Select>
-            <Select value={fComp} onChange={(e) => setFComp(e.target.value)} style={{ width: 140, flex: '0 1 140px' }}>
-              <option value="">Competência</option>
-              {competencias.map(c => <option key={c} value={c}>{competenciaBR(c)}</option>)}
-            </Select>
-            <Button icon={Plus} onClick={() => abrirGuia(fat.novaGuia(fOp || undefined))} disabled={semOperadora}>Nova guia</Button>
-          </div>
-
-          {sel.size > 0 && (
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12,
-              background: T.night[800], color: '#fff', fontSize: 13,
-            }}>
-              <b>{sel.size} selecionada{sel.size > 1 ? 's' : ''}</b>
-              <span style={{ color: 'rgba(255,255,255,.6)' }}>{nProntas} pronta{nProntas === 1 ? '' : 's'} · {nRascunho} rascunho</span>
-              <span style={{ flex: 1 }} />
-              {nRascunho > 0 && <Button size="sm" variant="secondary" icon={CheckCircle2} onClick={prontas}>Validar e marcar prontas</Button>}
-              <Button size="sm" icon={Layers} disabled={!nProntas} onClick={montar}>Montar lote</Button>
-              <Button size="sm" variant="dark" icon={X} onClick={() => setSel(new Set())} aria-label="Limpar seleção">Limpar</Button>
-            </div>
-          )}
-
-          <Card padding={0} style={{ overflow: 'hidden' }}>
-            <div className="fat-tabela">
-              <div className="fat-cab" style={{ gridTemplateColumns: COLS }}>
-                <span onClick={(e) => e.stopPropagation()}>
-                  <Checkbox checked={todas} onChange={() => setSel(todas ? new Set() : new Set(selecionaveis.map(g => g.id)))} />
-                </span>
-                <span>Paciente</span><span>Operadora</span><span>Guia</span><span>Atendimento</span><span className="fat-num">Valor</span><span>Status</span>
-              </div>
-              {lista.length === 0 && <p style={{ padding: 24, textAlign: 'center', fontSize: 13, color: T.text.quaternary, margin: 0 }}>Nenhuma guia com esses filtros.</p>}
-              {lista.map(g => {
-                const pode = g.status === 'rascunho' || g.status === 'pronta'
-                return (
-                  <div key={g.id} className={`fat-linha clicavel${sel.has(g.id) ? ' selecionada' : ''}`} style={{ gridTemplateColumns: COLS }} onClick={() => abrirGuia(g)}>
-                    <span onClick={(e) => e.stopPropagation()} className="fat-esconde-mobile">
-                      {pode ? <Checkbox checked={sel.has(g.id)} onChange={() => alternar(g.id)} /> : null}
-                    </span>
-                    <span className="fat-largo" style={{ minWidth: 0 }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        {pode && <span className="fat-rotulo" onClick={(e) => e.stopPropagation()}><Checkbox checked={sel.has(g.id)} onChange={() => alternar(g.id)} /></span>}
-                        <span style={{ fontWeight: 600, color: T.text.primary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.nome_beneficiario || 'Sem nome'}</span>
-                      </span>
-                      <span className="mono" style={{ display: 'block', fontSize: 12, color: T.text.quaternary }}>{g.numero_carteira || 'sem carteirinha'}</span>
-                    </span>
-                    <span style={{ minWidth: 0 }}><span className="fat-rotulo">Operadora</span><ConvenioBadge convenio={fat.opMap[g.operadora_id]?.nome} size="sm" /></span>
-                    <span><span className="fat-rotulo">Guia</span><span className="mono">{g.numero_guia_prestador}</span> <span style={{ fontSize: 12, color: T.text.quaternary }}>{g.tipo === 'sp_sadt' ? 'SP/SADT' : 'Consulta'}</span></span>
-                    <span><span className="fat-rotulo">Atendimento</span><span className="mono">{dataBR(g.data_atendimento)}</span></span>
-                    <span className="fat-num"><span className="fat-rotulo">Valor</span>{brl(g.valor_total)}</span>
-                    <span><span className="fat-rotulo">Status</span><StatusGuiaBadge status={g.status} /></span>
-                  </div>
-                )
-              })}
-            </div>
-          </Card>
+          <SearchInput value={busca} onChange={setBusca} placeholder="Buscar paciente ou guia" style={{ width: 230 }} />
+          <Select aria-label="Operadora" value={fOp} onChange={(e) => setFOp(e.target.value)} style={{ width: 150 }}>
+            <option value="">Todo convênio</option>
+            {fat.operadoras.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
+          </Select>
+          <Select aria-label="Situação" value={fStatus} onChange={(e) => setFStatus(e.target.value)} style={{ width: 130 }}>
+            <option value="">Toda situação</option>
+            {(Object.keys(STATUS_GUIA) as StatusGuia[]).map(s => <option key={s} value={s}>{STATUS_GUIA[s].label}</option>)}
+          </Select>
+          <Select aria-label="Mês do atendimento" value={fComp} onChange={(e) => setFComp(e.target.value)} style={{ width: 112 }}>
+            <option value="">Todo mês</option>
+            {competencias.map(c => <option key={c} value={c}>{competenciaBR(c)}</option>)}
+          </Select>
         </>
-      )}
-    </div>
+      )}>
+        {fat.carregando ? <EsqueletoLista /> : fat.guias.length === 0 ? (
+          <PassosFluxo atual={semOperadora ? 1 : 2} acao={semOperadora
+            ? <Button onClick={() => irPara('operadoras')}>Cadastrar operadora</Button>
+            : <Button variant="secondary" onClick={() => abrirGuia(fat.novaGuia())}>Criar a primeira guia</Button>} />
+        ) : (
+          <>
+            {sel.size > 0 && (
+              <div className="fat-selecao" role="status">
+                <b>{sel.size} selecionada{sel.size > 1 ? 's' : ''}</b>
+                <span>{nProntas} pronta{nProntas === 1 ? '' : 's'}, {nRascunho} em rascunho</span>
+                <span style={{ flex: 1 }} />
+                <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>Limpar</Button>
+                {nRascunho > 0 && <Button size="sm" variant="secondary" onClick={prontas}>Conferir e marcar prontas</Button>}
+                <Button size="sm" variant="secondary" icon={Layers} disabled={!nProntas} onClick={montar}>Montar lote</Button>
+              </div>
+            )}
+            <div className="fat-cab fat-g">
+              <Checkbox rotulo="Marcar todas as guias" checked={todas} onChange={() => setSel(todas ? new Set() : new Set(selecionaveis.map(g => g.id)))} />
+              <span>Guia</span><span>Paciente</span><span>Convênio</span><span className="fat-medio">Procedimento</span><span className="fat-num">Valor</span><span>Data</span><span>Situação</span><span />
+            </div>
+            {lista.length === 0 && (
+              <p className="fat-vazio">Nenhuma guia com esses filtros. {filtrando && <AcaoLinha onClick={() => { setBusca(''); setFOp(''); setFStatus(''); setFComp('') }}>Limpar filtros</AcaoLinha>}</p>
+            )}
+            {lista.map(g => {
+              const pode = g.status === 'rascunho' || g.status === 'pronta'
+              const glosa = (g.status === 'glosada' || g.status === 'paga_parcial') && !g.recurso
+              return (
+                <div key={g.id} className={`fat-linha fat-g clicavel${sel.has(g.id) ? ' selecionada' : ''}`} onClick={() => abrirGuia(g)}>
+                  <span onClick={(e) => e.stopPropagation()} className="fat-esconde-mobile">
+                    {pode ? <Checkbox rotulo={`Marcar guia ${g.numero_guia_prestador}`} checked={sel.has(g.id)} onChange={() => alternar(g.id)} /> : null}
+                  </span>
+                  <span className="fat-esconde-mobile">{g.numero_guia_prestador}</span>
+                  <span className="fat-largo" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    {pode && <span className="fat-so-celular" onClick={(e) => e.stopPropagation()}><Checkbox rotulo={`Marcar guia ${g.numero_guia_prestador}`} checked={sel.has(g.id)} onChange={() => alternar(g.id)} /></span>}
+                    <span style={{ minWidth: 0 }}>
+                      <button type="button" className="fat-nome">{g.nome_beneficiario || 'Sem nome'}</button>
+                      {!g.numero_carteira && <small>Sem carteirinha</small>}
+                    </span>
+                  </span>
+                  <span><span className="fat-rotulo">Convênio</span><ConvenioBadge convenio={fat.opMap[g.operadora_id]?.nome} style={{ fontSize: 13.5 }} /></span>
+                  <span className="fat-esconde-mobile fat-medio corta" title={procedimento(g)}>{procedimento(g)}</span>
+                  <span className="fat-num forte"><span className="fat-rotulo" style={{ fontWeight: 400 }}>Valor</span>{brl(g.valor_total)}</span>
+                  <span><span className="fat-rotulo">Data</span>{dataBR(g.data_atendimento)}</span>
+                  <span><span className="fat-rotulo">Situação</span><StatusGuiaBadge status={g.status} /></span>
+                  <span className={`fat-acoes${g.status === 'rascunho' || glosa ? '' : ' fat-esconde-mobile'}`} onClick={(e) => e.stopPropagation()}>
+                    {g.status === 'rascunho' && <AcaoLinha onClick={() => abrirGuia(g)} aria-label={`Completar guia ${g.numero_guia_prestador}`}>Completar</AcaoLinha>}
+                    {glosa && <AcaoLinha onClick={() => recorrer(g)} aria-label={`Recorrer da glosa da guia ${g.numero_guia_prestador}`}>Recorrer</AcaoLinha>}
+                  </span>
+                </div>
+              )
+            })}
+            {lista.length > 0 && <RodapeLista n={lista.length} total={soma(lista)} />}
+          </>
+        )}
+      </CartaoLista>
+    </>
   )
 }

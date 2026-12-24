@@ -1,9 +1,9 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
-import { Printer, Calendar, Users, RotateCw, Info, X, ChartColumnBig } from '@/components/icones'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Printer, Calendar, Users, RotateCw, Info, ChartColumnBig } from '@/components/icones'
 import { usePageHeader } from '@/components/shell/header-context'
-import { Button, Badge, EmptyState, Input, Select, SegmentedControl, Chip, Tabs } from '@/components/ui'
+import { AcoesDoCabecalho, Button, Card, EmptyState, Input, Select, SegmentedControl } from '@/components/ui'
 import { notificar } from '@/components/ui/dialogos'
 import { tokens } from '@/lib/design-tokens'
 import {
@@ -11,11 +11,14 @@ import {
   porConvenio, porMedico, rankingFaltas, resumir, resumirGrade, ESPERA_ATIVA, DIAS_PLURAL,
 } from '@/lib/relatorios/calculos'
 import {
-  PERIODOS, intervaloAnterior, intervaloPeriodo, mesesAte, paraInputData, rotuloComparacao, rotuloIntervalo, MESES_CURTOS,
+  PERIODOS, intervaloAnterior, intervaloPeriodo, mesesAte, paraInputData, rotuloIntervalo, MESES_CURTOS,
   type PeriodoId,
 } from '@/lib/relatorios/periodo'
 import { baixarCsv, pctCsv } from '@/lib/relatorios/csv'
 import { useRelatorios } from './useRelatorios'
+import { AbasRelatorios } from '@/components/relatorios/AbasRelatorios'
+import { EstiloRelatorios } from '@/components/relatorios/comuns'
+import { baseDoPeriodo } from '@/components/relatorios/texto'
 import { Evolucao } from '@/components/relatorios/Evolucao'
 import { VisaoGeral } from '@/components/relatorios/VisaoGeral'
 import { PorMedico } from '@/components/relatorios/PorMedico'
@@ -50,13 +53,20 @@ export default function RelatoriosPage() {
     ini: new Date(Math.min(anterior.ini.getTime(), meses6[0].ini.getTime())), fim: intervalo.fim,
   }), [anterior, meses6, intervalo])
 
-  const { demo, pronto, ehClinica, medicos, dados, carregando, erro, avisos, recarregar } = useRelatorios(carga)
+  const { pronto, ehClinica, medicos, dados, carregando, erro, avisos, recarregar } = useRelatorios(carga)
   const multi = ehClinica && medicos.length > 1
   const medicoAtual = medicos.find(m => m.id === medicoSel) || null
 
-  usePageHeader('Relatórios', medicoAtual
-    ? `Indicadores de ${medicoAtual.nome}`
-    : multi ? `Gestão da clínica · ${medicos.length} médicos` : 'Indicadores da sua agenda')
+  usePageHeader('Relatórios', aba === 'evolucao' ? undefined : rotuloIntervalo(intervalo) + (medicoAtual ? `, ${medicoAtual.nome}` : ''))
+
+  // A aba fica no endereço: dá para salvar o link e o voltar do navegador funciona
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('aba') === 'evolucao') setAba('evolucao') }, [])
+  const trocarAba = (a: 'gestao' | 'evolucao') => {
+    setAba(a)
+    const u = new URL(window.location.href)
+    if (a === 'evolucao') u.searchParams.set('aba', a); else u.searchParams.delete('aba')
+    window.history.replaceState(window.history.state, '', u)
+  }
 
   // ── Cálculos ────────────────────────────────────────────────────────────────
   const r = useMemo(() => {
@@ -144,6 +154,7 @@ export default function RelatoriosPage() {
         .rel-noprint { display: none !important; }
         .rel-print-only { display: block !important; }
         .rel-secao { break-after: page; page-break-after: always; break-inside: avoid; border: none !important; padding: 0 !important; }
+        .rel-numeros { grid-template-columns: repeat(3,minmax(0,1fr)) !important; } .rel-duas { grid-template-columns: minmax(0,1fr) !important; }
         .rel-secao:last-of-type { break-after: auto; page-break-after: auto; }
         .rel-tab-med { display: block !important; } .rel-cards-med { display: none !important; }
         .rel-secoes { gap: 0 !important; }
@@ -154,109 +165,94 @@ export default function RelatoriosPage() {
 
   const irPara = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
-  if (!pronto) return <div style={{ padding: 20 }}><span className="c360-skel" style={{ display: 'block', height: 40, borderRadius: 10 }} /></div>
+  if (!pronto) return <div className="c360-pagina"><span className="c360-skel" style={{ display: 'block', height: 34, borderRadius: 10 }} /></div>
 
   if (!medicos.length) {
     return (
       <div className="c360-pagina">
-        <EmptyState icon={Users} titulo="Nenhum médico ativo"
-          descricao={erro || 'Cadastre médicos ativos na clínica para gerar os relatórios.'} />
+        <Card><EmptyState icon={Users} titulo="Nenhum médico ativo"
+          descricao={erro || 'Cadastre médicos ativos na clínica para gerar os relatórios.'} /></Card>
       </div>
     )
   }
 
-  const abas = <Tabs tabs={[{ id: 'gestao', label: 'Gestão' }, { id: 'evolucao', label: 'Evolução' }]} style={{ marginBottom: 0 }} ativa={aba} onChange={v => setAba(v as 'gestao' | 'evolucao')} />
-  if (aba === 'evolucao') return <div className="c360-pagina" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}><div>{abas}</div><Evolucao /></div>
+  const abas = <AbasRelatorios ativa={aba} onTrocar={trocarAba} />
+  if (aba === 'evolucao') return <div className="c360-pagina rel-pagina"><style dangerouslySetInnerHTML={{ __html: CSS }} /><EstiloRelatorios /><Evolucao abas={abas} /></div>
 
-  const textoCmp = rotuloComparacao(periodo)
   const semMovimento = !carregando && r && r.visao.atual.total === 0
 
   return (
-    <div className="c360-pagina" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <style dangerouslySetInnerHTML={{ __html: `
-        .rel-periodo-seg { display: flex; } .rel-periodo-sel { display: none; }
-        @media (max-width: 759px) { .rel-periodo-seg { display: none !important; } .rel-periodo-sel { display: block; } }
-        .rel-print-only { display: none; }
-      ` }} />
+    <div className="c360-pagina rel-pagina">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <EstiloRelatorios />
+      <AcoesDoCabecalho>
+        <Button variant="secondary" icon={Printer} onClick={imprimir} disabled={carregando || !r}>Imprimir</Button>
+      </AcoesDoCabecalho>
 
-      {/* Barra de filtros */}
-      <div className="rel-noprint">{abas}</div>
-      <div className="rel-noprint" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <div className="rel-periodo-seg" style={{ flexShrink: 0 }}>
-          <SegmentedControl<PeriodoId> options={PERIODOS} value={periodo} onChange={setPeriodo} />
-        </div>
-        <div className="rel-periodo-sel" style={{ flex: '1 1 160px', minWidth: 0 }}>
+      <div className="rel-filtros">
+        {abas}
+        <div style={{ flex: 1 }} />
+        <div className="rel-periodo-seg"><SegmentedControl<PeriodoId> options={PERIODOS} value={periodo} onChange={setPeriodo} /></div>
+        <div className="rel-periodo-sel">
           <Select aria-label="Período" value={periodo} onChange={e => setPeriodo(e.target.value as PeriodoId)}>
             {PERIODOS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
           </Select>
         </div>
-        {periodo === 'custom' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 260px', minWidth: 0 }}>
-            <Input type="date" aria-label="Data inicial" value={custom.ini} max={custom.fim}
-              onChange={e => e.target.value && setCustom(c => ({ ...c, ini: e.target.value }))} style={{ minWidth: 0 }} />
-            <span style={{ fontSize: 12.5, color: T.text.tertiary }}>até</span>
-            <Input type="date" aria-label="Data final" value={custom.fim} min={custom.ini}
-              onChange={e => e.target.value && setCustom(c => ({ ...c, fim: e.target.value }))} style={{ minWidth: 0 }} />
-          </div>
-        )}
         {multi && (
-          <div style={{ flex: '0 1 240px', minWidth: 0 }}>
-            <Select aria-label="Filtrar por médico" value={medicoSel || ''} onChange={e => setMedicoSel(e.target.value || null)}>
+          <div className="rel-medico">
+            <Select aria-label="Filtrar por médico" value={medicoSel || ''} onChange={e => setMedicoSel(e.target.value || null)} style={{ minHeight: 34, padding: '6px 12px', fontSize: 13 }}>
               <option value="">Todos os médicos</option>
               {medicos.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
             </Select>
           </div>
         )}
-        <div style={{ flex: 1 }} />
-        {demo && <Badge tone="accent" dot>Demonstração</Badge>}
-        <Button variant="secondary" icon={Printer} onClick={imprimir} disabled={carregando || !r}>Imprimir relatório</Button>
+        {periodo === 'custom' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 100%', minWidth: 0, justifyContent: 'flex-end' }}>
+            <Input type="date" aria-label="Data inicial" value={custom.ini} max={custom.fim}
+              onChange={e => e.target.value && setCustom(c => ({ ...c, ini: e.target.value }))} style={{ minWidth: 0, maxWidth: 170 }} />
+            <span style={{ color: 'var(--texto-3)' }}>até</span>
+            <Input type="date" aria-label="Data final" value={custom.fim} min={custom.ini}
+              onChange={e => e.target.value && setCustom(c => ({ ...c, fim: e.target.value }))} style={{ minWidth: 0, maxWidth: 170 }} />
+          </div>
+        )}
       </div>
 
-      <div className="rel-noprint" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12.5, color: T.text.quaternary }}>
-        <Calendar size={14} strokeWidth={1.6} aria-hidden />
-        <span><b style={{ color: T.text.strong }}>{rotuloIntervalo(intervalo)}</b> · comparado a {rotuloIntervalo(anterior)}</span>
-        {medicoAtual && (
-          <Chip ativo onClick={() => setMedicoSel(null)} icon={X} style={{ height: 26, fontSize: 12 }}>{medicoAtual.nome}</Chip>
-        )}
-        <span style={{ flex: 1 }} />
-        <nav aria-label="Seções do relatório" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {SECOES.filter(s => s.id !== 'medicos' || multi).map(s => (
-            <button key={s.id} onClick={() => irPara(s.id)} style={{
-              border: `1px solid ${T.border.default}`, background: '#fff', borderRadius: 99, padding: '4px 10px', fontSize: 12,
-              fontWeight: 600, color: T.text.muted, cursor: 'pointer', fontFamily: 'inherit',
-            }}>{s.label}</button>
-          ))}
+      <div className="rel-contexto">
+        <span>{rotuloIntervalo(intervalo)}, comparado com {rotuloIntervalo(anterior)}</span>
+        <nav aria-label="Seções do relatório">
+          {SECOES.filter(s => s.id !== 'medicos' || multi).map(s => <button key={s.id} type="button" onClick={() => irPara(s.id)}>{s.label}</button>)}
         </nav>
       </div>
 
       {avisos.length > 0 && (
-        <div className="rel-noprint" role="note" style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: T.text.quaternary }}>
-          {avisos.map(a => <span key={a} style={{ display: 'flex', gap: 6, alignItems: 'center' }}><Info size={13} strokeWidth={1.6} aria-hidden />{a}</span>)}
+        <div role="note" style={{ display: 'grid', gap: 4, fontSize: 13, color: 'var(--texto-3)' }}>
+          {avisos.map(a => <span key={a} style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Info size={15} strokeWidth={1.6} aria-hidden />{a}</span>)}
         </div>
       )}
 
       {erro ? (
-        <div style={{ border: `1px solid ${T.border.default}`, borderRadius: 16 }}>
-          <EmptyState icon={ChartColumnBig} titulo="Não foi possível gerar o relatório" descricao={erro}
-            acao={<Button size="sm" icon={RotateCw} onClick={recarregar}>Tentar de novo</Button>} />
-        </div>
+        <Card>
+          <EmptyState icon={ChartColumnBig} titulo="O relatório não carregou" descricao={erro}
+            acao={<Button variant="secondary" icon={RotateCw} onClick={recarregar}>Tentar de novo</Button>} />
+        </Card>
       ) : (
-        <div ref={raiz} className="rel-secoes" style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+        <div ref={raiz} className="rel-secoes">
+          <EstiloRelatorios />
           <div className="rel-print-only" style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 20, fontWeight: 600 }}>Relatório de gestão{medicoAtual ? ` · ${medicoAtual.nome}` : ''}</div>
+            <div style={{ fontSize: 20, fontWeight: 600 }}>Relatório de gestão{medicoAtual ? `, ${medicoAtual.nome}` : ''}</div>
             <div style={{ fontSize: 12.5, color: T.text.quaternary }}>
-              {rotuloIntervalo(intervalo)} · comparado a {rotuloIntervalo(anterior)} · gerado em {new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+              {rotuloIntervalo(intervalo)}, comparado com {rotuloIntervalo(anterior)}. Gerado em {new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.
             </div>
           </div>
 
           {semMovimento && (
-            <div className="rel-noprint" style={{ border: `1px dashed ${T.border.strong}`, borderRadius: 16 }}>
+            <Card className="rel-noprint">
               <EmptyState icon={Calendar} titulo="Nenhum agendamento neste período"
-                descricao="Escolha outro período ou confira se a agenda está sendo usada pelos médicos." />
-            </div>
+                descricao="Escolha outro período ou confira se os médicos estão usando a agenda." />
+            </Card>
           )}
 
-          <VisaoGeral d={r?.visao ?? null} comparacao={textoCmp} carregando={carregando} onCsv={csv.visao} />
+          <VisaoGeral d={r?.visao ?? null} base={baseDoPeriodo(periodo)} carregando={carregando} onCsv={csv.visao} />
           {multi && (
             <PorMedico linhas={r?.linhas ?? []} carregando={carregando} selecionado={medicoSel}
               onSelecionar={id => { setMedicoSel(id); if (id) irPara('visao') }} onCsv={csv.medicos} />
@@ -270,3 +266,16 @@ export default function RelatoriosPage() {
     </div>
   )
 }
+
+const CSS = `
+.rel-pagina, .rel-secoes { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rel-secoes { gap: 24px; }
+.rel-filtros { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rel-periodo-seg { min-width: 0; } .rel-periodo-sel { display: none; } .rel-medico { flex: 0 1 200px; min-width: 0; }
+.rel-contexto { display: flex; align-items: center; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap; font-size: 13px; color: var(--texto-3); }
+.rel-contexto nav { display: flex; gap: 4px 16px; flex-wrap: wrap; }
+.rel-contexto button { border: 0; background: none; padding: 4px 0; font: inherit; font-weight: 500; color: var(--azul-texto); cursor: pointer; border-radius: 6px; }
+.rel-contexto button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rel-print-only { display: none; }
+@media (max-width: 760px) { .rel-periodo-seg { display: none; } .rel-periodo-sel { display: block; } .rel-periodo-sel, .rel-medico { flex: 1 1 140px; min-width: 0; } .rel-contexto button { padding: 8px 0; } }
+`

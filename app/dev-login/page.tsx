@@ -24,5 +24,5 @@ export default function DevLogin() {
     location.replace(destino)
   }, [])
 
-  return <p style={{ padding: 24, fontSize: 14 }}>Entrando com sessão de teste…</p>
+  return <p style={{ padding: 24, fontSize: 14, color: 'var(--texto-2)' }}>Entrando com a sessão de teste</p>
 }

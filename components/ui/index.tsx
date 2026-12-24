@@ -386,7 +386,7 @@ export function Switch({ checked, onChange, label, descricao, disabled }: {
   disabled?: boolean
 }) {
   const t = (
-    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} style={{
+    <button type="button" role="switch" aria-checked={checked} aria-label={typeof label === 'string' ? label : undefined} disabled={disabled} onClick={() => onChange(!checked)} style={{
       width: 36, height: 20, borderRadius: 99, border: 'none', padding: 0, flexShrink: 0, position: 'relative',
       background: checked ? T.brand.primary : '#D9DDE2', cursor: disabled ? 'not-allowed' : 'pointer',
       transition: 'background .2s', opacity: disabled ? 0.5 : 1,

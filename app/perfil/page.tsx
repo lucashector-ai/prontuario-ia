@@ -2,27 +2,28 @@
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { ehApoio, NOME_CARGO } from '@/lib/cargos'
 import { EspecialidadeSelect } from '@/components/EspecialidadeSelect'
-import { Camera, KeyRound, CheckCircle2, AlertCircle, ShieldCheck } from '@/components/icones'
-import { tokens } from '@/lib/design-tokens'
-import { Input, Textarea, Button, Card, Field, Avatar, Badge, Icon, IconTile } from '@/components/ui'
+import { Input, Textarea, Button, Field, Avatar } from '@/components/ui'
+import { notificar } from '@/components/ui/dialogos'
+import { Bloco, EsqueletoConfig, Painel, PaginaConfig } from '@/components/configuracoes/base'
 import { usePageHeader } from '@/components/shell/header-context'
 import { avisoDemo, comDemo, ehDemo, CLINICA_DEMO, MEDICO_DEMO } from '@/lib/demo'
 
-const T = tokens
+const SENHA_VAZIA = { atual: '', nova: '', confirma: '' }
 
 export default function PerfilPage() {
   const router = useRouter()
   const [medico, setMedico] = useState<any>(null)
+  const [contaClinica, setContaClinica] = useState(false)
   const [form, setForm] = useState({ nome: '', especialidade: '', crm: '', telefone: '', clinica: '', bio: '' })
   const [salvando, setSalvando] = useState(false)
-  const [msg, setMsg] = useState<{tipo: 'ok'|'erro', texto: string} | null>(null)
-  const [senhaForm, setSenhaForm] = useState({ atual: '', nova: '', confirma: '' })
+  const [senhaForm, setSenhaForm] = useState(SENHA_VAZIA)
   const [salvandoSenha, setSalvandoSenha] = useState(false)
   const [uploadandoFoto, setUploadandoFoto] = useState(false)
   const fotoInputRef = useRef<HTMLInputElement>(null)
   const [senhaAberta, setSenhaAberta] = useState(false)
-  usePageHeader('Meu perfil', 'Seus dados e preferências')
+  usePageHeader('Meu perfil')
 
   useEffect(() => {
     const ca = localStorage.getItem('clinica_admin')
@@ -33,6 +34,7 @@ export default function PerfilPage() {
     const med = demo
       ? { ...MEDICO_DEMO, clinica: CLINICA_DEMO.nome, bio: 'Clínica médica com foco em prevenção e acompanhamento de doenças crônicas.' }
       : ca ? JSON.parse(ca) : JSON.parse(m!)
+    setContaClinica(!demo && !!ca)
     setMedico(med)
     setForm({
       nome: med.nome || '',
@@ -44,24 +46,21 @@ export default function PerfilPage() {
     })
   }, [router])
 
-  const mostrarMsg = (tipo: 'ok'|'erro', texto: string) => {
-    setMsg({ tipo, texto })
-    setTimeout(() => setMsg(null), 3500)
-  }
-
   const uploadFoto = async (file: File) => {
     if (!file || !medico) return
     if (ehDemo()) { avisoDemo(); return }
     setUploadandoFoto(true)
     const reader = new FileReader()
+    reader.onerror = () => { setUploadandoFoto(false); notificar('Não foi possível ler a imagem. Tente outro arquivo.', 'erro') }
     reader.onload = async (e) => {
       const base64 = e.target?.result as string
-      await supabase.from('medicos').update({ foto_url: base64 }).eq('id', medico.id)
+      const { error } = await supabase.from('medicos').update({ foto_url: base64 }).eq('id', medico.id)
+      setUploadandoFoto(false)
+      if (error) { notificar('Não foi possível salvar a foto. Tente uma imagem menor.', 'erro'); return }
       const novoMedico = { ...medico, foto_url: base64 }
       localStorage.setItem('medico', JSON.stringify(novoMedico))
       setMedico(novoMedico)
-      setUploadandoFoto(false)
-      mostrarMsg('ok', 'Foto atualizada')
+      notificar('Foto atualizada')
     }
     reader.readAsDataURL(file)
   }
@@ -69,30 +68,21 @@ export default function PerfilPage() {
   async function salvarPerfil() {
     if (ehDemo()) { setMedico({ ...medico, ...form }); avisoDemo(); return }
     setSalvando(true)
-    try {
-      const { error } = await supabase.from('medicos').update({
-        nome: form.nome,
-        especialidade: form.especialidade,
-        crm: form.crm,
-        telefone: form.telefone,
-        clinica: form.clinica,
-        bio: form.bio,
-      }).eq('id', medico.id)
-      if (error) throw error
-      const novoMedico = { ...medico, ...form }
-      localStorage.setItem('medico', JSON.stringify(novoMedico))
-      setMedico(novoMedico)
-      mostrarMsg('ok', 'Perfil atualizado')
-    } catch (e: any) {
-      mostrarMsg('erro', e.message || 'Não foi possível salvar. Confira a conexão e tente de novo.')
-    }
+    const { error } = await supabase.from('medicos').update({ ...form }).eq('id', medico.id)
     setSalvando(false)
+    if (error) { notificar('Não foi possível salvar. Confira a conexão e tente de novo.', 'erro'); return }
+    const novoMedico = { ...medico, ...form }
+    localStorage.setItem('medico', JSON.stringify(novoMedico))
+    setMedico(novoMedico)
+    notificar('Perfil salvo')
   }
 
+  const fecharSenha = () => { setSenhaForm(SENHA_VAZIA); setSenhaAberta(false) }
+
   async function salvarSenha() {
-    if (!senhaForm.nova || senhaForm.nova.length < 6) return mostrarMsg('erro', 'Senha deve ter ao menos 6 caracteres')
-    if (senhaForm.nova !== senhaForm.confirma) return mostrarMsg('erro', 'Senhas não coincidem')
-    if (ehDemo()) { setSenhaForm({ atual: '', nova: '', confirma: '' }); setSenhaAberta(false); avisoDemo(); return }
+    if (!senhaForm.nova || senhaForm.nova.length < 6) return notificar('A nova senha precisa ter 6 caracteres ou mais.', 'erro')
+    if (senhaForm.nova !== senhaForm.confirma) return notificar('As duas senhas novas estão diferentes. Digite de novo.', 'erro')
+    if (ehDemo()) { fecharSenha(); avisoDemo(); return }
     setSalvandoSenha(true)
     try {
       const res = await fetch('/api/change-password', {
@@ -102,161 +92,78 @@ export default function PerfilPage() {
       })
       const data = await res.json()
       if (!data.ok) throw new Error(data.error)
-      mostrarMsg('ok', 'Senha alterada com sucesso')
-      setSenhaForm({ atual: '', nova: '', confirma: '' })
-      setSenhaAberta(false)
+      notificar('Senha trocada')
+      fecharSenha()
     } catch (e: any) {
-      mostrarMsg('erro', e.message || 'Erro ao alterar senha')
+      notificar(e.message || 'Não foi possível trocar a senha. Tente de novo.', 'erro')
     }
     setSalvandoSenha(false)
   }
 
-  if (!medico) return null
-
-  const ehAdmin = !ehDemo() && !!localStorage.getItem('clinica_admin')
+  const set = (campo: keyof typeof form) => (e: { target: { value: string } }) => setForm(p => ({ ...p, [campo]: e.target.value }))
+  const setSenha = (campo: keyof typeof SENHA_VAZIA) => (e: { target: { value: string } }) => setSenhaForm(p => ({ ...p, [campo]: e.target.value }))
+  const apoio = ehApoio(medico?.cargo)
+  const cargo = contaClinica ? 'Conta da clínica' : NOME_CARGO[medico?.cargo] || 'Médico'
 
   return (
-    <div style={{ padding: 20 }}>
-      <style dangerouslySetInnerHTML={{ __html: `
-        .c360-perfil-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
-        @media (max-width: 900px) { .c360-perfil-grid { grid-template-columns: minmax(0, 1fr); } }
-        @keyframes spin { to { transform: rotate(360deg); } }
-      ` }} />
-
-      {/* Toast de mensagem */}
-      {msg && (
-        <div style={{
-          position: 'fixed', top: 24, right: 24, zIndex: 300,
-          padding: '12px 16px', borderRadius: T.radius.xl, background: '#fff',
-          boxShadow: T.shadow.lg, border: `1px solid ${T.border.default}`,
-          display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600,
-          color: msg.tipo === 'ok' ? T.status.success : T.status.danger,
-        }}>
-          <Icon icon={msg.tipo === 'ok' ? CheckCircle2 : AlertCircle} size={16} />
-          <span style={{ color: T.text.primary }}>{msg.texto}</span>
-        </div>
-      )}
-
-      <div className="c360-perfil-grid">
-        {/* COLUNA ESQUERDA — identidade */}
-        <Card padding="24px 18px" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center' }}>
-          <div style={{ position: 'relative', cursor: 'pointer' }} onClick={() => fotoInputRef.current?.click()} title="Alterar foto">
-            <Avatar nome={medico.nome} src={medico.foto_url} size={88} />
-            {uploadandoFoto && (
-              <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.8)', borderRadius: '50%', display: 'grid', placeItems: 'center' }}>
-                <div style={{ width: 22, height: 22, border: `2.5px solid ${T.brand.primary}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+    <PaginaConfig>
+      <Painel titulo="Meu perfil" descricao={contaClinica ? 'A conta que administra a clínica.' : apoio ? 'Seus dados de acesso.' : 'Seus dados aparecem nos prontuários e para os pacientes.'}>
+        {!medico ? <EsqueletoConfig /> : <>
+          <form className="cfg-bloco" onSubmit={e => { e.preventDefault(); salvarPerfil() }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+              <Avatar nome={(medico.nome || '').replace(/^Dra?\.\s*/, '')} src={medico.foto_url} size={52} />
+              <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 500 }}>{medico.nome || 'Sem nome'}</div>
+                <p className="cfg-apoio" style={{ overflowWrap: 'anywhere' }}>{[cargo, medico.email].filter(Boolean).join(', ')}</p>
               </div>
-            )}
-          </div>
-          <input ref={fotoInputRef} type="file" accept="image/*" style={{ display: 'none' }}
-            onChange={e => e.target.files?.[0] && uploadFoto(e.target.files[0])} />
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, maxWidth: '100%' }}>
-            <span style={{ fontSize: 17, fontWeight: 600, color: T.text.primary }}>{medico.nome || 'Sem nome'}</span>
-            <span style={{ fontSize: 12.5, color: T.text.quaternary }}>
-              {[medico.especialidade, medico.crm ? 'CRM ' + medico.crm : null].filter(Boolean).join(' · ') || medico.email}
-            </span>
-            {medico.email && (medico.especialidade || medico.crm) && (
-              <span style={{ fontSize: 12, color: T.text.tertiary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{medico.email}</span>
-            )}
-          </div>
-          <Badge tone="accent">{ehAdmin ? 'Administrador' : 'Médico'}</Badge>
-          <Button variant="secondary" icon={Camera} disabled={uploadandoFoto} onClick={() => fotoInputRef.current?.click()} style={{ marginTop: 4 }}>
-            {uploadandoFoto ? 'Enviando...' : 'Alterar foto'}
-          </Button>
-        </Card>
-
-        {/* COLUNA DIREITA */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-          <Card
-            titulo="Dados profissionais"
-            acao={
-              <Button onClick={salvarPerfil} disabled={salvando}>
-                {salvando ? 'Salvando...' : 'Salvar'}
-              </Button>
-            }
-          >
-            <p style={{ fontSize: 12.5, color: T.text.quaternary, margin: '-6px 0 16px' }}>
-              Seus dados aparecem nos prontuários e para seus pacientes.
-            </p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-              <Field label="Nome completo">
-                <Input value={form.nome} onChange={e => setForm(p => ({ ...p, nome: e.target.value }))}
-                  placeholder="Dr. João Silva" />
-              </Field>
-              <Field label="Especialidade">
-                <EspecialidadeSelect value={form.especialidade} onChange={v => setForm(p => ({ ...p, especialidade: v }))} />
-              </Field>
-              <Field label="CRM">
-                <Input value={form.crm} onChange={e => setForm(p => ({ ...p, crm: e.target.value }))}
-                  placeholder="Ex.: 12345-SP" />
-              </Field>
-              <Field label="Telefone">
-                <Input value={form.telefone} onChange={e => setForm(p => ({ ...p, telefone: e.target.value }))}
-                  placeholder="(11) 99999-9999" />
-              </Field>
-              <Field label="Nome da clínica" style={{ gridColumn: '1 / -1' }}>
-                <Input value={form.clinica} onChange={e => setForm(p => ({ ...p, clinica: e.target.value }))}
-                  placeholder="Ex.: Clínica São Paulo" />
-              </Field>
-              <Field label="Bio / apresentação" style={{ gridColumn: '1 / -1' }}>
-                <Textarea value={form.bio} onChange={e => setForm(p => ({ ...p, bio: e.target.value }))}
-                  placeholder="Breve descrição sobre você, sua abordagem clínica e experiência..."
-                  rows={4} />
-              </Field>
-            </div>
-          </Card>
-
-          <Card titulo="Segurança">
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center', paddingTop: 2 }}>
-              <IconTile icon={KeyRound} size={34} radius={10} />
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>Senha</span>
-                <span style={{ fontSize: 12.5, color: T.text.quaternary }}>Atualize sua senha periodicamente.</span>
-              </div>
-              <Button variant="secondary" onClick={() => setSenhaAberta(v => !v)}>
-                {senhaAberta ? 'Cancelar' : 'Alterar'}
-              </Button>
+              {!contaClinica && <Button type="button" variant="secondary" disabled={uploadandoFoto} onClick={() => fotoInputRef.current?.click()}>{uploadandoFoto ? 'Enviando' : 'Trocar foto'}</Button>}
+              <input ref={fotoInputRef} type="file" accept="image/*" aria-label="Foto do perfil" style={{ display: 'none' }} onChange={e => e.target.files?.[0] && uploadFoto(e.target.files[0])} />
             </div>
 
-            {senhaAberta && (
-              <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${T.border.muted}`, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-                  <Field label="Senha atual">
-                    <Input type="password" value={senhaForm.atual}
-                      onChange={e => setSenhaForm(p => ({ ...p, atual: e.target.value }))}
-                      placeholder="••••••••" />
-                  </Field>
-                  <Field label="Nova senha">
-                    <Input type="password" value={senhaForm.nova}
-                      onChange={e => setSenhaForm(p => ({ ...p, nova: e.target.value }))}
-                      placeholder="Mínimo 6 caracteres" />
-                  </Field>
-                  <Field label="Confirmar nova senha">
-                    <Input type="password" value={senhaForm.confirma}
-                      onChange={e => setSenhaForm(p => ({ ...p, confirma: e.target.value }))}
-                      placeholder="••••••••" />
-                  </Field>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <Button onClick={salvarSenha} disabled={salvandoSenha}>
-                    {salvandoSenha ? 'Alterando...' : 'Alterar senha'}
-                  </Button>
-                </div>
+            {contaClinica ? (
+              <p className="cfg-apoio">Nome, telefone e endereço da clínica ficam em <button type="button" className="cfg-link" onClick={() => router.push('/minha-clinica')}>Dados da clínica</button>.</p>
+            ) : <>
+              <div className="cfg-duas">
+                <Field label="Nome completo"><Input aria-label="Nome completo" value={form.nome} onChange={set('nome')} placeholder="Ex.: João Silva" /></Field>
+                <Field label="Telefone"><Input aria-label="Telefone" type="tel" value={form.telefone} onChange={set('telefone')} placeholder="(11) 99999-9999" /></Field>
+                {!apoio && <>
+                  <Field label="Especialidade"><div className="cfg-esp"><EspecialidadeSelect value={form.especialidade} onChange={v => setForm(p => ({ ...p, especialidade: v }))} /></div></Field>
+                  <Field label="CRM"><Input aria-label="CRM" value={form.crm} onChange={set('crm')} placeholder="Ex.: 12345-SP" /></Field>
+                </>}
+                <Field label="Nome da clínica" style={{ gridColumn: '1 / -1' }}><Input aria-label="Nome da clínica" value={form.clinica} onChange={set('clinica')} placeholder="Ex.: Clínica São Paulo" /></Field>
+                {!apoio && <Field label="Apresentação" style={{ gridColumn: '1 / -1' }}><Textarea aria-label="Apresentação" value={form.bio} onChange={set('bio')} placeholder="Sua formação, experiência e forma de atender" rows={3} /></Field>}
               </div>
-            )}
+              <div><Button type="submit" disabled={salvando}>{salvando ? 'Salvando' : 'Salvar alterações'}</Button></div>
+            </>}
+          </form>
 
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 14, paddingTop: 14, borderTop: `1px solid ${T.border.muted}` }}>
-              <IconTile icon={ShieldCheck} size={34} radius={10} color={T.status.success} />
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 13.5, fontWeight: 600, color: T.text.primary }}>Privacidade e dados (LGPD)</span>
-                <span style={{ fontSize: 12.5, color: T.text.quaternary }}>Exporte seus dados ou solicite a exclusão da conta.</span>
-              </div>
-              <Button variant="secondary" onClick={() => router.push(comDemo('/lgpd'))}>Abrir privacidade</Button>
-            </div>
-          </Card>
-        </div>
-      </div>
-    </div>
+          {contaClinica ? (
+            // /api/change-password só atende contas de médico e equipe; a conta da clínica troca a senha pelo e-mail
+            <Bloco titulo="Senha" descricao="A senha da conta da clínica é trocada por e-mail. Você recebe um link para criar a nova."
+              acao={<Button variant="secondary" onClick={() => router.push('/forgot-password')}>Trocar por e-mail</Button>} />
+          ) : (
+            <Bloco titulo="Senha" descricao="Use pelo menos 6 caracteres e não repita a senha de outro site."
+              acao={!senhaAberta && <Button variant="secondary" onClick={() => setSenhaAberta(true)}>Trocar senha</Button>}>
+              {senhaAberta && (
+                <form style={{ display: 'flex', flexDirection: 'column', gap: 16 }} onSubmit={e => { e.preventDefault(); salvarSenha() }}>
+                  <div className="cfg-tres">
+                    <Field label="Senha atual"><Input aria-label="Senha atual" type="password" autoComplete="current-password" value={senhaForm.atual} onChange={setSenha('atual')} /></Field>
+                    <Field label="Nova senha"><Input aria-label="Nova senha" type="password" autoComplete="new-password" value={senhaForm.nova} onChange={setSenha('nova')} /></Field>
+                    <Field label="Repita a nova senha"><Input aria-label="Repita a nova senha" type="password" autoComplete="new-password" value={senhaForm.confirma} onChange={setSenha('confirma')} /></Field>
+                  </div>
+                  <div className="cfg-acoes">
+                    <Button type="submit" variant="secondary" disabled={salvandoSenha}>{salvandoSenha ? 'Trocando' : 'Trocar senha'}</Button>
+                    <Button type="button" variant="ghost" onClick={fecharSenha}>Cancelar</Button>
+                  </div>
+                </form>
+              )}
+            </Bloco>
+          )}
+
+          <Bloco titulo="Privacidade e LGPD" descricao="Exporte seus dados ou exclua a conta."
+            acao={<Button variant="secondary" onClick={() => router.push(comDemo('/lgpd'))}>Abrir</Button>} />
+        </>}
+      </Painel>
+    </PaginaConfig>
   )
 }
