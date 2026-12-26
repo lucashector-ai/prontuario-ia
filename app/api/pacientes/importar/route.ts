@@ -3,6 +3,7 @@ import { log } from '@/lib/logger'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseServidor as supabase } from '@/lib/servidor'
 import { sessaoDaRequisicao } from '@/lib/sessao-servidor'
+import { cpfValido } from '@/lib/atendimento/comum'
 
 type LinhaBruta = Record<string, any>
 
@@ -79,8 +80,10 @@ function limparTexto(v: any): string {
 }
 
 function formatarCPF(v: any): string | null {
-  const raw = limparTexto(v).replace(/\D/g, '')
+  let raw = limparTexto(v).replace(/\D/g, '')
   if (!raw) return null
+  // O Excel tira os zeros da frente quando o CPF está como número: devolve, se os dígitos conferirem
+  if (raw.length >= 8 && raw.length < 11 && cpfValido(raw.padStart(11, '0'))) raw = raw.padStart(11, '0')
   if (raw.length !== 11) return null
   return raw.substring(0, 3) + '.' + raw.substring(3, 6) + '.' + raw.substring(6, 9) + '-' + raw.substring(9)
 }

@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx'
+import { lerPlanilha } from '@/lib/planilha'
 import { supabase } from '@/lib/supabase'
 import type { Resultado } from './types'
 
@@ -9,9 +9,7 @@ export interface PlanilhaParseada {
 
 // Lê um arquivo XLSX/CSV e devolve colunas + linhas como objetos.
 export function parsePlanilha(buffer: ArrayBuffer): PlanilhaParseada {
-  const wb = XLSX.read(buffer, { type: 'array', cellDates: true })
-  const sheet = wb.Sheets[wb.SheetNames[0]]
-  const linhas: Record<string, any>[] = XLSX.utils.sheet_to_json(sheet, { defval: '' })
+  const linhas = lerPlanilha(buffer)
   const colunas = linhas.length ? Object.keys(linhas[0]) : []
   return { colunas, linhas }
 }

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import * as XLSX from 'xlsx'
 import { parsearCSV } from '@/lib/csv'
 import { supabase } from '@/lib/supabase'
 import { Download, Upload } from '@/components/icones'
@@ -109,11 +108,8 @@ export function ImportarPacientes({ aberto, onFechar, onImportado, medicoId, cli
         const texto = await file.text()
         linhas = parsearCSV(texto)
       } else if (ext.endsWith('.xlsx') || ext.endsWith('.xls')) {
-        const buffer = await file.arrayBuffer()
-        const workbook = XLSX.read(buffer, { type: 'array' })
-        const primeiraPlanilha = workbook.SheetNames[0]
-        const sheet = workbook.Sheets[primeiraPlanilha]
-        linhas = XLSX.utils.sheet_to_json(sheet, { defval: '' })
+        const { lerPlanilha } = await import('@/lib/planilha') // só baixa o leitor de Excel quando precisa
+        linhas = lerPlanilha(await file.arrayBuffer())
       } else {
         throw new Error('Este tipo de arquivo não abre aqui. Use CSV ou Excel (.xlsx).')
       }
