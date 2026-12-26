@@ -8,6 +8,7 @@
 - [x] Migration `0038_pecas_da_recepcao.sql`: aplicada em 24/12, com o seu ok. As 2 clínicas com sala de espera mantiveram senha, TV e aviso de chamada.
 - [ ] Memed com as chaves reais: entrar como médico, receitar para um paciente de teste (um antibiótico, escolhido na lista que aparece antes de abrir a Memed), conferir a ficha e excluir a receita. Em 24/12 o Claude testou no ambiente de testes da Memed: remédios, emissão, correção e troca de paciente funcionaram; a exclusão não pôde ser testada.
 - [ ] Consulta falada com a IA de verdade, depois da chave nova: remédio, atestado e exame ditos na conversa.
+- [ ] Next.js 16: em 26/12 o sistema foi para a 14.2.35, a última da linha 14. Parte dos alertas de segurança só se resolve na 16, que é uma troca maior e precisa de mais testes. Combinar com o Claude quando fazer.
 - [ ] Banco de dados: assinar o Supabase Pro (o plano grátis não tem backup) e decidir a mudança para São Paulo.
 
 ## Design novo e publicação (24/12/2026)

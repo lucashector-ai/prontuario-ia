@@ -38,6 +38,8 @@ const SEGURANCA = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Nenhuma tela usa o redimensionador de imagens do Next: desligado, as falhas conhecidas dele não alcançam o site
+  images: { unoptimized: true },
   experimental: {
     serverComponentsExternalPackages: ['@react-pdf/renderer'],
   },
