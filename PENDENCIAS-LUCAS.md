@@ -2,7 +2,7 @@
 
 ## 🔴 URGENTE
 - [ ] **Pagar a fatura da Vercel** (vercel.com → Settings → Billing → Pay Invoices). Em 20/10 o painel avisa "Payment failed, pay any open invoices before your account is shut down". Se desligarem a conta, o clinical360.vercel.app sai do ar.
-- [ ] **Colocar a chave nova do Claude (Anthropic) e os créditos.** Em 24/12 você decidiu deixar para depois. A chave do seu computador é recusada; a da Vercel não foi conferida. (console.anthropic.com → Plans & Billing). Desde 20/10 a IA do prontuário responde "credit balance is too low": nenhum médico consegue gerar prontuário com IA. Enquanto isso, o sistema já oferece "Salvar o texto sem a IA".
+- [x] **Chave nova do Claude:** trocada na Vercel em 26/12 e testada em produção, com os três modelos respondendo. Acompanhar o saldo em console.anthropic.com → Plans & Billing. A chave do computador (`.env.local`) continua a antiga e é recusada; só faz falta para testar a IA fora do ar.
 
 ## Antes de vender (janeiro/2027)
 - [x] Migration `0038_pecas_da_recepcao.sql`: aplicada em 24/12, com o seu ok. As 2 clínicas com sala de espera mantiveram senha, TV e aviso de chamada.

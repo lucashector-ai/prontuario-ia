@@ -8,7 +8,7 @@
 
 /** Regras e campos que entram nos prompts de /api/estruturar (com e sem modelo de prontuário). */
 export const REGRAS_DITOS = [
-  '- "medicamentos": SOMENTE os que o medico prescreveu ou mandou tomar nesta consulta (inclui renovar receita). NAO inclua remedio que o paciente ja usa e nao foi receitado de novo, que parou de tomar, que tomou por conta propria, ou que o medico cogitou e descartou (por alergia, por exemplo)',
+  '- "medicamentos": SOMENTE os que o medico prescreveu ou mandou comecar a tomar nesta consulta. Remedio que o paciente JA USA so entra se o medico disse que vai receitar, renovar a receita ou mudar a dose; "pode continuar", "mantem" ou "segue com ele" NAO e receita: deixe fora de "medicamentos" e cite so no plano. NAO inclua remedio que o paciente parou de tomar, que tomou por conta propria, ou que o medico cogitou e descartou (por alergia, por exemplo)',
   '- Em cada medicamento, copie so o que foi dito. Dose, uso ou duracao que NAO foram ditos ficam com texto vazio "". NUNCA complete com a dose habitual',
   '- "atestado_dias": numero de dias de afastamento, so se o medico disse que vai dar atestado e disse quantos dias; senao null',
   '- "exames": SOMENTE os exames que o medico pediu nesta consulta; exame ja feito ou resultado trazido pelo paciente nao entra. Sem pedido, []',
